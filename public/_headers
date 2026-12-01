@@ -1,7 +1,7 @@
 # Cabeçalhos de segurança (Netlify e Cloudflare Pages leem este arquivo).
 # O CSP libera o projeto Supabase atualmente vinculado. Atualize o host exato se trocar de projeto.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://hseympfpcqcygdygiafj.supabase.co wss://hseympfpcqcygdygiafj.supabase.co; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://hseympfpcqcygdygiafj.supabase.co wss://hseympfpcqcygdygiafj.supabase.co https://ypmyhdozqneuchtvhygm.supabase.co wss://ypmyhdozqneuchtvhygm.supabase.co; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
