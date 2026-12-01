@@ -1,6 +1,13 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resetOperationalFixtures } from "./operationalRepositoryMock";
+
+vi.mock(
+  "../repositories/operationalRepository",
+  () => import("./operationalRepositoryMock"),
+);
+beforeEach(() => resetOperationalFixtures());
 import { renderApp } from "./renderApp";
 
 function getSidebar() {
@@ -13,26 +20,35 @@ function getNav() {
   return screen.getByRole("navigation", { name: "Navegação principal" });
 }
 
-describe("Visão geral — conteúdo de demonstração", () => {
-  it("exibe o aviso de que todos os dados são fictícios", () => {
-    renderApp("/clientes");
+describe("Visão geral — dados do escritório", () => {
+  it("apresenta a marca NEKA no menu lateral", async () => {
+    renderApp("/");
+    await screen.findByRole("navigation", { name: "Navegação principal" });
+    expect(document.querySelector(".brand-name")).toHaveTextContent("neka.");
+  });
 
-    expect(screen.getByRole("status")).toHaveTextContent(
-      /registros são fictícios/i,
-    );
+  it("identifica o escritório autenticado sem exibir dados demonstrativos", async () => {
+    renderApp("/clientes");
+    await screen.findByRole("heading", { name: "Clientes" });
+    expect(
+      screen.getByText("Escritório de Teste", { selector: ".breadcrumb span" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Os registros são fictícios/i),
+    ).not.toBeInTheDocument();
   });
 
   it("mostra o estado de carregamento antes dos dados chegarem", async () => {
     renderApp("/");
 
-    expect(screen.getByText("Carregando painel…")).toBeInTheDocument();
+    expect(await screen.findByText("Carregando painel…")).toBeInTheDocument();
     expect(
       await screen.findByRole("region", { name: "Resumo do escritório" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Carregando painel…")).not.toBeInTheDocument();
   });
 
-  it("mostra os quatro indicadores do escritório", async () => {
+  it("mostra os quatro indicadores calculados do escritório", async () => {
     renderApp("/");
 
     const resumo = await screen.findByRole("region", {
@@ -82,8 +98,9 @@ describe("Visão geral — conteúdo de demonstração", () => {
 });
 
 describe("Navegação lateral", () => {
-  it("marca 'Visão geral' como página atual ao iniciar", () => {
+  it("marca 'Visão geral' como página atual ao iniciar", async () => {
     renderApp("/");
+    await screen.findByRole("navigation", { name: "Navegação principal" });
 
     expect(
       within(getNav()).getByRole("link", { name: "Visão geral" }),
@@ -96,11 +113,12 @@ describe("Navegação lateral", () => {
   it("muda a página, o item atual e o breadcrumb ao clicar em um item", async () => {
     const user = userEvent.setup();
     renderApp("/");
+    await screen.findByRole("navigation", { name: "Navegação principal" });
 
     await user.click(within(getNav()).getByRole("link", { name: "Clientes" }));
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Clientes" }),
+      await screen.findByRole("heading", { level: 1, name: "Clientes" }),
     ).toBeInTheDocument();
     expect(
       within(getNav()).getByRole("link", { name: "Clientes" }),
@@ -118,8 +136,7 @@ describe("Menu responsivo", () => {
   it("abre e fecha o menu, refletindo o estado em aria-expanded", async () => {
     const user = userEvent.setup();
     renderApp("/clientes");
-
-    const abrir = screen.getByRole("button", { name: "Abrir menu" });
+    const abrir = await screen.findByRole("button", { name: "Abrir menu" });
     expect(abrir).toHaveAttribute("aria-expanded", "false");
     expect(abrir).toHaveAttribute("aria-controls", "sidebar");
     expect(getSidebar()).not.toHaveClass("sidebar-open");
@@ -143,7 +160,7 @@ describe("Menu responsivo", () => {
     const user = userEvent.setup();
     renderApp("/clientes");
 
-    await user.click(screen.getByRole("button", { name: "Abrir menu" }));
+    await user.click(await screen.findByRole("button", { name: "Abrir menu" }));
     expect(getSidebar()).toHaveClass("sidebar-open");
 
     await user.keyboard("{Escape}");
@@ -159,7 +176,7 @@ describe("Menu responsivo", () => {
     const user = userEvent.setup();
     renderApp("/clientes");
 
-    await user.click(screen.getByRole("button", { name: "Abrir menu" }));
+    await user.click(await screen.findByRole("button", { name: "Abrir menu" }));
     await user.click(within(getNav()).getByRole("link", { name: "Casos" }));
 
     expect(getSidebar()).not.toHaveClass("sidebar-open");
@@ -175,7 +192,7 @@ describe("Busca rápida", () => {
       screen.queryByRole("textbox", { name: "Buscar" }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Buscar" }));
+    await user.click(await screen.findByRole("button", { name: "Buscar" }));
 
     expect(screen.getByRole("textbox", { name: "Buscar" })).toHaveFocus();
 

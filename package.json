@@ -1,15 +1,15 @@
 {
-  "name": "juridico-app",
+  "name": "neka-legaltech",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"*.{json,js,ts,html}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"*.{json,js,ts,html}\"",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"supabase/functions/**/*.ts\" \"*.{json,js,ts,html}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"supabase/functions/**/*.ts\" \"*.{json,js,ts,html}\"",
     "preview": "vite preview",
     "cap:sync": "npm run build && cap sync",
     "cap:android": "npm run build && cap sync android && cap open android"
@@ -44,11 +44,22 @@
     "globals": "^17.13.0",
     "jsdom": "^31.0.1",
     "prettier": "^3.10.1",
-    "supabase": "^3.2.0",
+    "supabase": "^3.4.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",
     "vite": "^8.3.6",
     "vitest": "^5.1.1"
-  }
+  },
+  "engines": {
+    "node": ">=22.22.2",
+    "npm": ">=10"
+  },
+  "description": "Plataforma SaaS jurídica com foco inicial em Direito Previdenciário.",
+  "keywords": [
+    "legaltech",
+    "saas-juridico",
+    "direito-previdenciario",
+    "neka"
+  ]
 }

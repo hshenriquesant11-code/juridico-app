@@ -2,7 +2,8 @@ import type { IconName } from "../components/ui/Icon";
 
 export type AvatarTone = "lavender" | "mint" | "peach" | "blue";
 
-export type LeadStatus = "Novo" | "Contatado" | "Qualificado";
+export type LeadStatus =
+  "new" | "contacted" | "qualified" | "converted" | "lost";
 
 export interface StatFootItem {
   text: string;
@@ -19,6 +20,7 @@ export interface DashboardStat {
 }
 
 export interface DashboardTask {
+  id: string;
   title: string;
   person: string;
   time: string;
@@ -27,6 +29,7 @@ export interface DashboardTask {
 }
 
 export interface DashboardLead {
+  id: string;
   name: string;
   origin: string;
   benefit: string;

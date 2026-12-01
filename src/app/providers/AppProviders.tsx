@@ -1,9 +1,15 @@
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { AuthProvider } from "./AuthProvider";
 
-export function AppProviders({ children }: { children: ReactNode }) {
+export function AppProviders({
+  children,
+  authClient,
+}: {
+  children: ReactNode;
+  authClient?: SupabaseClient | null;
+}) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -18,7 +24,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>{children}</AuthProvider>
+      <AuthProvider client={authClient}>{children}</AuthProvider>
     </QueryClientProvider>
   );
 }

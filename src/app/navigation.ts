@@ -17,7 +17,7 @@ export const navItems: NavItem[] = [
 const extraTitles: Record<string, string> = {
   "/leads/novo": "Novo lead",
   "/configuracoes": "Configurações",
-  "/ajuda": "Ajuda",
+  "/ajuda": "Central de ajuda",
 };
 
 export function getPageTitle(pathname: string): string {

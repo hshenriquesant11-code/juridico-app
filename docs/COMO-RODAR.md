@@ -1,119 +1,86 @@
-# Como rodar o site e o app
+# Como executar e publicar a NEKA
 
-> **Leia isto primeiro:** hoje o projeto é uma **demonstração navegável com dados fictícios**. Não existem login, banco de dados nem cadastro real de clientes (isso começa na Sprint 2). Por isso, **não publique nem digite dados reais de clientes**. Um site publicado nesta fase pode ser aberto por qualquer pessoa que tenha o link.
+> A autenticação e o onboarding de escritório usam Supabase Auth e a RPC existente. Os módulos de leads, clientes, casos e tarefas ainda são demonstrativos: não use dados jurídicos ou de clientes reais.
 
-Os passos abaixo foram escritos para o Windows (PowerShell). Os comandos de qualidade (`lint`, `test`, `build`) foram executados e aprovados; as etapas de **publicação do site, Android e iOS não puderam ser testadas** no ambiente em que o código foi preparado, então siga-as com atenção e me avise se algo divergir.
+## 1. Atualizar a pasta do projeto
 
----
+1. Faça uma cópia de segurança da pasta atual `C:\Users\hshen\juridico-app`.
+2. Extraia o pacote NEKA sobre a pasta existente. A entrega não inclui `.git`, `node_modules`, `dist`, `.env.local` nem metadados locais do Supabase; esses itens existentes não devem ser apagados.
+3. Preserve seu `.env.local` atual. Ele é local e não é incluído no pacote.
 
-## 1. Rodar o site no seu computador
+## 2. Requisitos
 
-1. Confirme a versão do Node.js (precisa ser **20.19 ou superior**, ou 22.12+):
+- Node.js `>=22.22.2` (recomendado Node 26 LTS ou versão compatível atual).
+- npm `>=10`.
 
-   ```powershell
-   node -v
-   ```
+Confira no PowerShell:
 
-   Se for mais antiga, instale a versão LTS em https://nodejs.org.
+```powershell
+node -v
+npm -v
+```
 
-2. Substitua os arquivos do projeto pelos do zip novo (extraia por cima de `C:\Users\hshen\juridico-app`). Se você tiver um arquivo `.env.local`, ele deve ser mantido.
+## 3. Executar no computador
 
-3. Instale as dependências e inicie:
+```powershell
+cd C:\Users\hshen\juridico-app
+npm ci
+npm run dev
+```
 
-   ```powershell
-   cd C:\Users\hshen\juridico-app
-   npm ci
-   npm run dev
-   ```
-
-4. Abra o endereço **Local** que aparece no terminal (normalmente http://localhost:5173).
-
-**Ver no celular (mesmo Wi‑Fi do computador):**
+Abra o endereço `Local` mostrado pelo Vite (normalmente `http://localhost:5173`). Para testar no celular pela mesma rede Wi-Fi:
 
 ```powershell
 npm run dev -- --host
 ```
 
-Abra no celular o endereço **Network** mostrado no terminal. Se o Windows perguntar sobre o firewall, permita redes privadas.
+Abra no celular o endereço `Network` exibido no terminal. Permita a conexão apenas em rede privada se o firewall do Windows perguntar.
 
-**Verificar a qualidade do código:**
+## 4. Validar antes de publicar
 
 ```powershell
 npm run lint
+npm run format:check
 npm run test
 npm run build
 ```
 
----
+O comando de build gera `dist/`. Não publique se testes, lint ou build falharem.
 
-## 2. Publicar o site na internet (HTTPS)
+## 5. Publicar uma prévia
 
-O projeto já inclui `public/_headers` (cabeçalhos de segurança, CSP) e `public/_redirects` (rotas do aplicativo), que **Netlify** e **Cloudflare Pages** entendem.
+1. Gere o build com `npm run build`.
+2. Publique **somente a pasta `dist/`** em Netlify ou Cloudflare Pages.
+3. Para deploy conectado ao GitHub, use `npm ci && npm run build` como build command e `dist` como diretório de publicação.
+4. Configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` no ambiente de build, usando somente os valores públicos do projeto correto. Configure também as URLs de retorno no painel Supabase.
+5. Faça primeiro um deploy de preview/staging.
+6. Teste cadastro, confirmação de e-mail, login, recuperação e redefinição de senha, onboarding e logout. Teste também as rotas diretamente e recarregue a página.
+7. Verifique o console do navegador e a política CSP. `public/_headers` está restrito ao domínio padrão do projeto Supabase atualmente vinculado; atualize o domínio exato se mudar de projeto.
 
-**Forma mais simples (Netlify, sem Git):**
+O arquivo `public/_redirects` encaminha rotas da SPA para `index.html`; `public/_headers` contém cabeçalhos para hospedagens que suportam esse formato.
 
-1. Rode `npm run build`. Será criada a pasta `dist`.
-2. Acesse https://app.netlify.com/drop e arraste a pasta `dist`.
-3. A Netlify devolve um endereço `https://...netlify.app`.
+## 6. Supabase Auth e onboarding
 
-**Forma recomendada para o futuro (com GitHub):** conecte o repositório e use _Build command_ `npm run build` e _Publish directory_ `dist`.
+1. No desenvolvimento local, copie `.env.example` para `.env.local` se ainda não existir. Preserve o arquivo local existente e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` com os valores públicos do projeto.
+2. No painel Supabase, em Authentication → URL Configuration, inclua `http://localhost:5173/auth/callback` e `http://localhost:5173/redefinir-senha` na lista de Redirect URLs. Inclua também os endereços equivalentes do domínio de staging/produção.
+3. Revise o provedor Email e a política de confirmação. Os fluxos do aplicativo tratam tanto cadastro com confirmação obrigatória quanto cadastro que retorna sessão imediatamente.
+4. Google e Apple ficam desativados por padrão. Só habilite as flags `VITE_ENABLE_GOOGLE_OAUTH` ou `VITE_ENABLE_APPLE_OAUTH` depois de configurar e testar credenciais e callbacks no painel do Supabase e nos consoles dos provedores.
+5. Publique Termos de Uso e Política de Privacidade e defina `VITE_TERMS_URL` e `VITE_PRIVACY_URL` antes de abrir o cadastro ao público.
 
-Depois de publicado, confira: as páginas abrem ao recarregar em `/clientes` (sem erro 404) e o aviso "Ambiente de demonstração" aparece.
+O onboarding consulta o vínculo de organização do usuário autenticado e, quando não existe, chama `public.create_organization(text)`. O banco define `owner`; o frontend não escolhe o papel nem insere diretamente membros. O marcador `terms_accepted_at` fica nos metadados editáveis do usuário e não é prova imutável de consentimento. Implemente consentimento versionado e auditável no servidor/banco antes do lançamento público.
 
-**Instalar como aplicativo (PWA):** no Chrome/Edge (Android ou computador) use "Instalar app". No iPhone, abra no Safari → Compartilhar → "Adicionar à Tela de Início". O PWA desta fase **não guarda dados nem funciona offline**, de propósito (a especificação proíbe cache de dados jurídicos no aparelho).
+### Estado das migrações em produção
 
----
+Na última verificação remota realizada em 24/11/2026, a migração `20261122180210` estava aplicada. As migrações `20261123190000` e `20261123190001` estavam pendentes. AUTH-01 não altera nem exige a aplicação dessas migrações. Não execute `supabase db push` sem revisar o SQL e a finalidade da próxima sprint.
 
-## 3. App Android (Capacitor)
+Nunca coloque `service_role`, senha do banco, segredo OAuth, token de webhook Asaas, API key Asaas, chave privada ou credencial de KMS em variáveis `VITE_*` ou no código do navegador.
 
-O Capacitor "embrulha" o site em um aplicativo nativo. Já está instalado e configurado (`capacitor.config.ts`); a pasta `android/` ainda **não foi gerada**.
+## 7. Limites funcionais atuais
 
-**Pré‑requisito:** instalar o [Android Studio](https://developer.android.com/studio) (ele inclui o Android SDK e o JDK).
+O login, o cadastro, a recuperação/redefinição de senha, o callback e o onboarding estão implementados no frontend e integrados ao Supabase, mas ainda precisam de teste real no projeto e no domínio publicados. As telas de leads, clientes, casos, tarefas e dashboard continuam demonstrativas; seus registros e filtros não são persistidos. Não inserir dados reais.
 
-```powershell
-npm run build
-npx cap add android      # só na primeira vez; cria a pasta android/
-npm run cap:android      # compila, sincroniza e abre o Android Studio
-```
+Ainda faltam tabelas operacionais e CRUD completo com RLS, Storage privado, auditoria, backups testados, MFA, consentimento versionado, testes E2E e revisão independente de segurança/privacidade. A autenticação básica não torna esta versão pronta para operação jurídica.
 
-No Android Studio: aguarde o "Gradle sync" terminar, conecte um celular com **depuração USB** ativada (ou crie um emulador em _Device Manager_) e clique em **Run ▶**. Se o emulador não funcionar no seu computador (Windows ARM), use um celular físico.
+## 8. Mobile
 
-**Antes de publicar na Play Store**, troque `appId` em `capacitor.config.ts` (hoje `com.example.clara`, provisório) pelo identificador definitivo, por exemplo `br.com.seudominio.clara`. Depois de publicado, ele não pode mudar. A Play Store exige conta de desenvolvedor Google (pagamento único; confirme o valor vigente no site do Google).
-
-Quando alterar o código do site, repita `npm run cap:sync` para levar a mudança ao app.
-
----
-
-## 4. App iPhone (iOS)
-
-O iOS **só pode ser compilado em um Mac** com Xcode. No Windows isso não é possível. Opções:
-
-- Usar um Mac (seu, emprestado ou alugado na nuvem) e, nele, rodar `npx cap add ios`, `npm run cap:sync` e `npx cap open ios`.
-- Usar um serviço de build em nuvem com Mac (ex.: Codemagic ou Xcode Cloud).
-- Enquanto isso, usar a instalação PWA pelo Safari (seção 2).
-
-Publicar na App Store exige o Apple Developer Program (assinatura anual; confirme o valor no site da Apple).
-
----
-
-## 5. O que você, como proprietário, precisa providenciar
-
-| Item                                                                   | Para quê                                      | Quando               |
-| ---------------------------------------------------------------------- | --------------------------------------------- | -------------------- |
-| Projeto Supabase **de desenvolvimento** (supabase.com)                 | Banco, login, arquivos                        | Sprint 2             |
-| Anotar apenas a **URL** e a **publishable key** do projeto             | Preencher `.env.local` (nunca `service_role`) | Sprint 2             |
-| Decidir a região do Supabase                                           | Latência e requisitos de LGPD                 | Sprint 2             |
-| Serviço de chaves (KMS) escolhido                                      | Criptografar CPF antes de gravar CPF real     | Antes de dados reais |
-| Orientação jurídica sobre LGPD (base legal, contrato com fornecedores) | Exigido pela especificação                    | Antes de produção    |
-| Domínio próprio                                                        | Endereço definitivo + HTTPS                   | Sprint 10            |
-| Identificador definitivo do app (`appId`)                              | Lojas de aplicativos                          | Sprint 8             |
-| Contas Google Play e Apple Developer                                   | Publicar os apps                              | Sprint 8/10          |
-| Contrato/avaliação do provedor de IA                                   | Enviar qualquer dado a um provedor externo    | Sprint 7             |
-| Solução de antivírus para uploads e destino dos backups                | Documentos e continuidade                     | Sprint 5/9           |
-
-## 6. Problemas comuns
-
-- **`npm ci` falha ou reclama da versão:** confira `node -v` (seção 1).
-- **Porta ocupada:** o Vite escolhe outra porta e mostra no terminal; use a exibida.
-- **Página em branco no site publicado:** confirme que publicou a pasta `dist` (e não a pasta do projeto).
-- **Ícone/nome do app:** os ícones atuais (`public/icon-*.png`) são provisórios e precisam ser substituídos pela identidade visual definitiva.
+O PWA pode ser instalado pelo navegador compatível, mas não oferece modo offline nem sincronização. O Capacitor está configurado como base; Android/iOS ainda precisam ser gerados, configurados e testados. Antes de publicar em lojas, defina o `appId` oficial e configure assinatura, privacidade e política de dados. Compilação iOS exige macOS e Xcode.

@@ -1,61 +1,121 @@
-import { Icon } from "../../components/ui/Icon";
+import { useState } from "react";
 
-// Calendário ESTÁTICO de demonstração (Novembro/2026). O calendário real
-// (mensal, semanal e diário) pertence à Sprint 6.
-const days = [
-  26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
-  17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
-];
-const eventIndexes = [4, 12, 18, 24, 31];
+const weekDays = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"];
 
 export function CalendarPanel() {
+  const [visibleMonth, setVisibleMonth] = useState(() => {
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  });
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
+
+  const year = visibleMonth.getFullYear();
+  const month = visibleMonth.getMonth();
+  const today = new Date();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+  const previousMonthDays = new Date(year, month, 0).getDate();
+  const total = firstWeekday + daysInMonth > 35 ? 42 : 35;
+  const cells = Array.from({ length: total }, (_, index) => {
+    const dayNumber = index - firstWeekday + 1;
+    if (dayNumber < 1) {
+      return {
+        date: new Date(year, month - 1, previousMonthDays + dayNumber),
+        inMonth: false,
+      };
+    }
+    if (dayNumber > daysInMonth) {
+      return {
+        date: new Date(year, month + 1, dayNumber - daysInMonth),
+        inMonth: false,
+      };
+    }
+    return { date: new Date(year, month, dayNumber), inMonth: true };
+  });
+
+  const eventDays = new Set(
+    [today.getDate() + 2, today.getDate() + 4, today.getDate() + 7].filter(
+      (day) => day > 0 && day <= daysInMonth,
+    ),
+  );
+  const monthLabel = new Intl.DateTimeFormat("pt-BR", {
+    month: "long",
+    year: "numeric",
+  }).format(visibleMonth);
+  const selectedLabel = new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "long",
+  }).format(selectedDate);
+  const changeMonth = (amount: number) => {
+    const next = new Date(year, month + amount, 1);
+    setVisibleMonth(next);
+    setSelectedDate(next);
+  };
+
   return (
     <article className="panel calendar-panel">
       <div className="panel-heading">
         <div>
           <h2>Agenda</h2>
-          <p>Seus próximos compromissos</p>
+          <p>Visualização demonstrativa do calendário</p>
         </div>
-        <button
-          className="icon-button calendar-more"
-          aria-label="Mais opções de agenda"
-        >
-          <Icon name="dots" />
-        </button>
       </div>
       <div className="calendar-date">
         <button
           className="icon-button calendar-arrow"
           aria-label="Mês anterior"
+          onClick={() => changeMonth(-1)}
         >
           ‹
         </button>
-        <strong>Novembro 2026</strong>
-        <button className="icon-button calendar-arrow" aria-label="Próximo mês">
+        <strong>{monthLabel}</strong>
+        <button
+          className="icon-button calendar-arrow"
+          aria-label="Próximo mês"
+          onClick={() => changeMonth(1)}
+        >
           ›
         </button>
       </div>
       <div className="calendar-grid calendar-week">
-        {["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"].map((weekday) => (
+        {weekDays.map((weekday) => (
           <span key={weekday}>{weekday}</span>
         ))}
       </div>
       <div className="calendar-grid calendar-days">
-        {days.map((day, index) => (
-          <span
-            key={`${day}-${index}`}
-            className={`${index < 6 ? "muted-day" : ""} ${day === 22 && index === 27 ? "selected-day" : ""} ${eventIndexes.includes(index) ? "has-event" : ""}`}
-          >
-            {day}
-          </span>
-        ))}
+        {cells.map(({ date, inMonth }, index) => {
+          const isSelected =
+            date.toDateString() === selectedDate.toDateString();
+          const isToday = date.toDateString() === today.toDateString();
+          const hasEvent = inMonth && eventDays.has(date.getDate());
+          return (
+            <button
+              key={`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}-${index}`}
+              type="button"
+              className={`${inMonth ? "" : "muted-day"} ${isSelected ? "selected-day" : ""} ${hasEvent ? "has-event" : ""} ${isToday ? "today-day" : ""}`}
+              aria-label={new Intl.DateTimeFormat("pt-BR", {
+                dateStyle: "full",
+              }).format(date)}
+              aria-pressed={isSelected}
+              onClick={() => {
+                setSelectedDate(date);
+                if (!inMonth)
+                  setVisibleMonth(
+                    new Date(date.getFullYear(), date.getMonth(), 1),
+                  );
+              }}
+            >
+              {date.getDate()}
+            </button>
+          );
+        })}
       </div>
       <div className="calendar-bottom">
-        <span className="event-dot" />{" "}
+        <span className="event-dot" />
         <span>
-          Você tem <strong>3 compromissos</strong> esta semana
+          Data selecionada: <strong>{selectedLabel}</strong>
         </span>
-        <Icon name="chevron" size={14} />
+        <span className="calendar-demo-caption">Exemplo</span>
       </div>
     </article>
   );

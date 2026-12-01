@@ -1,0 +1,95 @@
+import { useState } from "react";
+import { Outlet, useNavigate } from "react-router-dom";
+import { useOrganization } from "./OrganizationContext";
+
+export function RequireActiveSubscription() {
+  const { subscriptionStatus, refreshSubscription } = useOrganization();
+  const navigate = useNavigate();
+  const [checking, setChecking] = useState(false);
+
+  const retry = async () => {
+    setChecking(true);
+    try {
+      await refreshSubscription();
+    } catch {
+      // The context exposes the error state; access remains blocked.
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  if (subscriptionStatus === "loading") {
+    return (
+      <main className="auth-state auth-state-panel" role="status">
+        <div className="auth-state-brand">
+          neka<span>.</span>
+        </div>
+        <h1>Verificando sua assinatura</h1>
+        <p>Estamos confirmando a situação do seu escritório com segurança.</p>
+      </main>
+    );
+  }
+
+  if (subscriptionStatus === "error") {
+    return (
+      <main className="auth-state auth-state-panel">
+        <div className="auth-state-brand">
+          neka<span>.</span>
+        </div>
+        <h1>Não foi possível verificar sua assinatura</h1>
+        <p>
+          Por segurança, os módulos operacionais permanecem bloqueados até
+          conseguirmos confirmar seu acesso.
+        </p>
+        <button
+          className="auth-button"
+          type="button"
+          onClick={() => void retry()}
+          disabled={checking}
+        >
+          {checking ? "Verificando…" : "Tentar novamente"}
+        </button>
+        <button
+          className="auth-button"
+          type="button"
+          onClick={() => navigate("/configuracoes")}
+        >
+          Ir para configurações
+        </button>
+      </main>
+    );
+  }
+
+  if (subscriptionStatus === "inactive") {
+    return (
+      <main className="auth-state auth-state-panel">
+        <div className="auth-state-brand">
+          neka<span>.</span>
+        </div>
+        <h1>Assinatura necessária</h1>
+        <p>
+          Este escritório não possui uma assinatura com acesso vigente. Consulte
+          os planos ou regularize a cobrança para liberar os módulos
+          operacionais.
+        </p>
+        <button
+          className="auth-button"
+          type="button"
+          onClick={() => navigate("/configuracoes")}
+        >
+          Ver planos e regularizar assinatura
+        </button>
+        <button
+          className="auth-button"
+          type="button"
+          onClick={() => void retry()}
+          disabled={checking}
+        >
+          {checking ? "Verificando…" : "Já regularizei: verificar novamente"}
+        </button>
+      </main>
+    );
+  }
+
+  return <Outlet />;
+}
