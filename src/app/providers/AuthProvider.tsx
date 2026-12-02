@@ -35,6 +35,19 @@ function getRedirectUrl(path: string): string {
   return new URL(path, window.location.origin).toString();
 }
 
+function hasPasswordRecoveryRedirect(): boolean {
+  if (typeof window === "undefined") return false;
+
+  const search = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+
+  return (
+    search.get("flow") === "recovery" ||
+    search.get("type") === "recovery" ||
+    hash.get("type") === "recovery"
+  );
+}
+
 export function AuthProvider({
   children,
   client,
@@ -55,7 +68,9 @@ export function AuthProvider({
   const [initializationError, setInitializationError] = useState<string | null>(
     null,
   );
-  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(() =>
+    hasPasswordRecoveryRedirect(),
+  );
 
   useEffect(() => {
     if (client !== undefined || !hasSupabaseEnvironment) return;
@@ -94,7 +109,7 @@ export function AuthProvider({
       setSession(nextSession);
       if (event === "PASSWORD_RECOVERY") {
         setIsPasswordRecovery(true);
-      } else if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+      } else if (event === "SIGNED_OUT") {
         setIsPasswordRecovery(false);
       }
       setLoading(false);
@@ -179,7 +194,7 @@ export function AuthProvider({
     async (email: string) => {
       const { error } = await requireClient().auth.resetPasswordForEmail(
         email.trim().toLowerCase(),
-        { redirectTo: getRedirectUrl("/redefinir-senha") },
+        { redirectTo: getRedirectUrl("/redefinir-senha?flow=recovery") },
       );
       if (error) throw error;
     },

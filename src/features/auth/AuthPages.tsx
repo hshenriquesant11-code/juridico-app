@@ -707,7 +707,13 @@ export function ResetPasswordPage() {
 }
 
 export function AuthCallbackPage() {
-  const { user, loading, initializationError, isConfigured } = useAuth();
+  const {
+    user,
+    loading,
+    initializationError,
+    isConfigured,
+    isPasswordRecovery,
+  } = useAuth();
   const navigate = useNavigate();
   const [urlError] = useState(() => {
     const search = new URLSearchParams(window.location.search);
@@ -722,9 +728,18 @@ export function AuthCallbackPage() {
 
   useEffect(() => {
     if (!loading && user && !initializationError && !urlError) {
-      navigate("/", { replace: true });
+      navigate(isPasswordRecovery ? "/redefinir-senha?flow=recovery" : "/", {
+        replace: true,
+      });
     }
-  }, [initializationError, loading, navigate, urlError, user]);
+  }, [
+    initializationError,
+    isPasswordRecovery,
+    loading,
+    navigate,
+    urlError,
+    user,
+  ]);
 
   if (loading) return <AuthLoading />;
   if (!isConfigured || initializationError || urlError) {

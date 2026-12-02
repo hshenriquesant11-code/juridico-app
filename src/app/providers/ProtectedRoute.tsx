@@ -15,7 +15,13 @@ function AccessStatus({ title, detail }: { title: string; detail: string }) {
 }
 
 export function ProtectedRoute({ children }: { children?: ReactNode }) {
-  const { user, loading, isConfigured, initializationError } = useAuth();
+  const {
+    user,
+    loading,
+    isConfigured,
+    initializationError,
+    isPasswordRecovery,
+  } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -47,6 +53,10 @@ export function ProtectedRoute({ children }: { children?: ReactNode }) {
 
   if (!user) {
     return <Navigate to="/entrar" replace state={{ from: location }} />;
+  }
+
+  if (isPasswordRecovery) {
+    return <Navigate to="/redefinir-senha?flow=recovery" replace />;
   }
 
   return children ?? <Outlet />;
