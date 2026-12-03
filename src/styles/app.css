@@ -2491,3 +2491,84 @@ a.add-task-button {
     margin-left: auto;
   }
 }
+
+/* NEKA real calendar */
+.calendar-bottom.calendar-selected {
+  display: block;
+  margin: 9px -19px 0;
+  padding: 10px 16px 13px;
+}
+.calendar-selection-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 15px;
+}
+.calendar-selection-heading .event-dot {
+  margin: 0;
+}
+.calendar-event-count {
+  margin-left: auto;
+  color: #92939f;
+  font-size: 9px;
+}
+.calendar-task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0 0;
+}
+.calendar-task-marker {
+  width: 3px;
+  min-height: 28px;
+  flex: 0 0 3px;
+  margin-top: 2px;
+  border-radius: 3px;
+  background: #9c9da7;
+}
+.calendar-task-marker.priority-high {
+  background: #d47b75;
+}
+.calendar-task-marker.priority-medium {
+  background: #8f8ad4;
+}
+.calendar-task-marker.priority-low {
+  background: #7fae9a;
+}
+.calendar-task-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.calendar-task-copy strong {
+  overflow-wrap: anywhere;
+  color: #565766;
+  font-size: 10px;
+  font-weight: 600;
+}
+.calendar-task-copy span,
+.calendar-task-empty,
+.calendar-task-error {
+  color: #92939f;
+  font-size: 9px;
+}
+.calendar-task-empty {
+  margin: 9px 0 1px;
+}
+.calendar-task-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+}
+.calendar-task-overflow {
+  display: inline-flex;
+  margin-top: 9px;
+}
+@media (max-width: 680px) {
+  .calendar-bottom.calendar-selected {
+    margin-left: -14px;
+    margin-right: -14px;
+  }
+}

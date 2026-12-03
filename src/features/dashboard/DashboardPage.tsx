@@ -52,10 +52,16 @@ export function DashboardPage() {
   const taskMutation = useMutation({
     mutationFn: (taskId: string) =>
       updateTaskStatus(organizationId, taskId, "completed"),
-    onSuccess: () =>
-      void queryClient.invalidateQueries({
-        queryKey: ["dashboard", organizationId],
-      }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["dashboard", organizationId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["tasks", organizationId],
+        }),
+      ]);
+    },
   });
   const displayName = profileName?.split(/\s+/)[0] || "bem-vindo";
 
