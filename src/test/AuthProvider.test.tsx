@@ -306,7 +306,7 @@ describe("AuthProvider", () => {
       "henrique@email.com",
       {
         redirectTo: new URL(
-          "/redefinir-senha",
+          "/redefinir-senha?flow=recovery",
           window.location.origin,
         ).toString(),
       },

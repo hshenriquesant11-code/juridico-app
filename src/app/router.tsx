@@ -17,6 +17,7 @@ import { OrganizationProvider } from "./providers/OrganizationProvider";
 import { RequireOrganization } from "./providers/RequireOrganization";
 import { ProtectedRoute } from "./providers/ProtectedRoute";
 import { RequireActiveSubscription } from "./providers/RequireActiveSubscription";
+import { AcceptOrganizationInvitationPage } from "../features/team/TeamManagement";
 
 const LeadsPage = lazy(() =>
   import("../features/workspace/WorkspacePages").then((module) => ({
@@ -69,6 +70,7 @@ export const routes: RouteObject[] = [
   { path: "/recuperar-senha", element: <ForgotPasswordPage /> },
   { path: "/redefinir-senha", element: <ResetPasswordPage /> },
   { path: "/auth/callback", element: <AuthCallbackPage /> },
+  { path: "/convite/aceitar", element: <AcceptOrganizationInvitationPage /> },
   {
     path: "/",
     element: <ProtectedRoute />,

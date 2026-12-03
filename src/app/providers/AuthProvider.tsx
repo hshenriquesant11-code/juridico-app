@@ -111,6 +111,8 @@ export function AuthProvider({
         setIsPasswordRecovery(true);
       } else if (event === "SIGNED_OUT") {
         setIsPasswordRecovery(false);
+      } else if (event === "SIGNED_IN" && !hasPasswordRecoveryRedirect()) {
+        setIsPasswordRecovery(false);
       }
       setLoading(false);
       setInitializationError(null);

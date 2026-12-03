@@ -28,6 +28,7 @@ import {
 } from "../../repositories/operationalRepository";
 import { useAuth } from "../../app/providers/useAuth";
 import { supabase } from "../../lib/supabase/client";
+import { TeamManagementPanel } from "../team/TeamManagement";
 
 type Tone = "lavender" | "mint" | "peach" | "blue";
 
@@ -1469,11 +1470,12 @@ export function SettingsPage() {
           <div>
             <h2>Perfil e equipe</h2>
             <p>
-              {profileName ?? "Seu perfil"} está conectado. Convites de equipe e
-              gestão detalhada de permissões serão adicionados em uma próxima
-              etapa.
+              {profileName ?? "Seu perfil"} está conectado. Gerencie membros,
+              convites e funções na seção Equipe e colaboradores abaixo.
             </p>
-            <span className="settings-status">Perfil conectado</span>
+            <a className="settings-status" href="#equipe">
+              Abrir gestão da equipe
+            </a>
           </div>
         </article>
 
@@ -1506,6 +1508,7 @@ export function SettingsPage() {
         </article>
       </div>
 
+      <TeamManagementPanel />
       <section className="panel billing-panel">
         <div className="billing-heading">
           <div>
