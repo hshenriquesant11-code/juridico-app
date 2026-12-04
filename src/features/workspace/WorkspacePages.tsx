@@ -18,7 +18,11 @@ import {
   getClients,
   getLeads,
   getTasks,
+  getOrganizationPracticeAreas,
+  enableOrganizationPracticeArea,
+  disableOrganizationPracticeArea,
   updateCaseStage,
+  type PracticeAreaRecord,
   updateClientStatus,
   updateLeadStatus,
   updateTaskStatus,
@@ -782,9 +786,15 @@ export function CasesPage() {
     queryFn: () => getClients(organizationId),
     enabled: Boolean(organizationId),
   });
+  const practiceAreasQuery = useQuery({
+    queryKey: ["practice-area-settings", organizationId],
+    queryFn: () => getOrganizationPracticeAreas(organizationId),
+    enabled: Boolean(organizationId),
+  });
   const createMutation = useMutation({
     mutationFn: (input: {
       client_id: string;
+      practice_area_code: string;
       benefit_type: string;
       protocol_reference: string;
     }) => createCase(organizationId, input),
@@ -817,6 +827,19 @@ export function CasesPage() {
   });
   const cases = useMemo(() => casesQuery.data ?? [], [casesQuery.data]);
   const clients = useMemo(() => clientsQuery.data ?? [], [clientsQuery.data]);
+  const practiceAreas = useMemo<PracticeAreaRecord[]>(
+    () => (practiceAreasQuery.data ?? []).filter((area) => area.is_enabled),
+    [practiceAreasQuery.data],
+  );
+  const practiceAreaByCode = useMemo(
+    () =>
+      new Map(
+        (practiceAreasQuery.data ?? []).map(
+          (area) => [area.code, area] as const,
+        ),
+      ),
+    [practiceAreasQuery.data],
+  );
   const clientById = useMemo(
     () => new Map(clients.map((client) => [client.id, client])),
     [clients],
@@ -831,6 +854,8 @@ export function CasesPage() {
           [
             item.id,
             item.benefit_type,
+            practiceAreaByCode.get(item.practice_area_code)?.name ??
+              item.practice_area_code,
             item.protocol_reference ?? "",
             clientName,
           ].some((value) =>
@@ -840,13 +865,14 @@ export function CasesPage() {
           matches && (stageFilter === "Todos" || item.stage === stageFilter)
         );
       }),
-    [cases, clientById, queryText, stageFilter],
+    [cases, clientById, practiceAreaByCode, queryText, stageFilter],
   );
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     await createMutation.mutateAsync({
       client_id: String(form.get("client_id") ?? ""),
+      practice_area_code: String(form.get("practice_area_code") ?? ""),
       benefit_type: String(form.get("benefit_type") ?? ""),
       protocol_reference: String(form.get("protocol_reference") ?? ""),
     });
@@ -855,13 +881,17 @@ export function CasesPage() {
     <section className="feature-page">
       <PageHeading
         title="Casos"
-        description="Acompanhe a carteira, o estágio operacional e a próxima movimentação de cada caso."
+        description="Organize casos de todas as áreas jurídicas habilitadas no escritório."
         action={
           <button
             className="primary-button"
             type="button"
             onClick={() => setShowForm((value) => !value)}
-            disabled={clients.length === 0}
+            disabled={
+              clients.length === 0 ||
+              practiceAreasQuery.isPending ||
+              practiceAreas.length === 0
+            }
           >
             <Icon name="plus" size={16} /> {showForm ? "Fechar" : "Novo caso"}
           </button>
@@ -895,20 +925,34 @@ export function CasesPage() {
             </select>
           </label>
           <label className="text-sm">
-            Benefício / assunto
+            Área jurídica
             <select
+              className="field-input"
+              name="practice_area_code"
+              required
+              defaultValue=""
+              disabled={practiceAreas.length === 0}
+            >
+              <option value="" disabled>
+                Selecione a área…
+              </option>
+              {practiceAreas.map((area) => (
+                <option key={area.code} value={area.code}>
+                  {area.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            Assunto do caso
+            <input
               className="field-input"
               name="benefit_type"
               required
-              defaultValue=""
-            >
-              <option value="" disabled>
-                Selecione…
-              </option>
-              {benefitTypes.map((benefit) => (
-                <option key={benefit}>{benefit}</option>
-              ))}
-            </select>
+              minLength={2}
+              maxLength={120}
+              placeholder="Ex.: Reclamação trabalhista, cobrança contratual…"
+            />
           </label>
           <label className="text-sm">
             Protocolo ou referência (opcional)
@@ -918,9 +962,15 @@ export function CasesPage() {
               maxLength={120}
             />
           </label>
+          {practiceAreas.length === 0 && (
+            <p className="documents-alert md:col-span-2" role="status">
+              Nenhuma área jurídica está habilitada. Um proprietário ou
+              administrador pode ativá-las em Configurações.
+            </p>
+          )}
           <p className="text-xs text-amber-700 md:col-span-2">
             Não armazene documentos, laudos, dados de saúde ou informações
-            sigilosas. Esta tela não calcula prazos jurídicos.
+            sigilosas no campo assunto. Esta tela não calcula prazos jurídicos.
           </p>
           <div className="flex gap-3 md:col-span-2">
             <button
@@ -964,11 +1014,17 @@ export function CasesPage() {
           </label>
           <span className="result-count">{rows.length} casos</span>
         </div>
-        {casesQuery.isPending || clientsQuery.isPending ? (
+        {casesQuery.isPending ||
+        clientsQuery.isPending ||
+        practiceAreasQuery.isPending ? (
           <LoadingState noun="casos" />
-        ) : casesQuery.isError ? (
+        ) : casesQuery.isError || practiceAreasQuery.isError ? (
           <ErrorState
-            message={casesQuery.error.message}
+            message={
+              casesQuery.error?.message ??
+              practiceAreasQuery.error?.message ??
+              "Não foi possível carregar os casos."
+            }
             onRetry={() => void casesQuery.refetch()}
           />
         ) : (
@@ -978,7 +1034,7 @@ export function CasesPage() {
                 <tr>
                   <th>REFERÊNCIA</th>
                   <th>CLIENTE</th>
-                  <th>ASSUNTO</th>
+                  <th>ÁREA / ASSUNTO</th>
                   <th>ETAPA</th>
                   <th>ATUALIZADO</th>
                   <th>AÇÕES</th>
@@ -1001,7 +1057,15 @@ export function CasesPage() {
                       {clientById.get(item.client_id)?.full_name ??
                         "Cliente indisponível"}
                     </td>
-                    <td>{item.benefit_type}</td>
+                    <td>
+                      <strong className="table-primary-text">
+                        {practiceAreaByCode.get(item.practice_area_code)
+                          ?.name ?? item.practice_area_code}
+                      </strong>
+                      <small className="block text-xs text-slate-500">
+                        {item.benefit_type}
+                      </small>
+                    </td>
                     <td>
                       <select
                         className="status-select"
@@ -1339,6 +1403,130 @@ interface CheckoutResponse {
   message?: string;
 }
 
+function PracticeAreasSettingsPanel() {
+  const { organization } = useOrganization();
+  const { session } = useAuth();
+  const queryClient = useQueryClient();
+  const organizationId = organization?.id ?? "";
+  const canManage =
+    organization?.role === "owner" || organization?.role === "admin";
+  const areasQuery = useQuery({
+    queryKey: ["practice-area-settings", organizationId],
+    queryFn: () => getOrganizationPracticeAreas(organizationId),
+    enabled: Boolean(organizationId),
+  });
+  const areas = areasQuery.data ?? [];
+  const enabledCount = areas.filter((area) => area.is_enabled).length;
+  const areaMutation = useMutation({
+    mutationFn: async (input: { code: string; enabled: boolean }) => {
+      if (!canManage)
+        throw new Error(
+          "Somente proprietários e administradores podem gerenciar especialidades.",
+        );
+      if (!session?.user?.id)
+        throw new Error("Sua sessão expirou. Entre novamente na NEKA.");
+      if (input.enabled) {
+        await enableOrganizationPracticeArea(
+          organizationId,
+          input.code,
+          session.user.id,
+        );
+      } else {
+        await disableOrganizationPracticeArea(organizationId, input.code);
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["practice-area-settings", organizationId],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["cases", organizationId],
+      });
+    },
+  });
+
+  return (
+    <section className="panel practice-areas-panel">
+      <div className="practice-areas-heading">
+        <div>
+          <span className="eyebrow">NEKA · CONFIGURAÇÃO DO ESCRITÓRIO</span>
+          <h2>Áreas jurídicas</h2>
+          <p>
+            Ative as especialidades em que o escritório trabalha. Elas estarão
+            disponíveis no cadastro de casos para toda a equipe.
+          </p>
+        </div>
+        <span className="settings-status">{enabledCount} ativa(s)</span>
+      </div>
+
+      {!canManage && (
+        <p className="practice-areas-notice">
+          Você pode consultar as especialidades do escritório. Somente o
+          proprietário ou um administrador pode alterá-las.
+        </p>
+      )}
+
+      {areasQuery.isPending ? (
+        <p className="documents-help">
+          Carregando catálogo de áreas jurídicas…
+        </p>
+      ) : areasQuery.isError ? (
+        <p className="documents-alert" role="alert">
+          {areasQuery.error.message}
+        </p>
+      ) : (
+        <div className="practice-areas-list">
+          {areas.map((area) => (
+            <article className="practice-area-row" key={area.code}>
+              <div className="practice-area-copy">
+                <strong>{area.name}</strong>
+                <p>{area.description}</p>
+              </div>
+              <span
+                className={`practice-area-state ${area.is_enabled ? "is-enabled" : "is-disabled"}`}
+              >
+                {area.is_enabled ? "Ativa" : "Inativa"}
+              </span>
+              <button
+                className={area.is_enabled ? "text-button" : "primary-button"}
+                type="button"
+                disabled={
+                  !canManage ||
+                  areaMutation.isPending ||
+                  (area.is_enabled && enabledCount <= 1)
+                }
+                aria-label={`${area.is_enabled ? "Desativar" : "Ativar"} ${area.name}`}
+                onClick={() =>
+                  areaMutation.mutate({
+                    code: area.code,
+                    enabled: !area.is_enabled,
+                  })
+                }
+                title={
+                  area.is_enabled && enabledCount <= 1
+                    ? "Mantenha ao menos uma especialidade ativa."
+                    : undefined
+                }
+              >
+                {area.is_enabled ? "Desativar" : "Ativar"}
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {areaMutation.error && (
+        <p className="documents-alert" role="alert">
+          {areaMutation.error.message}
+        </p>
+      )}
+      <p className="practice-areas-footnote">
+        Uma área que tenha casos vinculados não pode ser desativada. Os casos e
+        seus históricos permanecem preservados.
+      </p>
+    </section>
+  );
+}
 export function SettingsPage() {
   const { organization, profileName } = useOrganization();
   const { session } = useAuth();
@@ -1508,6 +1696,7 @@ export function SettingsPage() {
         </article>
       </div>
 
+      <PracticeAreasSettingsPanel />
       <TeamManagementPanel />
       <section className="panel billing-panel">
         <div className="billing-heading">

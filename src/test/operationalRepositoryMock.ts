@@ -275,7 +275,7 @@ export const createCase = vi.fn(
       ...input,
       id: `case-${cases.length + 1}`,
       organization_id,
-      practice_area_code: "previdenciario",
+      practice_area_code: String(input.practice_area_code ?? "previdenciario"),
       stage: "triage",
       status: "active",
       protocol_reference: null,
@@ -328,6 +328,121 @@ export const deleteTask = vi.fn(async (_org: string, id: string) => {
   tasks = tasks.filter((item) => item.id !== id);
 });
 
+type MockPracticeArea = {
+  code: string;
+  name: string;
+  description: string;
+  sort_order: number;
+  is_enabled: boolean;
+};
+
+let practiceAreas = [] as MockPracticeArea[];
+
+export function resetPracticeAreaFixtures() {
+  practiceAreas = [
+    {
+      code: "previdenciario",
+      name: "Previdenciário",
+      description: "Benefícios, revisões e demandas previdenciárias.",
+      sort_order: 10,
+      is_enabled: true,
+    },
+    {
+      code: "trabalhista",
+      name: "Trabalhista",
+      description: "Demandas individuais e consultoria em Direito do Trabalho.",
+      sort_order: 20,
+      is_enabled: false,
+    },
+    {
+      code: "civil",
+      name: "Cível",
+      description: "Obrigações, contratos e responsabilidade civil.",
+      sort_order: 30,
+      is_enabled: false,
+    },
+    {
+      code: "familia_sucessoes",
+      name: "Família e Sucessões",
+      description: "Família, inventários, partilhas e sucessões.",
+      sort_order: 40,
+      is_enabled: false,
+    },
+    {
+      code: "consumidor",
+      name: "Consumidor",
+      description: "Relações de consumo e fornecedores.",
+      sort_order: 50,
+      is_enabled: false,
+    },
+    {
+      code: "empresarial",
+      name: "Empresarial",
+      description: "Societário e contratos empresariais.",
+      sort_order: 60,
+      is_enabled: false,
+    },
+    {
+      code: "tributario",
+      name: "Tributário",
+      description: "Consultoria e contencioso tributário.",
+      sort_order: 70,
+      is_enabled: false,
+    },
+    {
+      code: "criminal",
+      name: "Criminal",
+      description: "Atuação consultiva e contenciosa criminal.",
+      sort_order: 80,
+      is_enabled: false,
+    },
+    {
+      code: "imobiliario",
+      name: "Imobiliário",
+      description: "Contratos, regularização e conflitos imobiliários.",
+      sort_order: 90,
+      is_enabled: false,
+    },
+    {
+      code: "administrativo",
+      name: "Administrativo",
+      description: "Relações com a Administração Pública.",
+      sort_order: 100,
+      is_enabled: false,
+    },
+    {
+      code: "outros",
+      name: "Outras áreas",
+      description: "Área jurídica não listada no catálogo.",
+      sort_order: 999,
+      is_enabled: false,
+    },
+  ];
+}
+
+resetPracticeAreaFixtures();
+
+export const getOrganizationPracticeAreas = vi.fn(async () =>
+  clone(practiceAreas),
+);
+export const enableOrganizationPracticeArea = vi.fn(
+  async (_org: string, code: string, user: string) => {
+    if (!user) {
+      throw new Error("Usuário não identificado.");
+    }
+
+    practiceAreas = practiceAreas.map((area) =>
+      area.code === code ? { ...area, is_enabled: true } : area,
+    );
+  },
+);
+export const disableOrganizationPracticeArea = vi.fn(
+  async (_org: string, code: string) => {
+    practiceAreas = practiceAreas.map((area) =>
+      area.code === code ? { ...area, is_enabled: false } : area,
+    );
+  },
+);
 export const getDashboardData = vi.fn(async () => ({
   stats: [
     {

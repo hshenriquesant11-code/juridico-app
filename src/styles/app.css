@@ -2699,3 +2699,96 @@ a.add-task-button {
     justify-content: flex-start;
   }
 }
+
+.practice-areas-panel {
+  margin-bottom: 1.25rem;
+  padding: 1.5rem;
+}
+
+.practice-areas-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.practice-areas-heading h2 {
+  margin: 0.25rem 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+
+.practice-areas-heading p,
+.practice-area-copy p,
+.practice-areas-footnote,
+.practice-areas-notice {
+  color: var(--muted, #64748b);
+  font-size: 0.875rem;
+}
+
+.practice-areas-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.practice-area-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 0.8rem;
+  padding: 0.85rem 1rem;
+}
+
+.practice-area-copy strong {
+  display: block;
+  font-size: 0.925rem;
+}
+
+.practice-area-copy p {
+  margin: 0.2rem 0 0;
+}
+
+.practice-area-state {
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.practice-area-state.is-enabled {
+  background: #e8f5ee;
+  color: #17643a;
+}
+
+.practice-area-state.is-disabled {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.practice-areas-footnote {
+  margin-top: 1rem;
+}
+
+.practice-areas-notice {
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 640px) {
+  .practice-area-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .practice-area-state {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .practice-area-row button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}

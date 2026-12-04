@@ -89,7 +89,7 @@ export interface ClientInput {
 
 export interface CaseInput {
   client_id: string;
-  practice_area_code?: string;
+  practice_area_code: string;
   benefit_type: string;
   stage?: CaseStageDb;
   protocol_reference?: string | null;
@@ -270,6 +270,92 @@ export async function deleteClient(
   throwIfError(error);
 }
 
+export interface PracticeAreaRecord {
+  code: string;
+  name: string;
+  description: string;
+  sort_order: number;
+  is_enabled: boolean;
+}
+
+interface PracticeAreaCatalogRow {
+  code: string;
+  name: string;
+  description: string;
+  sort_order: number;
+}
+
+export async function getOrganizationPracticeAreas(
+  organizationId: string,
+): Promise<PracticeAreaRecord[]> {
+  if (!organizationId) throw new Error("Nenhum escritório está selecionado.");
+  const db = getClient();
+  const { data: catalog, error: catalogError } = await db
+    .from("practice_area_catalog")
+    .select("code, name, description, sort_order")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+  throwIfError(catalogError);
+
+  const { data: enabledRows, error: enabledError } = await db
+    .from("organization_practice_areas")
+    .select("practice_area_code")
+    .eq("organization_id", organizationId);
+  throwIfError(enabledError);
+
+  const enabledCodes = new Set(
+    (enabledRows ?? []).map((row) => row.practice_area_code as string),
+  );
+  return ((catalog ?? []) as PracticeAreaCatalogRow[]).map((area) => ({
+    ...area,
+    is_enabled: enabledCodes.has(area.code),
+  }));
+}
+
+export async function enableOrganizationPracticeArea(
+  organizationId: string,
+  practiceAreaCode: string,
+  enabledBy: string,
+): Promise<void> {
+  if (!organizationId || !practiceAreaCode || !enabledBy) {
+    throw new Error(
+      "Não foi possível identificar o escritório, a especialidade ou o usuário.",
+    );
+  }
+  const { error } = await getClient()
+    .from("organization_practice_areas")
+    .insert({
+      organization_id: organizationId,
+      practice_area_code: practiceAreaCode,
+      enabled_by: enabledBy,
+    });
+  if (error && "code" in error && error.code === "23505") {
+    throw new Error("Esta especialidade já está habilitada no escritório.");
+  }
+  throwIfError(error);
+}
+
+export async function disableOrganizationPracticeArea(
+  organizationId: string,
+  practiceAreaCode: string,
+): Promise<void> {
+  if (!organizationId || !practiceAreaCode) {
+    throw new Error(
+      "Não foi possível identificar o escritório ou a especialidade.",
+    );
+  }
+  const { error } = await getClient()
+    .from("organization_practice_areas")
+    .delete()
+    .eq("organization_id", organizationId)
+    .eq("practice_area_code", practiceAreaCode);
+  if (error && "code" in error && error.code === "23503") {
+    throw new Error(
+      "Esta especialidade não pode ser desativada porque existem casos vinculados a ela.",
+    );
+  }
+  throwIfError(error);
+}
 export async function getCases(organizationId: string): Promise<CaseRecord[]> {
   const { data, error } = await getClient()
     .from("cases")
@@ -289,7 +375,7 @@ export async function createCase(
     .insert({
       organization_id: organizationId,
       client_id: input.client_id,
-      practice_area_code: input.practice_area_code ?? "previdenciario",
+      practice_area_code: input.practice_area_code,
       benefit_type: input.benefit_type.trim(),
       stage: input.stage ?? "triage",
       protocol_reference: input.protocol_reference?.trim() || null,
