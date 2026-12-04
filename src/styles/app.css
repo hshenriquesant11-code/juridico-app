@@ -2572,3 +2572,130 @@ a.add-task-button {
     margin-right: -14px;
   }
 }
+
+/* NEKA | Documentos privados */
+.documents-upload-panel,
+.documents-list-panel {
+  border: 1px solid #ececf3;
+  border-radius: 12px;
+  background: #fff;
+}
+.documents-help {
+  margin: 5px 0 0;
+  color: #858795;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.documents-file-input {
+  padding: 9px 10px;
+  font-size: 12px;
+}
+.documents-upload-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.documents-list-panel {
+  padding-top: 17px;
+}
+.documents-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid #eff0f4;
+}
+.documents-list {
+  display: grid;
+}
+.document-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  padding: 14px 0;
+  border-bottom: 1px solid #f0f1f4;
+}
+.document-row:last-child {
+  border-bottom: 0;
+}
+.document-file-icon {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 10px;
+  background: #f1f0fb;
+  color: #625db6;
+}
+.document-copy {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 3px;
+}
+.document-copy strong {
+  overflow: hidden;
+  color: #343547;
+  font-size: 12px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.document-copy span {
+  overflow: hidden;
+  color: #777987;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.document-copy small {
+  color: #a0a1ab;
+  font-size: 9px;
+}
+.document-actions,
+.document-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+.documents-alert {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #f2d5d5;
+  border-radius: 8px;
+  background: #fff8f8;
+  color: #a33c3c;
+  font-size: 11px;
+}
+.documents-empty {
+  padding: 22px 0;
+  color: #777987;
+  font-size: 11px;
+}
+@media (max-width: 680px) {
+  .documents-upload-footer {
+    align-items: stretch;
+  }
+  .documents-upload-footer .primary-button {
+    justify-content: center;
+  }
+  .document-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .document-copy {
+    width: calc(100% - 52px);
+  }
+  .document-actions {
+    width: 100%;
+    padding-left: 51px;
+    justify-content: flex-start;
+  }
+}

@@ -34,6 +34,11 @@ const CasesPage = lazy(() =>
     default: module.CasesPage,
   })),
 );
+const DocumentsPage = lazy(() =>
+  import("../features/documents/DocumentsPage").then((module) => ({
+    default: module.DocumentsPage,
+  })),
+);
 const TasksPage = lazy(() =>
   import("../features/workspace/WorkspacePages").then((module) => ({
     default: module.TasksPage,
@@ -111,6 +116,14 @@ export const routes: RouteObject[] = [
                         element: (
                           <LazyPage>
                             <CasesPage />
+                          </LazyPage>
+                        ),
+                      },
+                      {
+                        path: "documentos",
+                        element: (
+                          <LazyPage>
+                            <DocumentsPage />
                           </LazyPage>
                         ),
                       },
