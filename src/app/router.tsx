@@ -120,14 +120,6 @@ export const routes: RouteObject[] = [
                         ),
                       },
                       {
-                        path: "documentos",
-                        element: (
-                          <LazyPage>
-                            <DocumentsPage />
-                          </LazyPage>
-                        ),
-                      },
-                      {
                         path: "tarefas",
                         element: (
                           <LazyPage>
@@ -136,6 +128,14 @@ export const routes: RouteObject[] = [
                         ),
                       },
                     ],
+                  },
+                  {
+                    path: "documentos",
+                    element: (
+                      <LazyPage>
+                        <DocumentsPage />
+                      </LazyPage>
+                    ),
                   },
                   {
                     path: "configuracoes",

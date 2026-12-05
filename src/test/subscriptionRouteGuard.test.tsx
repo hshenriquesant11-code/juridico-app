@@ -35,6 +35,18 @@ describe("controle visual de acesso por assinatura", () => {
     ).toBeInTheDocument();
   });
 
+  it("mantém documentos acessíveis quando não há assinatura vigente", async () => {
+    renderApp("/documentos", { subscriptionActive: false });
+
+    expect(
+      await screen.findByRole("heading", { name: "Documentos" }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("heading", { name: "Assinatura necessária" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("bloqueia módulos operacionais quando a validação falha", async () => {
     renderApp("/leads", { subscriptionError: true });
 
