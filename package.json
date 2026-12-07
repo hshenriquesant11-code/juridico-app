@@ -55,6 +55,11 @@
     "node": ">=22.22.2",
     "npm": ">=10"
   },
+  "overrides": {
+    "@capacitor/cli": {
+      "tar": "8.1.4"
+    }
+  },
   "description": "Plataforma SaaS jurídica com foco inicial em Direito Previdenciário.",
   "keywords": [
     "legaltech",
