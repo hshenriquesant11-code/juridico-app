@@ -1,43 +1,24 @@
-# Checklist de lançamento — NEKA
+# Checklist de lançamento da NEKA
 
-## Etapa A — validação técnica da atualização incremental
+## Staging
 
-- [ ] Confirmar que o `.env.local` existente foi preservado e continua apontando ao projeto Supabase atual.
-- [ ] Confirmar que `.env.local`, `supabase/.temp`, `.git` e `node_modules` não foram incluídos em pacotes públicos.
-- [ ] Preservar `.env.local` apenas na máquina do desenvolvedor; não publicar arquivos `.env`.
-- [ ] Rodar `npm ci`, `npm run lint`, `npm run test` e `npm run build`.
-- [ ] Fazer deploy de preview em hospedagem estática HTTPS.
-- [ ] Testar links diretos e recarregamento de todas as rotas.
-- [ ] Testar layout em desktop, tablet e celular.
-- [ ] Verificar console, rede, CSP e cabeçalhos HTTP.
-- [ ] Confirmar que o repositório e o pacote público não contêm `.env.local`, `supabase/.temp`, `.git` ou `node_modules`.
+- [ ] Validar o commit candidato na branch `staging`. Conferir lint, formatação, testes, auditoria npm, build e tipos das três Edge Functions no CI.
+- [ ] Conferir o deploy no [Cloudflare Pages](https://neka-staging.pages.dev/entrar). Validar entrada, cadastro, recuperação, links diretos, recarregamento, CSP e layout em desktop e celular.
+- [ ] Conferir que as variáveis da build apontam ao Supabase de staging (`ypmyhdozqneuchtvhygm`) e que as Edge Functions usam Asaas Sandbox. Manter credenciais do Asaas, do worker e `service_role` somente no servidor.
+- [ ] Testar cadastro com confirmação por e-mail, recuperação e redefinição de senha, login, onboarding, troca de escritório e logout com contas de teste.
+- [ ] Usar duas organizações e dados fictícios para validar persistência e isolamento. Cobrir leads, clientes, casos de áreas diferentes, tarefas, convites, permissões por papel, upload, download e exclusão de documentos. Validar a leitura de documentos existentes após expirar a assinatura e a rejeição de novos uploads.
+- [ ] Homologar checkout mensal e anual no Sandbox. Conferir retorno da primeira cobrança, pagamento confirmado, atraso, cancelamento, estorno, chargeback, reentrega de webhook e recuperação depois de uma resposta inconclusiva. Confirmar uma única assinatura por tentativa.
+- [ ] Conferir a resposta HTTP do worker e os estados da fila após o checkout. Investigar eventos que atingiram o limite de tentativas antes de considerar a cobrança homologada.
+- [ ] Atualizar a evidência de homologação com o commit, a data e os cenários executados.
 
-## Etapa B — atualizar e homologar o núcleo operacional no projeto existente
+## Produção
 
-- [ ] Confirmar backup e revisar o alvo de `npx supabase db push --remote --dry-run`.
-- [ ] Aplicar apenas as migrations pendentes esperadas, após aprovação do dry-run.
-- [ ] Criar duas contas de teste e duas organizações independentes.
-- [ ] Testar isolamento RLS em leitura, inserção, atualização e exclusão.
-- [ ] Testar persistência de lead, conversão para cliente, caso e tarefa após sair e entrar novamente.
-- [ ] Completar edição de campos principais e regras de exclusão.
-- [ ] Implementar funções e permissões por papel (owner, admin, lawyer, collaborator).
-- [ ] Implementar MFA, auditoria de ações críticas e gerenciamento de sessão.
-- [ ] Definir privacidade, retenção, contratos, base legal e resposta a incidentes.
-- [ ] Fazer testes E2E, testes de RLS e revisão independente de segurança.
-
-## Etapa C — preparar operação comercial
-
-- [ ] Definir valores dos planos mensal e anual (a periodicidade e o provedor Asaas já foram escolhidos).
-- [ ] Configurar secrets de Asaas somente nas Edge Functions e testar no Sandbox.
-- [ ] Validar webhooks duplicados, pagamento confirmado, atraso, reembolso, chargeback e cancelamento.
-- [ ] Implementar UI de planos/cobrança, retorno da primeira fatura, cancelamento e regularização.
-- [ ] Aplicar verificação de assinatura paga nas RLS de todas as tabelas operacionais.
-- [ ] Escolher domínio oficial e identidade de marca definitiva.
-- [ ] Publicar Termos de Uso, Política de Privacidade e informações da controladora/operadora.
-- [ ] Configurar observabilidade, backups, alertas e restauração testada.
-- [ ] Validar acessibilidade e desempenho em dispositivos reais.
-- [ ] Iniciar piloto controlado com dados reais somente após aprovação técnica, operacional e jurídica.
-
-## Recursos que permanecem fora desta versão
-
-O login, cadastro, recuperação de senha, callback e onboarding já existem no código e estão conectados ao Supabase, mas ainda precisam de teste real em staging/produção. Storage privado, UI de cobrança completa, cancelamento/reconciliação da assinatura, integração com sistemas jurídicos, cálculos previdenciários, consulta processual e inteligência artificial ativa ainda não estão disponíveis. A camada Asaas ainda precisa de secrets, preços e homologação Sandbox. Não apresentar esses recursos como disponíveis até serem implementados e testados.
+- [ ] Confirmar o domínio oficial, o projeto de hospedagem, o Supabase de produção e os ambientes no Asaas. Conferir URLs de confirmação e recuperação, lista de origens do checkout e configuração SMTP.
+- [ ] Publicar Termos de Uso e Política de Privacidade, configurar as URLs da build e registrar o aceite versionado no servidor. Validar retenção, exclusão, atendimento a titulares e resposta a incidentes com os responsáveis.
+- [ ] Revisar MFA, proteção contra senhas vazadas, permissões administrativas e trilha de auditoria. Conferir controle de acesso aos documentos, proteção em trânsito e em repouso, chaves e retenção conforme o escopo acordado.
+- [ ] Confirmar rotina de backup e ensaiar a restauração do banco e dos objetos do Storage em ambiente isolado. Registrar a revisão e os passos de reversão do deploy.
+- [ ] Após aprovação de staging, comparar o histórico de migrações da produção com o commit candidato. Rodar `npx supabase db push --remote=<ref-producao> --dry-run` e conferir todas as versões pendentes. Aplicar o esquema validado antes de publicar as funções que dependem dele.
+- [ ] Validar a geração do build de produção e o domínio com HTTPS. Conferir que somente chaves públicas entram em `VITE_*` e que o frontend usa o Supabase de produção.
+- [ ] Configurar alertas para falhas de autenticação, erros de aplicação, worker inativo e eventos Asaas que esgotaram as tentativas. Conferir a identificação e o tratamento operacional de divergências entre a NEKA e o Asaas.
+- [ ] Validar o fluxo de gestão da assinatura, inclusive cancelamento e regularização. Se o piloto operar com atendimento manual, documentar o canal, os responsáveis e como verificar o resultado nos dois sistemas.
+- [ ] Liberar o piloto com dados reais após a aprovação dos controles técnicos, operacionais e de privacidade.

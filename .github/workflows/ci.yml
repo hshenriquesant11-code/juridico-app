@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, staging]
   pull_request:
-    branches: [main]
+    branches: [main, staging]
 
 permissions:
   contents: read
@@ -32,5 +32,18 @@ jobs:
         run: npm run format:check
       - name: Test
         run: npm run test
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
       - name: Production build
         run: npm run build
+      - name: Setup Deno
+        uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb # v2.0.3
+        with:
+          deno-version: v2.9.6
+      - name: Check Edge Functions
+        run: |
+          for dir in supabase/functions/*/; do
+            if [ -f "${dir}index.ts" ]; then
+              deno check --node-modules-dir=manual --no-lock --config "${dir}deno.json" "${dir}index.ts"
+            fi
+          done

@@ -23,12 +23,12 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"],
-"exclude": [
-  "src/**/*_backup.tsx",
-  "src/**/*_backup*.tsx",
-  "src/**/*.backup-*",
-  "src/**/*.bak-*",
-  "src/**/backup/**",
-  "src/**/backups/**"
-]
+  "exclude": [
+    "src/**/*_backup.tsx",
+    "src/**/*_backup*.tsx",
+    "src/**/*.backup-*",
+    "src/**/*.bak-*",
+    "src/**/backup/**",
+    "src/**/backups/**"
+  ]
 }
