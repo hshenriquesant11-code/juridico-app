@@ -2792,3 +2792,19 @@ a.add-task-button {
     grid-row: 1 / span 2;
   }
 }
+
+.sidebar {
+  overflow-y: auto;
+}
+.welcome-subtitle,
+.panel-heading p,
+.stat-label {
+  color: #525769;
+}
+.welcome-subtitle,
+.panel-heading p {
+  font-size: 0.875rem;
+}
+.nav-item {
+  min-height: 42px;
+}

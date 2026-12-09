@@ -450,34 +450,22 @@ export function RegisterPage() {
           />
           <span>
             Li e aceito{" "}
-            {import.meta.env.VITE_TERMS_URL ? (
-              <a
-                href={import.meta.env.VITE_TERMS_URL}
-                target="_blank"
-                rel="noreferrer"
-              >
-                os Termos de Uso
-              </a>
-            ) : (
-              "os Termos de Uso"
-            )}{" "}
+            <a
+              href={import.meta.env.VITE_TERMS_URL || "/termos.html"}
+              target="_blank"
+              rel="noreferrer"
+            >
+              os Termos de Uso
+            </a>{" "}
             e estou ciente da{" "}
-            {import.meta.env.VITE_PRIVACY_URL ? (
-              <a
-                href={import.meta.env.VITE_PRIVACY_URL}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Política de Privacidade
-              </a>
-            ) : (
-              "Política de Privacidade"
-            )}
-            .{" "}
-            <small>
-              Os documentos e suas URLs devem ser publicados e revisados antes
-              da abertura do cadastro ao público.
-            </small>
+            <a
+              href={import.meta.env.VITE_PRIVACY_URL || "/privacidade.html"}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Política de Privacidade
+            </a>
+            .
           </span>
         </label>
         {error && (

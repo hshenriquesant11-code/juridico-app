@@ -1673,11 +1673,10 @@ export function SettingsPage() {
           </span>
           <div>
             <h2>Dados e privacidade</h2>
-            <p>
-              Cadastros operacionais são isolados por escritório. Documentos e
-              identificadores sensíveis não estão habilitados nesta versão.
-            </p>
-            <span className="settings-status">Escopo limitado</span>
+            <p>Documentos privados ficam vinculados aos clientes.</p>
+            <a className="settings-status" href="/privacidade.html">
+              Consultar política
+            </a>
           </div>
         </article>
 
@@ -1892,12 +1891,7 @@ export function HelpPage() {
       />
       <div className="panel help-page-panel">
         <h2>Sobre a NEKA</h2>
-        <p>
-          Os registros de leads, clientes, casos e tarefas agora são armazenados
-          no banco do escritório e protegidos por políticas de acesso. A versão
-          atual não oferece armazenamento de documentos, cálculo de prazos,
-          monitoramento automático de processos ou geração de peças jurídicas.
-        </p>
+        <p>Gerencie clientes, casos, tarefas e documentos do escritório.</p>
         <div className="help-faq">
           <details>
             <summary>Posso cadastrar CPF, NIT ou senha gov.br?</summary>
@@ -1933,12 +1927,11 @@ export function HelpPage() {
           </details>
           <details>
             <summary>Posso anexar documentos de clientes?</summary>
-            <p>
-              Não nesta versão. O armazenamento privado, as regras de retenção e
-              os controles de acesso a documentos ainda serão implementados.
-            </p>
+            <p>Abra Documentos, selecione o cliente e envie o arquivo.</p>
           </details>
         </div>
+        <h2>Suporte, privacidade e cancelamento</h2>
+        <a href="mailto:prismaa.agency@gmail.com">Falar com Henrique Santos</a>
         <Link className="text-button help-home-link" to="/">
           Voltar à visão geral <Icon name="arrow" size={15} />
         </Link>
