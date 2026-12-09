@@ -1673,10 +1673,7 @@ export function SettingsPage() {
           </span>
           <div>
             <h2>Dados e privacidade</h2>
-            <p>
-              Os documentos ficam em armazenamento privado. Consulte como a NEKA
-              trata os dados do escritório.
-            </p>
+            <p>Documentos privados ficam vinculados aos clientes.</p>
             <a className="settings-status" href="/privacidade.html">
               Consultar política
             </a>
@@ -1890,16 +1887,11 @@ export function HelpPage() {
     <section className="feature-page">
       <PageHeading
         title="Central de ajuda"
-        description="Encontre orientações sobre sua conta e a rotina do escritório."
+        description="Entenda os limites da versão operacional atual da NEKA."
       />
       <div className="panel help-page-panel">
         <h2>Sobre a NEKA</h2>
-        <p>
-          Os registros de leads, clientes, casos e tarefas agora são armazenados
-          no banco do escritório e protegidos por políticas de acesso. Os documentos
-          ficam vinculados aos clientes. O advogado acompanha as intimações
-          e confere os prazos.
-        </p>
+        <p>Gerencie clientes, casos, tarefas e documentos do escritório.</p>
         <div className="help-faq">
           <details>
             <summary>Posso cadastrar CPF, NIT ou senha gov.br?</summary>
@@ -1935,19 +1927,11 @@ export function HelpPage() {
           </details>
           <details>
             <summary>Posso anexar documentos de clientes?</summary>
-            <p>
-              Sim. Abra Documentos, selecione o cliente e envie o arquivo.
-              A tela informa os formatos e o tamanho permitidos. Novos envios
-              exigem assinatura vigente.
-            </p>
+            <p>Abra Documentos, selecione o cliente e envie o arquivo.</p>
           </details>
         </div>
-        <h2>Falar com Henrique Santos</h2>
-        <p>
-          Para suporte, privacidade ou cancelamento, informe o nome do escritório.
-          Evite enviar documentos de clientes ou senhas.
-        </p>
-        <a href="mailto:prismaa.agency@gmail.com">prismaa.agency@gmail.com</a>
+        <h2>Suporte, privacidade e cancelamento</h2>
+        <a href="mailto:prismaa.agency@gmail.com">Falar com Henrique Santos</a>
         <Link className="text-button help-home-link" to="/">
           Voltar à visão geral <Icon name="arrow" size={15} />
         </Link>
