@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useOrganization } from "../../app/providers/OrganizationContext";
-import { Sparkline } from "../../components/data-display/Sparkline";
 import { Icon } from "../../components/ui/Icon";
 import {
   getDashboardData,
@@ -116,7 +115,6 @@ export function DashboardPage() {
                     </span>
                   ))}
                 </div>
-                <Sparkline tone={stat.sparkTone} />
               </article>
             ))}
           </section>
