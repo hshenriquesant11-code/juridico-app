@@ -2808,3 +2808,76 @@ a.add-task-button {
 .nav-item {
   min-height: 42px;
 }
+
+.ledger-form,
+.ledger-list {
+  padding: clamp(16px, 3vw, 28px);
+}
+.ledger-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 16px;
+  align-items: end;
+}
+.ledger-form h2 {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.ledger-form label,
+.ledger-month {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+.ledger-form :is(input, select),
+.ledger-month input {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #aaaebc;
+  background: #fff;
+  color: #24283a;
+  border-radius: 7px;
+  min-width: 0;
+  width: 100%;
+}
+.ledger-month {
+  max-width: 14rem;
+  margin: 1.25rem 0;
+}
+.ledger-list {
+  margin-top: 1.25rem;
+}
+.ledger-list ul {
+  list-style: none;
+  padding: 0;
+}
+.ledger-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid #e0e3ec;
+}
+.ledger-list strong,
+.ledger-list small,
+.feature-page .stat-value {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.ledger-list small {
+  color: #525769;
+  margin-top: 4px;
+}
+@media (max-width: 550px) {
+  .ledger-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ledger-list li button {
+    justify-self: start;
+  }
+  .welcome-row {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+}

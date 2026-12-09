@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 export type IconName =
+  | "finance"
   | "overview"
   | "leads"
   | "clients"
@@ -35,6 +36,12 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     "aria-hidden": true as const,
   };
   const paths: Record<IconName, ReactNode> = {
+    finance: (
+      <>
+        <rect x="3" y="6" width="18" height="13" rx="2" />
+        <circle cx="12" cy="12.5" r="3" />
+      </>
+    ),
     overview: (
       <>
         <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />

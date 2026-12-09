@@ -61,6 +61,11 @@ export function AppShell() {
     closeMenu();
   };
 
+  const visibleItems = navItems.filter(
+    (item) =>
+      item.path !== "/financeiro" ||
+      ["admin", "owner"].includes(organization?.role ?? ""),
+  );
   const handleQuickSearch = (value: string) => {
     const query = value.trim().toLocaleLowerCase("pt-BR");
     if (!query) return;
@@ -69,7 +74,7 @@ export function AppShell() {
       navigate("/leads/novo");
       return;
     }
-    const match = navItems.find((item) =>
+    const match = visibleItems.find((item) =>
       item.label.toLocaleLowerCase("pt-BR").includes(query),
     );
     setSearchOpen(false);
@@ -199,7 +204,7 @@ export function AppShell() {
 
         <div className="side-label">MENU PRINCIPAL</div>
         <nav className="nav-list" aria-label="Navegação principal">
-          {navItems.map((item) => (
+          {visibleItems.map((item) => (
             <NavLink
               key={item.path}
               to={item.path}
