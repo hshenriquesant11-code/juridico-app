@@ -30,3 +30,9 @@ Antes da reabertura, verificar autenticação, isolamento entre escritórios, do
 | Conferência do banco e dos objetos | Pendente |
 | Ponto recuperado e tempo de recuperação | A medir |
 | Decisão de reabertura | Pendente |
+
+## Ensaio parcial em 9 de dezembro de 2026
+
+O arquivo customizado foi aberto com pg_restore 17.12, e o SHA-256 local correspondeu ao registro privado. Em instância PostgreSQL 19 isolada, a restauração integral interrompeu na criação de pg_cron, extensão indisponível nesse destino. Em outro ensaio local, as seis tabelas públicas que continham linhas foram recuperadas sobre a linha de base do esquema e nove migrações posteriores foram aplicadas sem perda das contagens dessas tabelas. O ensaio parcial não incluiu Auth, Storage, funções e extensões gerenciadas pelo Supabase.
+
+Próxima etapa necessária: restaurar em um destino isolado com extensões compatíveis com Supabase e validar arquivos privados. Registrar código de saída, RLS, contagens, integridade de objetos e tempo medido antes de marcar a recuperação integral como aprovada.
