@@ -1674,10 +1674,12 @@ export function SettingsPage() {
           <div>
             <h2>Dados e privacidade</h2>
             <p>
-              Cadastros operacionais são isolados por escritório. Documentos e
-              identificadores sensíveis não estão habilitados nesta versão.
+              Os documentos ficam em armazenamento privado. Consulte como a NEKA
+              trata os dados do escritório.
             </p>
-            <span className="settings-status">Escopo limitado</span>
+            <a className="settings-status" href="/privacidade.html">
+              Consultar política
+            </a>
           </div>
         </article>
 
@@ -1888,15 +1890,15 @@ export function HelpPage() {
     <section className="feature-page">
       <PageHeading
         title="Central de ajuda"
-        description="Entenda os limites da versão operacional atual da NEKA."
+        description="Encontre orientações sobre sua conta e a rotina do escritório."
       />
       <div className="panel help-page-panel">
         <h2>Sobre a NEKA</h2>
         <p>
           Os registros de leads, clientes, casos e tarefas agora são armazenados
-          no banco do escritório e protegidos por políticas de acesso. A versão
-          atual não oferece armazenamento de documentos, cálculo de prazos,
-          monitoramento automático de processos ou geração de peças jurídicas.
+          no banco do escritório e protegidos por políticas de acesso. Os documentos
+          ficam vinculados aos clientes. O advogado acompanha as intimações
+          e confere os prazos.
         </p>
         <div className="help-faq">
           <details>
@@ -1934,11 +1936,18 @@ export function HelpPage() {
           <details>
             <summary>Posso anexar documentos de clientes?</summary>
             <p>
-              Não nesta versão. O armazenamento privado, as regras de retenção e
-              os controles de acesso a documentos ainda serão implementados.
+              Sim. Abra Documentos, selecione o cliente e envie o arquivo.
+              A tela informa os formatos e o tamanho permitidos. Novos envios
+              exigem assinatura vigente.
             </p>
           </details>
         </div>
+        <h2>Falar com Henrique Santos</h2>
+        <p>
+          Para suporte, privacidade ou cancelamento, informe o nome do escritório.
+          Evite enviar documentos de clientes ou senhas.
+        </p>
+        <a href="mailto:prismaa.agency@gmail.com">prismaa.agency@gmail.com</a>
         <Link className="text-button help-home-link" to="/">
           Voltar à visão geral <Icon name="arrow" size={15} />
         </Link>
