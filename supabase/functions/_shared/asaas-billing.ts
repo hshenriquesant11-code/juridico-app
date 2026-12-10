@@ -152,7 +152,7 @@ export function deriveSubscriptionTransition(
   const nowIso = now.toISOString();
   const remoteStatus = input.remoteSubscriptionStatus ?? "";
 
-  if (remoteStatus === "EXPIRED") {
+  if (input.eventKind === "subscription" && remoteStatus === "EXPIRED") {
     return {
       status: "expired",
       cancel_at_period_end: false,
@@ -161,13 +161,19 @@ export function deriveSubscriptionTransition(
   }
 
   if (
-    remoteStatus === "INACTIVE" ||
-    input.eventType === "SUBSCRIPTION_INACTIVATED" ||
-    input.eventType === "SUBSCRIPTION_DELETED"
+    input.eventKind === "subscription" &&
+    (remoteStatus === "INACTIVE" ||
+      input.eventType === "SUBSCRIPTION_INACTIVATED" ||
+      input.eventType === "SUBSCRIPTION_DELETED")
   ) {
     return {
-      status: "canceled",
-      cancel_at_period_end: false,
+      status: input.localStatus === "suspended" ? "suspended" : "canceled",
+      cancel_at_period_end:
+        ["active", "past_due", "canceled"].includes(input.localStatus) &&
+        input.currentPeriodStart !== null &&
+        Number.isFinite(Date.parse(input.currentPeriodStart)) &&
+        Date.parse(input.currentPeriodStart) <= now.getTime() &&
+        !isCurrentPeriodExpired(input.currentPeriodEnd, now),
       canceled_at: nowIso,
     };
   }
