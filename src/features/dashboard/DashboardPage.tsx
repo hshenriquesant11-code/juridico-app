@@ -8,21 +8,26 @@ import {
 } from "../../repositories/operationalRepository";
 import { CalendarPanel } from "./CalendarPanel";
 
-const todayLabel = new Intl.DateTimeFormat("pt-BR", {
+const dashboardDate = new Intl.DateTimeFormat("pt-BR", {
   weekday: "long",
   day: "2-digit",
   month: "long",
   year: "numeric",
-})
-  .format(new Date())
-  .toLocaleUpperCase("pt-BR");
+});
 
-function getGreeting() {
-  const hour = new Date().getHours();
+function getGreeting(date: Date) {
+  const hour = date.getHours();
   if (hour < 12) return "Bom dia";
   if (hour < 18) return "Boa tarde";
   return "Boa noite";
 }
+
+const statLinks = {
+  leads: "/leads",
+  clients: "/clientes",
+  cases: "/casos",
+  tasks: "/tarefas",
+} as const;
 
 const leadStatusLabels: Record<string, string> = {
   new: "Novo",
@@ -62,17 +67,19 @@ export function DashboardPage() {
       ]);
     },
   });
-  const displayName = profileName?.split(/\s+/)[0] || "bem-vindo";
+  const firstName = profileName?.trim().split(/\s+/)[0];
+  const today = new Date();
 
   return (
     <>
-      <section className="welcome-row">
+      <section className="welcome-row dashboard-welcome">
         <div>
           <div className="eyebrow">
-            <span className="eyebrow-dot" /> {todayLabel}
+            <Icon name="calendar" size={15} /> {dashboardDate.format(today)}
           </div>
           <h1>
-            {getGreeting()}, {displayName} <span className="wave">✳</span>
+            {getGreeting(today)}
+            {firstName ? `, ${firstName}` : ""}
           </h1>
           <p className="welcome-subtitle">
             Resumo atualizado de {organization?.name ?? "seu escritório"}.
@@ -83,9 +90,16 @@ export function DashboardPage() {
         </Link>
       </section>
 
-      {isPending && <p role="status">Carregando painel…</p>}
+      {isPending && (
+        <section className="stats-grid dashboard-loading" role="status">
+          <p className="sr-only">Carregando painel…</p>
+          {[0, 1, 2, 3].map((item) => (
+            <div className="stat-card" aria-hidden="true" key={item} />
+          ))}
+        </section>
+      )}
       {isError && (
-        <div role="alert">
+        <div className="panel empty-state" role="alert">
           <p>Não foi possível carregar o painel.</p>
           <button className="text-button" onClick={() => void refetch()}>
             Tentar novamente
@@ -97,7 +111,11 @@ export function DashboardPage() {
         <>
           <section className="stats-grid" aria-label="Resumo do escritório">
             {data.stats.map((stat) => (
-              <article className="stat-card" key={stat.label}>
+              <Link
+                className="stat-card stat-card-link"
+                key={stat.label}
+                to={statLinks[stat.icon]}
+              >
                 <div className="stat-top">
                   <span className="stat-label">{stat.label}</span>
                   <span className={`stat-icon stat-icon-${stat.iconTone}`}>
@@ -114,8 +132,9 @@ export function DashboardPage() {
                       {item.text}
                     </span>
                   ))}
+                  <Icon name="chevron" size={14} />
                 </div>
-              </article>
+              </Link>
             ))}
           </section>
 
@@ -135,12 +154,22 @@ export function DashboardPage() {
                   Ver todas <Icon name="arrow" size={15} />
                 </Link>
               </div>
+              {taskMutation.isError && (
+                <p className="dashboard-task-error" role="alert">
+                  Não foi possível concluir a tarefa. Tente novamente.
+                </p>
+              )}
               <div className="task-list">
                 {data.tasks.map((task) => (
                   <div className="task-row" key={task.id}>
                     <button
                       className="task-check"
+                      type="button"
                       aria-label={`Concluir: ${task.title}`}
+                      aria-busy={
+                        taskMutation.isPending &&
+                        taskMutation.variables === task.id
+                      }
                       disabled={taskMutation.isPending}
                       onClick={() => taskMutation.mutate(task.id)}
                     />

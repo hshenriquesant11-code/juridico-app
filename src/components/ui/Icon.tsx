@@ -9,6 +9,7 @@ export type IconName =
   | "documents"
   | "tasks"
   | "settings"
+  | "help"
   | "search"
   | "bell"
   | "chevron"
@@ -36,6 +37,12 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     "aria-hidden": true as const,
   };
   const paths: Record<IconName, ReactNode> = {
+    help: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9.5 9a2.5 2.5 0 1 1 4.4 1.6c-.9.9-1.9 1.2-1.9 2.9m0 3h.01" />
+      </>
+    ),
     finance: (
       <>
         <rect x="3" y="6" width="18" height="13" rx="2" />

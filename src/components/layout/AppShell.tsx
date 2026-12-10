@@ -4,6 +4,7 @@ import { getPageTitle, navItems } from "../../app/navigation";
 import { useAuth } from "../../app/providers/useAuth";
 import { useOrganization } from "../../app/providers/OrganizationContext";
 import { Icon } from "../ui/Icon";
+import { QuickNavigation } from "./QuickNavigation";
 
 const organizationRoleLabels: Record<string, string> = {
   owner: "Proprietário",
@@ -26,7 +27,6 @@ function initials(value: string) {
 export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
@@ -66,22 +66,6 @@ export function AppShell() {
       item.path !== "/financeiro" ||
       ["admin", "owner"].includes(organization?.role ?? ""),
   );
-  const handleQuickSearch = (value: string) => {
-    const query = value.trim().toLocaleLowerCase("pt-BR");
-    if (!query) return;
-    if ("novo lead".includes(query) || query.includes("novo cadastro")) {
-      setSearchOpen(false);
-      navigate("/leads/novo");
-      return;
-    }
-    const match = visibleItems.find((item) =>
-      item.label.toLocaleLowerCase("pt-BR").includes(query),
-    );
-    setSearchOpen(false);
-    if (match) navigate(match.path);
-    else navigate("/ajuda");
-  };
-
   const handleSignOut = async () => {
     if (signingOut) return;
     setSigningOut(true);
@@ -97,6 +81,9 @@ export function AppShell() {
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-content">
+        Pular para o conteúdo
+      </a>
       {menuOpen && (
         <button
           className="mobile-scrim"
@@ -202,7 +189,9 @@ export function AppShell() {
           )}
         </div>
 
-        <div className="side-label">MENU PRINCIPAL</div>
+        <div className="side-label" aria-hidden="true">
+          Escritório
+        </div>
         <nav className="nav-list" aria-label="Navegação principal">
           {visibleItems.map((item) => (
             <NavLink
@@ -220,19 +209,16 @@ export function AppShell() {
           ))}
         </nav>
         <div className="side-spacer" />
-        <div className="help-card">
-          <div className="help-spark">✳</div>
-          <strong>Precisa de ajuda?</strong>
-          <p>Consulte orientações sobre os recursos e seus limites.</p>
-          <button
-            onClick={() => {
-              closeMenu();
-              navigate("/ajuda");
-            }}
-          >
-            Acessar suporte <Icon name="arrow" size={14} />
-          </button>
-        </div>
+        <NavLink
+          className={({ isActive }) =>
+            `nav-item ${isActive ? "nav-item-active" : ""}`
+          }
+          to="/ajuda"
+          onClick={closeMenu}
+        >
+          <Icon name="help" size={19} />
+          <span>Central de ajuda</span>
+        </NavLink>
         <NavLink
           to="/configuracoes"
           className={({ isActive }) =>
@@ -284,27 +270,7 @@ export function AppShell() {
             <strong>{getPageTitle(pathname)}</strong>
           </div>
           <div className="top-actions">
-            {searchOpen && (
-              <input
-                className="quick-search"
-                autoFocus
-                placeholder="Buscar módulo..."
-                aria-label="Buscar"
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") setSearchOpen(false);
-                  if (event.key === "Enter")
-                    handleQuickSearch(event.currentTarget.value);
-                }}
-              />
-            )}
-            <button
-              className="icon-button search-button"
-              aria-label="Buscar"
-              aria-expanded={searchOpen}
-              onClick={() => setSearchOpen(!searchOpen)}
-            >
-              <Icon name="search" />
-            </button>
+            <QuickNavigation items={visibleItems} />
             <div className="top-divider" />
             <div className="top-profile" aria-label={`Usuário ${displayName}`}>
               <span className="profile-avatar small-avatar">
@@ -315,7 +281,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <div className="page-content">
+        <div className="page-content" id="main-content" tabIndex={-1}>
           <Outlet />
           <footer className="page-footer">
             <span>

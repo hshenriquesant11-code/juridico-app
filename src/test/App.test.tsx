@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetOperationalFixtures } from "./operationalRepositoryMock";
@@ -201,5 +201,26 @@ describe("Busca rápida", () => {
     expect(
       screen.queryByRole("textbox", { name: "Buscar" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("filtra sem acentos e preserva a página quando a busca não encontra módulos", async () => {
+    const { router } = renderApp("/clientes");
+    await screen.findByRole("button", { name: "Buscar" });
+
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+    const search = screen.getByRole("textbox", { name: "Buscar" });
+    const form = screen.getByRole("search", { name: "Navegação rápida" });
+    fireEvent.change(search, { target: { value: "inexistente" } });
+    fireEvent.submit(form);
+    expect(screen.getByText("Nenhum módulo encontrado.")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/clientes");
+
+    fireEvent.change(search, { target: { value: "configuracoes" } });
+    fireEvent.submit(form);
+    await screen.findByText("Configurações", {
+      selector: ".breadcrumb strong",
+    });
+    expect(router.state.location.pathname).toBe("/configuracoes");
+    expect(search).not.toBeInTheDocument();
   });
 });

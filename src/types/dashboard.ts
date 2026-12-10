@@ -1,5 +1,3 @@
-import type { IconName } from "../components/ui/Icon";
-
 export type AvatarTone = "lavender" | "mint" | "peach" | "blue";
 
 export type LeadStatus =
@@ -13,7 +11,7 @@ export interface StatFootItem {
 export interface DashboardStat {
   label: string;
   value: string;
-  icon: IconName;
+  icon: "leads" | "clients" | "cases" | "tasks";
   iconTone: "lavender" | "mint" | "peach" | "blue";
   sparkTone: "purple" | "green" | "orange" | "blue";
   foot: StatFootItem[];
