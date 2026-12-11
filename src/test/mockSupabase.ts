@@ -47,6 +47,12 @@ export function createTestSupabaseClient(options?: {
     null;
 
   const auth = {
+    mfa: {
+      getAuthenticatorAssuranceLevel: vi.fn(async () => ({
+        data: { currentLevel: "aal1", nextLevel: "aal1" },
+        error: null,
+      })),
+    },
     onAuthStateChange(callback: typeof authListener) {
       authListener = callback;
 

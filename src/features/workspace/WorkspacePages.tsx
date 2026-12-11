@@ -32,6 +32,7 @@ import {
 } from "../../repositories/operationalRepository";
 import { useAuth } from "../../app/providers/useAuth";
 import { supabase } from "../../lib/supabase/client";
+import { MfaSettings } from "../auth/MfaSecurity";
 import { TeamManagementPanel } from "../team/TeamManagement";
 
 type Tone = "lavender" | "mint" | "peach" | "blue";
@@ -1687,10 +1688,10 @@ export function SettingsPage() {
           <div>
             <h2>Segurança da conta</h2>
             <p>
-              Login por e-mail e Google, recuperação de senha e encerramento de
-              sessão estão disponíveis.
+              Proteja sua conta com um aplicativo autenticador. A recuperação de
+              senha e o encerramento de sessão permanecem disponíveis.
             </p>
-            <span className="settings-status">Autenticação ativa</span>
+            <MfaSettings />
           </div>
         </article>
       </div>
