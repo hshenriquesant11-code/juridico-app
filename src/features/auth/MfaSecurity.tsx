@@ -162,9 +162,9 @@ function MfaForm({
     <section aria-label="Autenticação em duas etapas">
       <h3>Autenticação em duas etapas</h3>
       <p>
-        Use um aplicativo autenticador. Após ativar, confirme seu código nos
-        próximos acessos. Se perder o autenticador, solicite recuperação pelo
-        suporte.
+        O autenticador é opcional. Você pode entrar com e-mail e senha. Se
+        ativar esta proteção, também precisará do código do aplicativo nos
+        próximos acessos.
       </p>
       {enabled ? (
         <p role="status">Autenticador ativo nesta conta.</p>
