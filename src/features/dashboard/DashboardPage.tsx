@@ -1,48 +1,105 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Sparkline } from "../../components/data-display/Sparkline";
+import { useOrganization } from "../../app/providers/OrganizationContext";
 import { Icon } from "../../components/ui/Icon";
-import { getDashboardData } from "../../repositories/demoRepository";
+import {
+  getDashboardData,
+  updateTaskStatus,
+} from "../../repositories/operationalRepository";
 import { CalendarPanel } from "./CalendarPanel";
 
-const todayLabel = new Intl.DateTimeFormat("pt-BR", {
+const dashboardDate = new Intl.DateTimeFormat("pt-BR", {
   weekday: "long",
   day: "2-digit",
   month: "long",
   year: "numeric",
-})
-  .format(new Date())
-  .toLocaleUpperCase("pt-BR");
+});
+
+function getGreeting(date: Date) {
+  const hour = date.getHours();
+  if (hour < 12) return "Bom dia";
+  if (hour < 18) return "Boa tarde";
+  return "Boa noite";
+}
+
+const statLinks = {
+  leads: "/leads",
+  clients: "/clientes",
+  cases: "/casos",
+  tasks: "/tarefas",
+} as const;
+
+const leadStatusLabels: Record<string, string> = {
+  new: "Novo",
+  contacted: "Contatado",
+  qualified: "Qualificado",
+  converted: "Convertido",
+  lost: "Perdido",
+};
+
+function statusClass(status: string) {
+  if (status === "new") return "novo";
+  if (status === "contacted") return "contatado";
+  if (status === "qualified") return "qualificado";
+  return "em-analise";
+}
 
 export function DashboardPage() {
+  const { organization, profileName } = useOrganization();
+  const organizationId = organization?.id ?? "";
+  const queryClient = useQueryClient();
   const { data, isPending, isError, refetch } = useQuery({
-    queryKey: ["dashboard", "demo"],
-    queryFn: getDashboardData,
+    queryKey: ["dashboard", organizationId],
+    queryFn: () => getDashboardData(organizationId),
+    enabled: Boolean(organizationId),
   });
+  const taskMutation = useMutation({
+    mutationFn: (taskId: string) =>
+      updateTaskStatus(organizationId, taskId, "completed"),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["dashboard", organizationId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["tasks", organizationId],
+        }),
+      ]);
+    },
+  });
+  const firstName = profileName?.trim().split(/\s+/)[0];
+  const today = new Date();
 
   return (
     <>
-      <section className="welcome-row">
+      <section className="welcome-row dashboard-welcome">
         <div>
           <div className="eyebrow">
-            <span className="eyebrow-dot" /> {todayLabel}
+            <Icon name="calendar" size={15} /> {dashboardDate.format(today)}
           </div>
           <h1>
-            Bom dia, Ana <span className="wave">✳</span>
+            {getGreeting(today)}
+            {firstName ? `, ${firstName}` : ""}
           </h1>
           <p className="welcome-subtitle">
-            Aqui está o resumo do seu escritório hoje.
+            Resumo atualizado de {organization?.name ?? "seu escritório"}.
           </p>
         </div>
         <Link className="primary-button" to="/leads/novo">
-          <Icon name="plus" size={17} /> Novo cadastro
+          <Icon name="plus" size={17} /> Novo lead
         </Link>
       </section>
 
-      {isPending && <p role="status">Carregando painel…</p>}
-
+      {isPending && (
+        <section className="stats-grid dashboard-loading" role="status">
+          <p className="sr-only">Carregando painel…</p>
+          {[0, 1, 2, 3].map((item) => (
+            <div className="stat-card" aria-hidden="true" key={item} />
+          ))}
+        </section>
+      )}
       {isError && (
-        <div role="alert">
+        <div className="panel empty-state" role="alert">
           <p>Não foi possível carregar o painel.</p>
           <button className="text-button" onClick={() => void refetch()}>
             Tentar novamente
@@ -54,7 +111,11 @@ export function DashboardPage() {
         <>
           <section className="stats-grid" aria-label="Resumo do escritório">
             {data.stats.map((stat) => (
-              <article className="stat-card" key={stat.label}>
+              <Link
+                className="stat-card stat-card-link"
+                key={stat.label}
+                to={statLinks[stat.icon]}
+              >
                 <div className="stat-top">
                   <span className="stat-label">{stat.label}</span>
                   <span className={`stat-icon stat-icon-${stat.iconTone}`}>
@@ -63,14 +124,17 @@ export function DashboardPage() {
                 </div>
                 <div className="stat-value">{stat.value}</div>
                 <div className="stat-foot">
-                  {stat.foot.map((item) => (
-                    <span key={item.text} className={item.className}>
+                  {stat.foot.map((item, index) => (
+                    <span
+                      key={`${item.text}-${index}`}
+                      className={item.className}
+                    >
                       {item.text}
                     </span>
                   ))}
+                  <Icon name="chevron" size={14} />
                 </div>
-                <Sparkline tone={stat.sparkTone} />
-              </article>
+              </Link>
             ))}
           </section>
 
@@ -80,20 +144,34 @@ export function DashboardPage() {
                 <div>
                   <div className="panel-title-row">
                     <h2>Suas tarefas</h2>
-                    <span className="soft-badge">4 pendentes</span>
+                    <span className="soft-badge">
+                      {data.tasks.length} próximas
+                    </span>
                   </div>
-                  <p>O que precisa da sua atenção</p>
+                  <p>Atividades pendentes do escritório</p>
                 </div>
                 <Link className="text-button" to="/tarefas">
                   Ver todas <Icon name="arrow" size={15} />
                 </Link>
               </div>
+              {taskMutation.isError && (
+                <p className="dashboard-task-error" role="alert">
+                  Não foi possível concluir a tarefa. Tente novamente.
+                </p>
+              )}
               <div className="task-list">
                 {data.tasks.map((task) => (
-                  <div className="task-row" key={task.title}>
+                  <div className="task-row" key={task.id}>
                     <button
                       className="task-check"
+                      type="button"
                       aria-label={`Concluir: ${task.title}`}
+                      aria-busy={
+                        taskMutation.isPending &&
+                        taskMutation.variables === task.id
+                      }
+                      disabled={taskMutation.isPending}
+                      onClick={() => taskMutation.mutate(task.id)}
                     />
                     <div className={`person-avatar avatar-${task.tone}`}>
                       {task.initials}
@@ -106,20 +184,18 @@ export function DashboardPage() {
                       <Icon name="clock" size={14} />
                       {task.time}
                     </div>
-                    <button
-                      className="icon-button task-more"
-                      aria-label="Mais opções"
-                    >
-                      <Icon name="dots" />
-                    </button>
                   </div>
                 ))}
+                {data.tasks.length === 0 && (
+                  <p className="empty-state">
+                    Nenhuma tarefa pendente. Seu escritório está em dia.
+                  </p>
+                )}
               </div>
               <Link className="add-task-button" to="/tarefas">
-                <Icon name="plus" size={16} /> Adicionar tarefa
+                <Icon name="plus" size={16} /> Acessar tarefas
               </Link>
             </article>
-
             <CalendarPanel />
           </section>
 
@@ -128,9 +204,11 @@ export function DashboardPage() {
               <div>
                 <div className="panel-title-row">
                   <h2>Leads recentes</h2>
-                  <span className="new-count">+5 novos</span>
+                  <span className="new-count">
+                    {data.leads.length} registros
+                  </span>
                 </div>
-                <p>Acompanhe seus contatos mais recentes</p>
+                <p>Contatos cadastrados no escritório</p>
               </div>
               <Link className="text-button" to="/leads">
                 Ver todos <Icon name="arrow" size={15} />
@@ -144,12 +222,11 @@ export function DashboardPage() {
                     <th>ORIGEM</th>
                     <th>INTERESSE</th>
                     <th>STATUS</th>
-                    <th aria-label="Ações" />
                   </tr>
                 </thead>
                 <tbody>
                   {data.leads.map((lead) => (
-                    <tr key={lead.name}>
+                    <tr key={lead.id}>
                       <td>
                         <div className="lead-person">
                           <span className={`person-avatar avatar-${lead.tone}`}>
@@ -162,24 +239,21 @@ export function DashboardPage() {
                       <td>{lead.benefit}</td>
                       <td>
                         <span
-                          className={`status-pill status-${lead.status.toLowerCase()}`}
+                          className={`status-pill status-${statusClass(lead.status)}`}
                         >
                           <i />
-                          {lead.status}
+                          {leadStatusLabels[lead.status] ?? lead.status}
                         </span>
-                      </td>
-                      <td>
-                        <button
-                          className="icon-button row-more"
-                          aria-label={`Opções para ${lead.name}`}
-                        >
-                          <Icon name="dots" />
-                        </button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              {data.leads.length === 0 && (
+                <p className="empty-state">
+                  Seus leads recentes aparecerão aqui quando forem cadastrados.
+                </p>
+              )}
             </div>
           </section>
         </>

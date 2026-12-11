@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 
 export type IconName =
+  | "finance"
   | "overview"
   | "leads"
   | "clients"
   | "cases"
+  | "documents"
   | "tasks"
   | "settings"
+  | "help"
   | "search"
   | "bell"
   | "chevron"
@@ -14,9 +17,12 @@ export type IconName =
   | "arrow"
   | "calendar"
   | "clock"
+  | "download"
+  | "trash"
   | "dots"
   | "menu"
-  | "close";
+  | "close"
+  | "logout";
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   const common = {
@@ -31,6 +37,18 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     "aria-hidden": true as const,
   };
   const paths: Record<IconName, ReactNode> = {
+    help: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9.5 9a2.5 2.5 0 1 1 4.4 1.6c-.9.9-1.9 1.2-1.9 2.9m0 3h.01" />
+      </>
+    ),
+    finance: (
+      <>
+        <rect x="3" y="6" width="18" height="13" rx="2" />
+        <circle cx="12" cy="12.5" r="3" />
+      </>
+    ),
     overview: (
       <>
         <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
@@ -54,6 +72,12 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     cases: (
       <>
         <path d="M3.5 8.5h17v11h-17zM8 8.5V6a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 16 6v2.5M3.5 12h17M10 12v2h4v-2" />
+      </>
+    ),
+    documents: (
+      <>
+        <path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20z" />
+        <path d="M14 3.5V8h4M9 12h6M9 15.5h6" />
       </>
     ),
     tasks: (
@@ -117,6 +141,22 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     close: (
       <>
         <path d="m6 6 12 12M18 6 6 18" />
+      </>
+    ),
+    download: (
+      <>
+        <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17.5v2A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-2" />
+      </>
+    ),
+    trash: (
+      <>
+        <path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3" />
+      </>
+    ),
+    logout: (
+      <>
+        <path d="M10 17l5-5-5-5M15 12H3" />
+        <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
       </>
     ),
   };
