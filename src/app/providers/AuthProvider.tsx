@@ -334,6 +334,7 @@ export function AuthProvider({
   );
   const value = useMemo<AuthContextValue>(
     () => ({
+      authClient,
       session,
       user: session?.user ?? null,
       loading,
@@ -351,10 +352,10 @@ export function AuthProvider({
       checkOrganizationSubscription,
     }),
     [
+      authClient,
       session,
       loading,
       clientReady,
-      authClient,
       initializationError,
       isPasswordRecovery,
       signInWithPassword,

@@ -326,6 +326,26 @@ Deno.serve(async (request) => {
         401,
       );
     }
+    const assurance = await userClient.auth.mfa.getAuthenticatorAssuranceLevel(
+      authorization.slice(7),
+    );
+    if (assurance.error || !assurance.data?.currentLevel) {
+      return jsonResponse(
+        request,
+        { error: "Não foi possível verificar a proteção da sessão." },
+        403,
+      );
+    }
+    if (
+      assurance.data.nextLevel === "aal2" &&
+      assurance.data.currentLevel !== "aal2"
+    ) {
+      return jsonResponse(
+        request,
+        { error: "Confirme o segundo fator antes de contratar." },
+        403,
+      );
+    }
     if (!user.email_confirmed_at) {
       return jsonResponse(
         request,

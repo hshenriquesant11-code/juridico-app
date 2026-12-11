@@ -1,3 +1,4 @@
+import { saveDocumentDownload } from "./saveDocumentDownload";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -134,11 +135,7 @@ export function DocumentsPage() {
     setActionError(null);
     try {
       const signedUrl = await getCaseDocumentSignedUrl(record);
-      const anchor = document.createElement("a");
-      anchor.href = signedUrl;
-      anchor.target = "_blank";
-      anchor.rel = "noopener noreferrer";
-      anchor.click();
+      await saveDocumentDownload(signedUrl, record.original_name);
     } catch (error) {
       setActionError(errorMessage(error));
     }
