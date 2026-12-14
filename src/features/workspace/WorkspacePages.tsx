@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "../../components/ui/Icon";
 import { useOrganization } from "../../app/providers/OrganizationContext";
@@ -31,7 +31,7 @@ import {
   type TaskStatusDb,
 } from "../../repositories/operationalRepository";
 import { useAuth } from "../../app/providers/useAuth";
-import { supabase } from "../../lib/supabase/client";
+import { SubscriptionPanel } from "./SubscriptionPanel";
 import { MfaSettings } from "../auth/MfaSecurity";
 import { TeamManagementPanel } from "../team/TeamManagement";
 
@@ -423,7 +423,7 @@ export function LeadsPage() {
               <tbody>
                 {rows.map((lead, index) => (
                   <tr key={lead.id}>
-                    <td>
+                    <td data-label="Contato">
                       <div className="lead-person">
                         <span className={`person-avatar avatar-${tone(index)}`}>
                           {initials(lead.name)}
@@ -438,9 +438,11 @@ export function LeadsPage() {
                         </div>
                       </div>
                     </td>
-                    <td>{lead.origin}</td>
-                    <td>{lead.benefit_interest || "Não informado"}</td>
-                    <td>
+                    <td data-label="Origem">{lead.origin}</td>
+                    <td data-label="Benefício">
+                      {lead.benefit_interest || "Não informado"}
+                    </td>
+                    <td data-label="Status">
                       <select
                         className="status-select"
                         aria-label={`Status de ${lead.name}`}
@@ -462,7 +464,7 @@ export function LeadsPage() {
                           ))}
                       </select>
                     </td>
-                    <td>
+                    <td data-label="Ações">
                       <div className="flex flex-wrap gap-2">
                         {lead.status !== "converted" &&
                           lead.status !== "lost" && (
@@ -708,7 +710,7 @@ export function ClientsPage() {
               <tbody>
                 {rows.map((client, index) => (
                   <tr key={client.id}>
-                    <td>
+                    <td data-label="Cliente">
                       <div className="lead-person">
                         <span className={`person-avatar avatar-${tone(index)}`}>
                           {initials(client.full_name)}
@@ -716,19 +718,19 @@ export function ClientsPage() {
                         <strong>{client.full_name}</strong>
                       </div>
                     </td>
-                    <td>{client.phone || "—"}</td>
-                    <td>{client.email || "—"}</td>
-                    <td>
+                    <td data-label="Telefone">{client.phone || "—"}</td>
+                    <td data-label="E-mail">{client.email || "—"}</td>
+                    <td data-label="Localidade">
                       {[client.city, client.state]
                         .filter(Boolean)
                         .join(" / ") || "—"}
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <span className="soft-badge">
                         {client.status === "active" ? "Ativo" : "Inativo"}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Ações">
                       <div className="flex gap-2">
                         <button
                           className="text-button"
@@ -1044,7 +1046,7 @@ export function CasesPage() {
               <tbody>
                 {rows.map((item) => (
                   <tr key={item.id}>
-                    <td>
+                    <td data-label="Referência">
                       <strong className="table-primary-text">
                         NEK-{item.id.slice(0, 8).toUpperCase()}
                       </strong>
@@ -1054,11 +1056,11 @@ export function CasesPage() {
                         </small>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Cliente">
                       {clientById.get(item.client_id)?.full_name ??
                         "Cliente indisponível"}
                     </td>
-                    <td>
+                    <td data-label="Área / assunto">
                       <strong className="table-primary-text">
                         {practiceAreaByCode.get(item.practice_area_code)
                           ?.name ?? item.practice_area_code}
@@ -1067,7 +1069,7 @@ export function CasesPage() {
                         {item.benefit_type}
                       </small>
                     </td>
-                    <td>
+                    <td data-label="Etapa">
                       <select
                         className="status-select"
                         aria-label={`Etapa do caso ${item.id}`}
@@ -1088,8 +1090,10 @@ export function CasesPage() {
                         )}
                       </select>
                     </td>
-                    <td>{formatDate(item.updated_at)}</td>
-                    <td>
+                    <td data-label="Atualizado">
+                      {formatDate(item.updated_at)}
+                    </td>
+                    <td data-label="Ações">
                       <button
                         className="text-button text-red-700"
                         type="button"
@@ -1388,22 +1392,6 @@ export function TasksPage() {
   );
 }
 
-type BillingPlanCode = "monthly_launch" | "annual" | "founder_annual";
-type BillingType = "UNDEFINED" | "PIX" | "BOLETO";
-
-interface CheckoutResponse {
-  success?: boolean;
-  error?: string;
-  status?: string;
-  planCode?: string;
-  billingType?: BillingType;
-  introAmountMinor?: number;
-  renewalAmountMinor?: number;
-  currency?: string;
-  paymentUrl?: string | null;
-  message?: string;
-}
-
 function PracticeAreasSettingsPanel() {
   const { organization } = useOrganization();
   const { session } = useAuth();
@@ -1530,355 +1518,98 @@ function PracticeAreasSettingsPanel() {
 }
 export function SettingsPage() {
   const { organization, profileName } = useOrganization();
-  const { session } = useAuth();
-
-  const [selectedPlan, setSelectedPlan] =
-    useState<BillingPlanCode>("monthly_launch");
-  const [billingType, setBillingType] = useState<BillingType>("UNDEFINED");
-  const [customerDocument, setCustomerDocument] = useState("");
-
-  const canManageBilling =
-    organization?.role === "owner" || organization?.role === "admin";
-
-  const checkoutMutation = useMutation<
-    CheckoutResponse,
-    Error,
-    { planCode: BillingPlanCode; billingType: BillingType }
-  >({
-    mutationFn: async ({ planCode, billingType }) => {
-      if (!supabase) {
-        throw new Error("O serviço de autenticação não está configurado.");
-      }
-
-      if (!session?.access_token) {
-        throw new Error("Sua sessão expirou. Entre novamente na NEKA.");
-      }
-
-      if (!organization?.id) {
-        throw new Error("Nenhum escritório está selecionado.");
-      }
-
-      const { data, error } = await supabase.functions.invoke<CheckoutResponse>(
-        "create-asaas-subscription",
-        {
-          body: {
-            organizationId: organization.id,
-            planCode,
-            billingType,
-            customerDocument,
-          },
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        },
-      );
-
-      if (error) {
-        let message = error.message;
-        const context = "context" in error ? error.context : undefined;
-
-        if (context instanceof Response) {
-          const responseBody = (await context
-            .clone()
-            .json()
-            .catch(() => null)) as { error?: unknown } | null;
-
-          if (typeof responseBody?.error === "string") {
-            message = responseBody.error;
-          }
-        }
-
-        throw new Error(message);
-      }
-
-      if (!data?.success) {
-        throw new Error(
-          data?.error ?? "Não foi possível iniciar a contratação.",
-        );
-      }
-
-      return data;
-    },
-  });
-
-  const plans = [
-    {
-      code: "monthly_launch" as const,
-      name: "Mensal",
-      price: "R$ 59,90",
-      detail: "Primeiro mês",
-      renewal: "Depois, R$ 115,00 por mês",
-      description: "Para começar com flexibilidade.",
-    },
-    {
-      code: "annual" as const,
-      name: "Anual",
-      price: "R$ 997,00",
-      detail: "Por ano",
-      renewal: "Renovação anual pelo mesmo valor",
-      description: "Um ano de acesso com pagamento anual.",
-    },
-    {
-      code: "founder_annual" as const,
-      name: "Fundador",
-      price: "R$ 597,00",
-      detail: "Primeiro ano",
-      renewal: "Depois, R$ 997,00 por ano",
-      description: "Oferta especial limitada aos 20 primeiros escritórios.",
-    },
-  ];
-
-  const checkoutResult = checkoutMutation.data;
-
+  const [params] = useSearchParams();
+  const billing = params.get("aba") === "assinatura";
   return (
     <section className="feature-page">
       <PageHeading
         title="Configurações"
-        description="Informações do espaço de trabalho e da conta conectada."
+        description={
+          billing
+            ? "Planos e pagamentos do escritório."
+            : "Gerencie o escritório, a equipe e a segurança da sua conta."
+        }
       />
-
-      <div className="settings-grid">
-        <article className="panel settings-card">
-          <span className="settings-icon">
-            <Icon name="overview" size={19} />
-          </span>
-          <div>
-            <h2>Escritório</h2>
-            <p>
-              {organization?.name ?? "Escritório não identificado"} · ambiente
-              conectado.
-            </p>
-            <span className="settings-status">Conectado</span>
-          </div>
-        </article>
-
-        <article className="panel settings-card">
-          <span className="settings-icon">
-            <Icon name="leads" size={19} />
-          </span>
-          <div>
-            <h2>Perfil e equipe</h2>
-            <p>
-              {profileName ?? "Seu perfil"} está conectado. Gerencie membros,
-              convites e funções na seção Equipe e colaboradores abaixo.
-            </p>
-            <a className="settings-status" href="#equipe">
-              Abrir gestão da equipe
-            </a>
-          </div>
-        </article>
-
-        <article className="panel settings-card">
-          <span className="settings-icon">
-            <Icon name="cases" size={19} />
-          </span>
-          <div>
-            <h2>Dados e privacidade</h2>
-            <p>Documentos privados ficam vinculados aos clientes.</p>
-            <a className="settings-status" href="/privacidade.html">
-              Consultar política
-            </a>
-          </div>
-        </article>
-
-        <article className="panel settings-card">
-          <span className="settings-icon">
-            <Icon name="settings" size={19} />
-          </span>
-          <div>
-            <h2>Segurança da conta</h2>
-            <p>
-              Proteja sua conta com um aplicativo autenticador. A recuperação de
-              senha e o encerramento de sessão permanecem disponíveis.
-            </p>
-            <MfaSettings />
-          </div>
-        </article>
-      </div>
-
-      <PracticeAreasSettingsPanel />
-      <TeamManagementPanel />
-      <section className="panel billing-panel">
-        <div className="billing-heading">
-          <div>
-            <span className="eyebrow">NEKA · ASSINATURA</span>
-            <h2>Escolha seu plano</h2>
-            <p>
-              Selecione o plano e a forma de pagamento para contratar a NEKA.
-            </p>
-          </div>
-        </div>
-
-        {!canManageBilling && (
-          <p className="billing-notice">
-            Somente o proprietário ou um administrador do escritório pode
-            contratar ou gerenciar uma assinatura.
-          </p>
-        )}
-
-        <div className="billing-plans">
-          {plans.map((plan) => (
-            <button
-              key={plan.code}
-              type="button"
-              className={`billing-plan-card ${
-                selectedPlan === plan.code ? "is-selected" : ""
-              }`}
-              aria-pressed={selectedPlan === plan.code}
-              onClick={() => {
-                setSelectedPlan(plan.code);
-                checkoutMutation.reset();
-              }}
-            >
-              <span className="billing-plan-name">{plan.name}</span>
-              <strong>{plan.price}</strong>
-              <span className="billing-plan-detail">{plan.detail}</span>
-              <span className="billing-plan-renewal">{plan.renewal}</span>
-              <span className="billing-plan-description">
-                {plan.description}
+      <nav className="settings-tabs" aria-label="Seções de configurações">
+        <Link to="/configuracoes" aria-current={!billing ? "page" : undefined}>
+          <Icon name="settings" size={16} /> Geral
+        </Link>
+        <Link
+          to="/configuracoes?aba=assinatura"
+          aria-current={billing ? "page" : undefined}
+        >
+          <Icon name="finance" size={16} /> Assinatura
+        </Link>
+      </nav>
+      {billing ? (
+        <SubscriptionPanel key={organization?.id} />
+      ) : (
+        <>
+          <div className="settings-grid">
+            <article className="panel settings-card">
+              <span className="settings-icon">
+                <Icon name="overview" size={19} />
               </span>
-              <span className="billing-plan-selection">
-                {selectedPlan === plan.code
-                  ? "Plano selecionado"
-                  : "Selecionar plano"}
+              <div>
+                <h2>Escritório</h2>
+                <p>
+                  {organization?.name ?? "Escritório não identificado"} ·
+                  ambiente conectado.
+                </p>
+                <span className="settings-status">Conectado</span>
+              </div>
+            </article>
+
+            <article className="panel settings-card">
+              <span className="settings-icon">
+                <Icon name="leads" size={19} />
               </span>
-            </button>
-          ))}
-        </div>
+              <div>
+                <h2>Perfil e equipe</h2>
+                <p>
+                  {profileName ?? "Seu perfil"} está conectado. Gerencie
+                  membros, convites e funções na seção Equipe e colaboradores
+                  abaixo.
+                </p>
+                <a className="settings-status" href="#equipe">
+                  Abrir gestão da equipe
+                </a>
+              </div>
+            </article>
 
-        <div className="billing-payment">
-          <label
-            className="billing-document-field"
-            htmlFor="billing-customer-document"
-          >
-            <span>CPF ou CNPJ do titular da cobrança</span>
-            <input
-              id="billing-customer-document"
-              type="text"
-              inputMode="text"
-              autoComplete="off"
-              maxLength={18}
-              value={customerDocument}
-              onChange={(event) => {
-                setCustomerDocument(event.target.value);
-                checkoutMutation.reset();
-              }}
-              placeholder="Digite o CPF ou CNPJ"
-            />
-            <small>
-              O documento será enviado ao Asaas para identificar o pagador e não
-              será salvo nas tabelas da NEKA.
-            </small>
-          </label>
-          <h3>Forma de pagamento</h3>
-          <p className="billing-security-note">
-            Você pode escolher uma forma agora ou deixar o Asaas apresentar as
-            opções habilitadas na página de pagamento. Cartão de crédito só
-            aparecerá se estiver habilitado na conta Asaas.
-          </p>
+            <article className="panel settings-card">
+              <span className="settings-icon">
+                <Icon name="cases" size={19} />
+              </span>
+              <div>
+                <h2>Dados e privacidade</h2>
+                <p>Documentos privados ficam vinculados aos clientes.</p>
+                <a className="settings-status" href="/privacidade.html">
+                  Consultar política
+                </a>
+              </div>
+            </article>
 
-          <div className="billing-payment-options">
-            <button
-              type="button"
-              className={`billing-payment-option ${
-                billingType === "UNDEFINED" ? "is-selected" : ""
-              }`}
-              aria-pressed={billingType === "UNDEFINED"}
-              onClick={() => {
-                setBillingType("UNDEFINED");
-                checkoutMutation.reset();
-              }}
-            >
-              Escolher na página do Asaas
-            </button>
-            <button
-              type="button"
-              className={`billing-payment-option ${
-                billingType === "PIX" ? "is-selected" : ""
-              }`}
-              aria-pressed={billingType === "PIX"}
-              onClick={() => {
-                setBillingType("PIX");
-                checkoutMutation.reset();
-              }}
-            >
-              PIX
-            </button>
-
-            <button
-              type="button"
-              className={`billing-payment-option ${
-                billingType === "BOLETO" ? "is-selected" : ""
-              }`}
-              aria-pressed={billingType === "BOLETO"}
-              onClick={() => {
-                setBillingType("BOLETO");
-                checkoutMutation.reset();
-              }}
-            >
-              Boleto bancário
-            </button>
+            <article className="panel settings-card">
+              <span className="settings-icon">
+                <Icon name="settings" size={19} />
+              </span>
+              <div>
+                <h2>Segurança da conta</h2>
+                <p>
+                  Proteja sua conta com um aplicativo autenticador. A
+                  recuperação de senha e o encerramento de sessão permanecem
+                  disponíveis.
+                </p>
+                <MfaSettings />
+              </div>
+            </article>
           </div>
 
-          <button
-            type="button"
-            className="primary-button billing-submit"
-            disabled={
-              !canManageBilling ||
-              !organization?.id ||
-              !session ||
-              !customerDocument.trim() ||
-              checkoutMutation.isPending
-            }
-            onClick={() =>
-              checkoutMutation.mutate({
-                planCode: selectedPlan,
-                billingType,
-              })
-            }
-          >
-            {checkoutMutation.isPending
-              ? "Preparando cobrança..."
-              : "Continuar para pagamento"}
-          </button>
-
-          <p className="billing-security-note">
-            Pagamento processado pelo Asaas. A assinatura será ativada após a
-            confirmação do pagamento.
-          </p>
-        </div>
-
-        {checkoutMutation.isError && (
-          <div className="billing-feedback billing-error" role="alert">
-            <strong>Não foi possível iniciar a contratação.</strong>
-            <p>{checkoutMutation.error.message}</p>
-          </div>
-        )}
-
-        {checkoutResult && (
-          <div className="billing-feedback billing-success" role="status">
-            <strong>Solicitação de assinatura criada.</strong>
-            <p>{checkoutResult.message}</p>
-
-            {checkoutResult.paymentUrl ? (
-              <a
-                className="billing-payment-link"
-                href={checkoutResult.paymentUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Abrir cobrança no Asaas
-              </a>
-            ) : (
-              <p>
-                A primeira cobrança ainda está sendo preparada. Aguarde a
-                atualização e consulte novamente antes de iniciar outra
-                contratação.
-              </p>
-            )}
-          </div>
-        )}
-      </section>
+          <PracticeAreasSettingsPanel />
+          <TeamManagementPanel />
+        </>
+      )}
     </section>
   );
 }

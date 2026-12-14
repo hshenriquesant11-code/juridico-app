@@ -283,7 +283,9 @@ export function DocumentsPage() {
             </p>
           </div>
           <span className="soft-badge">
-            {documentsQuery.data?.length ?? 0} documentos
+            {documentsQuery.data?.length === 1
+              ? "1 documento"
+              : (documentsQuery.data?.length ?? 0) + " documentos"}
           </span>
         </div>
 

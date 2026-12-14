@@ -189,46 +189,48 @@ export function AppShell() {
           )}
         </div>
 
-        <div className="side-label" aria-hidden="true">
-          Escritório
+        <div className="side-navigation">
+          <div className="side-label" aria-hidden="true">
+            Escritório
+          </div>
+          <nav className="nav-list" aria-label="Navegação principal">
+            {visibleItems.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.path === "/"}
+                className={({ isActive }) =>
+                  `nav-item ${isActive ? "nav-item-active" : ""}`
+                }
+                onClick={closeMenu}
+              >
+                <Icon name={item.icon} size={19} />
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+          </nav>
+          <div className="side-spacer" />
+          <NavLink
+            className={({ isActive }) =>
+              `nav-item ${isActive ? "nav-item-active" : ""}`
+            }
+            to="/ajuda"
+            onClick={closeMenu}
+          >
+            <Icon name="help" size={19} />
+            <span>Central de ajuda</span>
+          </NavLink>
+          <NavLink
+            to="/configuracoes"
+            className={({ isActive }) =>
+              `nav-item settings-link ${isActive ? "nav-item-active" : ""}`
+            }
+            onClick={closeMenu}
+          >
+            <Icon name="settings" size={19} />
+            <span>Configurações</span>
+          </NavLink>
         </div>
-        <nav className="nav-list" aria-label="Navegação principal">
-          {visibleItems.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              end={item.path === "/"}
-              className={({ isActive }) =>
-                `nav-item ${isActive ? "nav-item-active" : ""}`
-              }
-              onClick={closeMenu}
-            >
-              <Icon name={item.icon} size={19} />
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-        </nav>
-        <div className="side-spacer" />
-        <NavLink
-          className={({ isActive }) =>
-            `nav-item ${isActive ? "nav-item-active" : ""}`
-          }
-          to="/ajuda"
-          onClick={closeMenu}
-        >
-          <Icon name="help" size={19} />
-          <span>Central de ajuda</span>
-        </NavLink>
-        <NavLink
-          to="/configuracoes"
-          className={({ isActive }) =>
-            `nav-item settings-link ${isActive ? "nav-item-active" : ""}`
-          }
-          onClick={closeMenu}
-        >
-          <Icon name="settings" size={19} />
-          <span>Configurações</span>
-        </NavLink>
         <div className="profile-row">
           <div className="profile-avatar">{initials(displayName)}</div>
           <div className="profile-copy">

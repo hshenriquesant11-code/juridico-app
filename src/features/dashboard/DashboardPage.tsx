@@ -85,9 +85,15 @@ export function DashboardPage() {
             Resumo atualizado de {organization?.name ?? "seu escritório"}.
           </p>
         </div>
-        <Link className="primary-button" to="/leads/novo">
-          <Icon name="plus" size={17} /> Novo lead
-        </Link>
+        <div className="dashboard-actions">
+          <Link className="dashboard-agenda" to="/tarefas">
+            <Icon name="tasks" size={17} />
+            Abrir tarefas
+          </Link>
+          <Link className="primary-button" to="/leads/novo">
+            <Icon name="plus" size={17} /> Novo lead
+          </Link>
+        </div>
       </section>
 
       {isPending && (
@@ -227,7 +233,7 @@ export function DashboardPage() {
                 <tbody>
                   {data.leads.map((lead) => (
                     <tr key={lead.id}>
-                      <td>
+                      <td data-label="Nome">
                         <div className="lead-person">
                           <span className={`person-avatar avatar-${lead.tone}`}>
                             {lead.initials}
@@ -235,9 +241,9 @@ export function DashboardPage() {
                           <strong>{lead.name}</strong>
                         </div>
                       </td>
-                      <td>{lead.origin}</td>
-                      <td>{lead.benefit}</td>
-                      <td>
+                      <td data-label="Origem">{lead.origin}</td>
+                      <td data-label="Interesse">{lead.benefit}</td>
+                      <td data-label="Status">
                         <span
                           className={`status-pill status-${statusClass(lead.status)}`}
                         >
