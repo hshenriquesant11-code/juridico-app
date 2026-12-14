@@ -1,0 +1,172 @@
+// A demonstração roda apenas nesta página, sem contas ou dados do escritório.
+const menu = document.querySelector("#menu");
+const toggle = document.querySelector("#toggle");
+toggle.hidden = false;
+function openMenu(open) {
+  menu.classList.toggle("expanded", open);
+  toggle.setAttribute("aria-expanded", String(open));
+  if (open) menu.querySelector("a").focus({ preventScroll: true });
+}
+toggle.addEventListener("click", () =>
+  openMenu(!menu.classList.contains("expanded")),
+);
+document.addEventListener("click", (e) => {
+  if (!toggle.contains(e.target)) openMenu(false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && menu.classList.contains("expanded")) {
+    openMenu(false);
+    toggle.focus();
+  }
+});
+document.querySelector("header").addEventListener("focusout", (e) => {
+  if (!e.currentTarget.contains(e.relatedTarget)) openMenu(false);
+});
+
+// A semana usa a data local do visitante. As tarefas são sempre fictícias.
+const now = new Date();
+function displayDate(options) {
+  const value = now.toLocaleDateString("pt-BR", options);
+  return value[0].toUpperCase() + value.slice(1);
+}
+document.querySelector(".greeting time").textContent = displayDate({
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+document.querySelector(".greeting h2").textContent =
+  (now.getHours() < 12
+    ? "Bom dia"
+    : now.getHours() < 18
+      ? "Boa tarde"
+      : "Boa noite") + ", Ana!";
+document.querySelector(".calendar h3 span").textContent = displayDate({
+  month: "long",
+});
+document.querySelectorAll(".calendar > div span").forEach((day, i) => {
+  const date = new Date(now);
+  date.setDate(now.getDate() - now.getDay() + i);
+  day.classList.toggle("today", i === now.getDay());
+  day.querySelector("b").textContent = date.getDate();
+});
+
+const examples = {
+  leads: [
+    "Veja alguns contatos do escritório e a etapa de cada conversa.",
+    [
+      ["Marina Dias", "Qualificado"],
+      ["João Fernandes", "Em contato"],
+      ["Luiza Campos", "Novo"],
+    ],
+  ],
+  clientes: [
+    "Consulte a carteira de clientes do escritório. Estes são alguns exemplos.",
+    [
+      ["André Pires", "Belém, PA"],
+      ["Camila Costa", "Manaus, AM"],
+      ["Rafael Borges", "Recife, PE"],
+    ],
+  ],
+  casos: [
+    "Acompanhe a área e a etapa de cada caso. Veja três exemplos.",
+    [
+      ["Revisão de benefício", "Previdenciário · Análise documental"],
+      ["Contrato de locação", "Imobiliário · Triagem"],
+      ["Inventário", "Família e Sucessões · Judicial"],
+    ],
+  ],
+  documentos: [
+    "Cada arquivo fica ligado a um cliente. Aqui você vê uma lista fictícia, sem arquivos para baixar.",
+    [
+      ["Contrato de locação.pdf", "André Pires"],
+      ["Procuração.pdf", "Camila Costa"],
+      ["Comprovante de residência.png", "Rafael Borges"],
+    ],
+  ],
+  financeiro: [
+    "Proprietários e administradores acompanham os lançamentos do mês.",
+    [
+      ["Honorários de consultoria", "R$ 1.200,00 · Recebido"],
+      ["Honorários contratuais", "R$ 850,00 · A receber"],
+      ["Aluguel da sala", "R$ 700,00 · Pago"],
+    ],
+  ],
+  tarefas: [
+    "Marque as tarefas concluídas e volte à visão geral para conferir a contagem.",
+    [],
+  ],
+};
+const demo = document.querySelector(".demo");
+const summary = document.querySelector("#resumo");
+const detail = document.querySelector("#detail");
+const heading = detail.querySelector("h2");
+const list = detail.querySelector(".records");
+const items = document.querySelector(".todos");
+const checks = Array.from(items.querySelectorAll("input"));
+const buttons = Array.from(demo.querySelectorAll(".modules button"));
+function updateCounts() {
+  const remaining = checks.filter((check) => !check.checked);
+  document.querySelector("[data-count]").textContent = String(
+    remaining.length,
+  ).padStart(2, "0");
+  const today = checks.slice(0, 2).filter((check) => !check.checked).length;
+  document.querySelector("[data-today]").textContent = [
+    "Tudo concluído por hoje",
+    "1 tarefa para hoje",
+    "2 tarefas para hoje",
+  ][today];
+}
+items.addEventListener("change", updateCounts);
+function showView(id) {
+  const active = buttons.find((button) => button.dataset.open === id);
+  if (!active) return;
+  buttons.forEach((button) =>
+    button.setAttribute("aria-pressed", String(button === active)),
+  );
+  const title = active.textContent.trim();
+  document.querySelector("#current").textContent = title;
+  const home = id === "resumo";
+  detail.hidden = home;
+  summary.hidden = !home;
+  document.querySelector(".list").append(items);
+  list.replaceChildren();
+  if (!home) {
+    const [description, rows] = examples[id];
+    heading.textContent = title;
+    detail.querySelector("p").textContent = description;
+    if (id === "tarefas") list.append(items);
+    for (const [title, context] of rows) {
+      const row = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = title;
+      const info = document.createElement("span");
+      info.textContent = context;
+      row.append(name, info);
+      list.append(row);
+    }
+  }
+  if (
+    !demo.contains(document.activeElement) ||
+    document.activeElement.closest("[hidden]")
+  )
+    active.focus({ preventScroll: true });
+  const modules = active.parentElement;
+  modules.scrollLeft =
+    active.offsetLeft -
+    buttons[0].offsetLeft -
+    (modules.clientWidth - active.clientWidth) / 2;
+  if (
+    demo.getBoundingClientRect().top < 0 ||
+    demo.getBoundingClientRect().top > innerHeight * 0.34
+  )
+    demo.scrollIntoView({ block: "start" });
+}
+demo.addEventListener("click", (event) => {
+  const item = event.target.closest("button[data-open]");
+  if (item) showView(item.dataset.open);
+});
+document.querySelector("#reset").addEventListener("click", () => {
+  checks.forEach((check) => (check.checked = false));
+  updateCounts();
+  showView("resumo");
+});
