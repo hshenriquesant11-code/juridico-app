@@ -77,7 +77,7 @@ export function SubscriptionPanel() {
       organization?.id &&
       session &&
       supabase &&
-      subscriptionStatus === "inactive"
+      (subscriptionStatus === "active" || subscriptionStatus === "inactive")
     ),
     retry: false,
     refetchInterval: 60000,
@@ -182,17 +182,128 @@ export function SubscriptionPanel() {
     inFlight.current = true;
     checkoutMutation.mutate({ planCode: selectedPlan, billingType });
   }
+  const active = subscriptionStatus === "active";
+  const catalog = (
+    <>
+      <div className="billing-heading">
+        {active ? (
+          <h3>Comparar planos</h3>
+        ) : (
+          <h2 id="billing-title">Escolha seu plano</h2>
+        )}
+        <p>Todos os planos incluem até cinco pessoas por escritório.</p>
+        <ul className="plan-features">
+          {(
+            [
+              ["cases", "Clientes e casos"],
+              ["documents", "Documentos"],
+              ["tasks", "Agenda e tarefas"],
+              ["finance", "Financeiro"],
+            ] as const
+          ).map(([icon, label]) => (
+            <li key={icon}>
+              <Icon name={icon} size={16} />
+              {label}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {!active && !canManageBilling && (
+        <p className="billing-notice">
+          Peça ao proprietário ou a um administrador do escritório para
+          contratar a assinatura.
+        </p>
+      )}
+      <div
+        className="billing-plans"
+        role="group"
+        aria-label="Planos de assinatura"
+      >
+        {plans.map((item) => {
+          const founder = item.code === "founder_annual";
+          const selected = eligible && item.code === selectedPlan;
+          const className = [
+            "billing-plan-card",
+            founder ? "founder-plan" : "",
+            selected ? "is-selected" : "",
+          ].join(" ");
+          const details = (
+            <>
+              <span className="billing-plan-name">
+                {item.name}
+                {eligible && <span className="choice-dot" aria-hidden="true" />}
+              </span>
+              <span className="plan-price">
+                <strong>{item.price}</strong> <span>{item.period}</span>
+              </span>
+              <span className="billing-plan-renewal">{item.renewal}</span>
+              {founder && (
+                <span className="founder-offer">
+                  Economize R$ 400 no 1º ano em relação ao plano anual
+                </span>
+              )}
+              <span className="billing-plan-description">
+                {item.description}
+              </span>
+              {founder && (
+                <span className="founder-count">
+                  {slots == null
+                    ? "Oferta limitada a 20 escritórios"
+                    : slots === 0
+                      ? "Todas as vagas estão reservadas"
+                      : slots === 1
+                        ? "Última vaga disponível"
+                        : slots + " de 20 vagas disponíveis"}
+                </span>
+              )}
+              {eligible && (
+                <span className="billing-plan-selection">
+                  {selected
+                    ? "Plano selecionado"
+                    : founder && slots === 0
+                      ? "Retomar reserva existente"
+                      : "Selecionar plano"}
+                </span>
+              )}
+            </>
+          );
+          return eligible ? (
+            <button
+              key={item.code}
+              type="button"
+              className={className}
+              aria-pressed={selected}
+              onClick={() => setSelectedPlan(item.code)}
+            >
+              {details}
+            </button>
+          ) : (
+            <article
+              key={item.code}
+              aria-label={item.name}
+              className={className}
+            >
+              {details}
+            </article>
+          );
+        })}
+      </div>
+    </>
+  );
   return (
     <section className="panel billing-panel" aria-labelledby="billing-title">
-      {subscriptionStatus === "active" ? (
-        <div className="billing-heading">
-          <h2 id="billing-title">Assinatura ativa</h2>
-          <p>
-            Seu escritório já tem acesso aos módulos da NEKA. Para alterar a
-            renovação ou revisar uma cobrança,{" "}
-            <a href="mailto:prismaa.agency@gmail.com">fale com o suporte</a>.
-          </p>
-        </div>
+      {active ? (
+        <>
+          <div className="billing-heading">
+            <h2 id="billing-title">Assinatura ativa</h2>
+            <p>
+              Você pode comparar os preços abaixo sem alterar sua assinatura.
+              Para revisar uma cobrança ou mudar a renovação,{" "}
+              <a href="mailto:prismaa.agency@gmail.com">fale com o suporte</a>.
+            </p>
+          </div>
+          {catalog}
+        </>
       ) : subscriptionStatus !== "inactive" ? (
         <div className="billing-heading">
           <h2 id="billing-title">Verificação da assinatura</h2>
@@ -212,94 +323,7 @@ export function SubscriptionPanel() {
         <>
           {!checkoutResult && !review && (
             <>
-              <div className="billing-heading">
-                <h2 id="billing-title">Escolha seu plano</h2>
-                <p>Todos os planos incluem até cinco pessoas por escritório.</p>
-                <ul className="plan-features">
-                  {(
-                    [
-                      ["cases", "Clientes e casos"],
-                      ["documents", "Documentos"],
-                      ["tasks", "Agenda e tarefas"],
-                      ["finance", "Financeiro"],
-                    ] as const
-                  ).map(([icon, label]) => (
-                    <li key={icon}>
-                      <Icon name={icon} size={16} />
-                      {label}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              {!canManageBilling && (
-                <p className="billing-notice">
-                  Peça ao proprietário ou a um administrador do escritório para
-                  contratar a assinatura.
-                </p>
-              )}
-              <div
-                className="billing-plans"
-                role="group"
-                aria-label="Planos de assinatura"
-              >
-                {plans.map((item) => {
-                  const founder = item.code === "founder_annual";
-                  const selected = item.code === selectedPlan;
-                  return (
-                    <button
-                      key={item.code}
-                      type="button"
-                      disabled={!eligible}
-                      className={[
-                        "billing-plan-card",
-                        founder ? "founder-plan" : "",
-                        selected ? "is-selected" : "",
-                      ].join(" ")}
-                      aria-pressed={selected}
-                      onClick={() => setSelectedPlan(item.code)}
-                    >
-                      <span className="billing-plan-name">
-                        {item.name}
-                        <span className="choice-dot" aria-hidden="true" />
-                      </span>
-                      <span className="plan-price">
-                        <strong>{item.price}</strong> <span>{item.period}</span>
-                      </span>
-                      <span className="billing-plan-renewal">
-                        {item.renewal}
-                      </span>
-                      {founder && (
-                        <span className="founder-offer">
-                          Economize R$ 400 no 1º ano em relação ao plano anual
-                        </span>
-                      )}
-                      <span className="billing-plan-description">
-                        {item.description}
-                      </span>
-                      {founder && (
-                        <span className="founder-count">
-                          {slots == null
-                            ? "Oferta limitada a 20 escritórios"
-                            : slots === 0
-                              ? "Todas as vagas estão reservadas"
-                              : slots === 1
-                                ? "Última vaga disponível"
-                                : slots + " de 20 vagas disponíveis"}
-                        </span>
-                      )}
-                      {eligible && (
-                        <span className="billing-plan-selection">
-                          {selected
-                            ? "Plano selecionado"
-                            : founder && slots === 0
-                              ? "Retomar reserva existente"
-                              : "Selecionar plano"}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+              {catalog}
               {eligible && (
                 <form
                   className="billing-payment"
