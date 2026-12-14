@@ -71,7 +71,17 @@ function AuthLayout({
   children: ReactNode;
 }) {
   return (
-    <main className="auth-page">
+    <main className="auth-page auth-split">
+      <div className="auth-story">
+        <img width="520" height="300" src="/neka-arcadas.svg" alt="" />
+        <p>
+          O dia a dia do seu escritório, <em>em ordem.</em>
+        </p>
+        <span>
+          Acompanhe clientes, casos, tarefas e finanças em um só lugar, com a
+          sua equipe.
+        </span>
+      </div>
       <section className="auth-card" aria-labelledby="auth-title">
         <Link className="auth-brand" to="/entrar" aria-label="NEKA início">
           <span className="brand-mark">

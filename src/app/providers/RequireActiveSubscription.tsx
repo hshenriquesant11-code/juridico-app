@@ -52,7 +52,7 @@ export function RequireActiveSubscription() {
         <button
           className="auth-button"
           type="button"
-          onClick={() => navigate("/configuracoes")}
+          onClick={() => navigate("/configuracoes?aba=assinatura")}
         >
           Ir para configurações
         </button>
@@ -75,7 +75,7 @@ export function RequireActiveSubscription() {
         <button
           className="auth-button"
           type="button"
-          onClick={() => navigate("/configuracoes")}
+          onClick={() => navigate("/configuracoes?aba=assinatura")}
         >
           Ver planos e regularizar assinatura
         </button>

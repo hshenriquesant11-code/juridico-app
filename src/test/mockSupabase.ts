@@ -14,6 +14,7 @@ export function createTestSupabaseClient(options?: {
   organizations?: TestOrganization[];
   subscriptionActive?: boolean;
   subscriptionError?: boolean;
+  founderAvailability?: number;
 }) {
   const defaultOrganizations: TestOrganization[] =
     options?.organizations ??
@@ -41,7 +42,9 @@ export function createTestSupabaseClient(options?: {
   } as unknown as User;
 
   const currentSession = () =>
-    (state.authenticated ? { user } : null) as Session | null;
+    (state.authenticated
+      ? { user, access_token: "session-test" }
+      : null) as Session | null;
 
   let authListener: ((event: string, session: Session | null) => void) | null =
     null;
@@ -178,6 +181,11 @@ export function createTestSupabaseClient(options?: {
           return { data: options?.subscriptionActive ?? true, error: null };
         }
 
+        if (
+          functionName === "neka_founder_availability" &&
+          options?.founderAvailability !== undefined
+        )
+          return { data: options.founderAvailability, error: null };
         if (functionName === "create_organization") {
           const organization: TestOrganization = {
             id: `org-created-${state.organizations.length + 1}`,

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 300" fill="none">
+ <defs>
+  <linearGradient id="stone" x1="0" y1="0" x2="0.85" y2="1">
+   <stop stop-color="#f4edff"/><stop offset=".56" stop-color="#bca6fc"/><stop offset="1" stop-color="#8366cb"/>
+  </linearGradient>
+  <linearGradient id="shadow" x2="1" y2=".8"><stop stop-color="#51359d"/><stop offset="1" stop-color="#9378dd"/></linearGradient>
+  <linearGradient id="sun" x2=".35" y2="1"><stop stop-color="#ffe1be"/><stop offset="1" stop-color="#ffaeab" stop-opacity=".12"/></linearGradient>
+  <path id="arch" fill-rule="evenodd" d="M0 0h80v138H0zm14 138V58a26 26 0 0 1 52 0v80z"/>
+  <g id="pillar">
+   <use href="#arch" x="-10" y="-6" fill="url(#shadow)"/>
+   <use href="#arch" fill="url(#stone)"/>
+   <path d="M7 138V58a33 33 0 0 1 66 0v80" stroke="#fff" opacity=".48"/>
+  </g>
+ </defs>
+ <circle cx="311" cy="129" r="103" fill="url(#sun)"/>
+ <g stroke="#dbd0ff" stroke-width=".8" opacity=".42">
+  <circle cx="311" cy="129" r="119"/><circle cx="311" cy="129" r="128"/>
+  <path d="M32 238h450M0 251h520M88 272h349M55 287h287M109 27v203M67 62h377M442 32v233"/>
+ </g>
+ <path d="M34 239h379l63 21H109z" fill="#120a2c" opacity=".38"/>
+ <g transform="translate(120 81) skewY(-10)">
+  <path d="M-13 -12h250l14 10H0z" fill="#f1eaff"/>
+  <path d="M-35 -3l35 0v142l-35 -16z" fill="#7055b7"/>
+  <use href="#pillar" x="160"/><use href="#pillar" x="80"/><use href="#pillar"/>
+  <path d="M-45 -20h250l46 20H-1z" fill="#e4ddff"/>
+  <path d="M-45 -20l44 20v12l-44 -19z" fill="#7256be"/>
+  <path d="M-1 0h252v12H-1z" fill="url(#stone)"/>
+  <path d="M-11 138h260v9H-11zM-21 150h280v9H-21zM-31 162h300v9H-31z" fill="url(#stone)"/>
+ </g>
+ <g fill="#ffedcb"><path d="M67 128q0 15 14 15-14 0-14 15 0-15-14-15 14 0 14-15M421 79q0 15 14 15-14 0-14 15 0-15-14-15 14 0 14-15"/><circle cx="109" cy="62" r="3"/><circle cx="442" cy="238" r="3"/></g>
+</svg>
