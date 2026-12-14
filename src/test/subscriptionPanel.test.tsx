@@ -1,0 +1,176 @@
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, it, expect, vi } from "vitest";
+import { renderApp } from "./renderApp";
+const path = "/configuracoes?aba=assinatura";
+const button = (name: RegExp) => screen.getByRole("button", { name });
+beforeEach(() => window.localStorage.clear());
+describe("Contratação do escritório", () => {
+  it("abre a assinatura pelo bloqueio e só chama o Asaas após a confirmação explícita", async () => {
+    const user = userEvent.setup();
+    const { mock } = renderApp("/", {
+      subscriptionActive: false,
+      founderAvailability: 7,
+    });
+    const invoke = vi.fn(async () => ({
+      data: { success: true, paymentUrl: "https://www.asaas.com/i/teste" },
+      error: null,
+    }));
+    Object.assign(mock.client, { functions: { invoke } });
+    await user.click(await screen.findByRole("button", { name: /Ver planos/ }));
+    expect(
+      await screen.findByText("7 de 20 vagas disponíveis"),
+    ).toBeInTheDocument();
+    expect(button(/Fundador/)).toHaveAttribute("aria-pressed", "false");
+    await user.click(button(/Fundador/));
+    await user.click(button(/^Pix$/));
+    const input = screen.getByPlaceholderText("Digite o CPF ou CNPJ");
+    await user.type(input, "123");
+    expect(button(/Revisar assinatura/)).toBeDisabled();
+    await user.type(input, "45678900");
+    await user.click(button(/Revisar assinatura/));
+    expect(screen.getByText("R$ 597,00")).toBeInTheDocument();
+    expect(screen.getByText(/997,00 por ano/)).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("12345678900");
+    await user.click(button(/Editar escolha/));
+    await user.click(button(/Revisar assinatura/));
+    expect(invoke).not.toHaveBeenCalled();
+    await user.dblClick(button(/Confirmar e gerar/));
+    expect(
+      await screen.findByRole("link", { name: /Abrir cobrança/ }),
+    ).toHaveAttribute("href", "https://www.asaas.com/i/teste");
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(invoke).toHaveBeenCalledWith(
+      "create-asaas-subscription",
+      expect.objectContaining({
+        body: {
+          organizationId: "org-test-001",
+          planCode: "founder_annual",
+          billingType: "PIX",
+          customerDocument: "12345678900",
+        },
+      }),
+    );
+  });
+  it("mantém a oferta sem inventar a contagem se a consulta falhar", async () => {
+    renderApp(path, { subscriptionActive: false });
+    expect(
+      await screen.findByText("Oferta limitada a 20 escritórios"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/vagas disponíveis/)).not.toBeInTheDocument();
+  });
+  it("diferencia o limite esgotado de uma consulta indisponível", async () => {
+    renderApp(path, { subscriptionActive: false, founderAvailability: 0 });
+    expect(
+      await screen.findByText("Todas as vagas estão reservadas"),
+    ).toBeInTheDocument();
+    expect(button(/Fundador/)).toHaveTextContent("Retomar reserva existente");
+  });
+  it("mostra os três planos para o assinante sem permitir nova cobrança", async () => {
+    const { mock } = renderApp(path, { founderAvailability: 12 });
+    const invoke = vi.fn();
+    Object.assign(mock.client, { functions: { invoke } });
+    expect(
+      await screen.findByRole("heading", { name: "Assinatura ativa" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("12 de 20 vagas disponíveis"),
+    ).toBeInTheDocument();
+    for (const name of ["Fundador", "Mensal", "Anual"]) {
+      const card = screen.getByRole("article", { name });
+      await userEvent.click(card);
+      expect(card.querySelector("button")).toBeNull();
+    }
+    expect(
+      screen.queryByPlaceholderText("Digite o CPF ou CNPJ"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Selecionar plano")).not.toBeInTheDocument();
+    expect(invoke).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("button", { name: /Revisar assinatura/ }),
+    ).not.toBeInTheDocument();
+  });
+  it("permite consultar os planos sem oferecer contratação ao colaborador ativo", async () => {
+    const { mock } = renderApp(path, {
+      organizations: [{ id: "e", name: "Equipe", role: "collaborator" }],
+    });
+    expect(
+      await screen.findByRole("article", { name: "Fundador" }),
+    ).toHaveTextContent("R$ 597,00");
+    expect(screen.queryByText(/Peça ao proprietário/)).not.toBeInTheDocument();
+    expect(mock.client.rpc).not.toHaveBeenCalledWith(
+      "neka_founder_availability",
+      expect.anything(),
+    );
+    expect(
+      screen.queryByRole("button", { name: /Fundador/ }),
+    ).not.toBeInTheDocument();
+  });
+  it("limpa o documento ao trocar de escritório e não oferece contratação a colaboradores", async () => {
+    const user = userEvent.setup();
+    renderApp(path, {
+      subscriptionActive: false,
+      organizations: [
+        { id: "a", role: "owner", name: "Alfa" },
+        { id: "b", role: "lawyer", name: "Beta" },
+      ],
+    });
+    await user.type(
+      await screen.findByPlaceholderText("Digite o CPF ou CNPJ"),
+      "123",
+    );
+    await user.click(button(/Selecionar escritório/));
+    await user.click(button(/Beta/));
+    expect(await screen.findByText(/Peça ao proprietário/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Revisar assinatura/ }),
+    ).not.toBeInTheDocument();
+    await user.click(button(/Selecionar escritório/));
+    await user.click(button(/Alfa/));
+    expect(
+      await screen.findByPlaceholderText("Digite o CPF ou CNPJ"),
+    ).toHaveValue("");
+  });
+});
+
+it.each([
+  [/^Mensal/, "R$ 59,90", "Depois, R$ 115,00 por mês"],
+  [/^Anual/, "R$ 997,00", "Renovação de R$ 997,00 por ano"],
+] as const)(
+  "revisa valor e renovação do plano %s sem criar cobrança",
+  async (name, price, renewal) => {
+    const user = userEvent.setup();
+    const { mock } = renderApp(path, { subscriptionActive: false });
+    const invoke = vi.fn();
+    Object.assign(mock.client, { functions: { invoke } });
+    await user.click(await screen.findByRole("button", { name }));
+    await user.type(
+      screen.getByPlaceholderText("Digite o CPF ou CNPJ"),
+      "12345678900",
+    );
+    await user.click(button(/Revisar assinatura/));
+    expect(screen.getByText(price)).toBeInTheDocument();
+    expect(screen.getByText(renewal)).toBeInTheDocument();
+    expect(invoke).not.toHaveBeenCalled();
+  },
+);
+it("mantém a escolha após erro e não reenvia a cobrança automaticamente", async () => {
+  const user = userEvent.setup();
+  const { mock } = renderApp(path, { subscriptionActive: false });
+  const invoke = vi.fn(async () => ({
+    error: new Error("Falha de teste"),
+    data: null,
+  }));
+  Object.assign(mock.client, { functions: { invoke } });
+  await user.click(await screen.findByRole("button", { name: /Fundador/ }));
+  await user.type(
+    screen.getByPlaceholderText("Digite o CPF ou CNPJ"),
+    "12345678900",
+  );
+  await user.click(button(/Revisar assinatura/));
+  await user.click(button(/Confirmar e gerar/));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Falha de teste");
+  await user.click(button(/Editar escolha/));
+  expect(button(/Fundador/)).toHaveAttribute("aria-pressed", "true");
+  expect(invoke).toHaveBeenCalledTimes(1);
+});

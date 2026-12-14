@@ -27,6 +27,9 @@ export default function FinancePage() {
   if (!organization || !["owner", "admin"].includes(organization.role))
     return (
       <section>
+        <div className="eyebrow">
+          <span className="eyebrow-dot" /> NEKA · GESTÃO JURÍDICA
+        </div>
         <h1>Financeiro</h1>
         <p>
           Somente proprietários e administradores podem consultar o financeiro
@@ -150,6 +153,9 @@ function Ledger({ org }: { org: string }) {
     <section className="feature-page">
       <div className="welcome-row">
         <div>
+          <div className="eyebrow">
+            <span className="eyebrow-dot" /> NEKA · GESTÃO JURÍDICA
+          </div>
           <h1>Financeiro</h1>
           <p className="welcome-subtitle">
             Honorários, receitas e despesas do escritório.
@@ -237,7 +243,7 @@ function Ledger({ org }: { org: string }) {
         </div>
       ) : (
         <>
-          <div className="stats-grid">
+          <div className="stats-grid ledger-totals">
             {[
               ["A receber", total(false, false)],
               ["A pagar", total(true, false)],
@@ -245,7 +251,7 @@ function Ledger({ org }: { org: string }) {
               ["Pago", total(true, true)],
             ].map(([label, value]) => (
               <article key={label} className="stat-card">
-                <span>{label}</span>
+                <span className="stat-label">{label}</span>
                 <strong className="stat-value">{money(Number(value))}</strong>
               </article>
             ))}

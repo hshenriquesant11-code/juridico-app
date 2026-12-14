@@ -1,0 +1,499 @@
+import { useRef, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useAuth } from "../../app/providers/useAuth";
+import { useOrganization } from "../../app/providers/OrganizationContext";
+import { Icon } from "../../components/ui/Icon";
+
+type BillingPlanCode = "monthly_launch" | "annual" | "founder_annual";
+type BillingType = "UNDEFINED" | "PIX" | "BOLETO";
+
+interface CheckoutResponse {
+  success?: boolean;
+  error?: string;
+  status?: string;
+  planCode?: string;
+  billingType?: BillingType;
+  introAmountMinor?: number;
+  renewalAmountMinor?: number;
+  currency?: string;
+  paymentUrl?: string | null;
+  message?: string;
+}
+
+const plans = [
+  {
+    code: "founder_annual",
+    name: "Fundador",
+    price: "R$ 597,00",
+    period: "Primeiro ano",
+    renewal: "Depois, R$ 997,00 por ano",
+    description: "Equivale a R$ 49,75 por mês, com cobrança anual.",
+  },
+  {
+    code: "annual",
+    name: "Anual",
+    price: "R$ 997,00",
+    period: "Por ano",
+    renewal: "Renovação de R$ 997,00 por ano",
+    description: "Um único pagamento para os próximos 12 meses.",
+  },
+  {
+    code: "monthly_launch",
+    name: "Mensal",
+    price: "R$ 59,90",
+    period: "Primeiro mês",
+    renewal: "Depois, R$ 115,00 por mês",
+    description: "Para quem prefere pagar mês a mês.",
+  },
+] as const;
+const methods = [
+  { code: "UNDEFINED", name: "Escolher no Asaas" },
+  { code: "PIX", name: "Pix" },
+  { code: "BOLETO", name: "Boleto bancário" },
+] as const;
+function focusHeading(node: HTMLHeadingElement | null) {
+  node?.focus();
+}
+
+export function SubscriptionPanel() {
+  const { organization, subscriptionStatus, refreshSubscription } =
+    useOrganization();
+  const { session, authClient: supabase } = useAuth();
+  const [review, setReview] = useState(false);
+  const inFlight = useRef(false);
+  const [selectedPlan, setSelectedPlan] = useState<BillingPlanCode | null>(
+    null,
+  );
+  const [billingType, setBillingType] = useState<BillingType>("UNDEFINED");
+  const [customerDocument, setCustomerDocument] = useState("");
+
+  const canManageBilling =
+    organization?.role === "owner" || organization?.role === "admin";
+
+  const availability = useQuery({
+    queryKey: ["founder-availability", organization?.id, session?.user.id],
+    enabled: !!(
+      canManageBilling &&
+      organization?.id &&
+      session &&
+      supabase &&
+      (subscriptionStatus === "active" || subscriptionStatus === "inactive")
+    ),
+    retry: false,
+    refetchInterval: 60000,
+    queryFn: async () => {
+      if (!supabase || !organization?.id) return null;
+      const { data, error } = await supabase.rpc("neka_founder_availability", {
+        p_organization_id: organization.id,
+      });
+      return !error &&
+        typeof data === "number" &&
+        Number.isInteger(data) &&
+        data >= 0 &&
+        data <= 20
+        ? data
+        : null;
+    },
+  });
+  const checkoutMutation = useMutation<
+    CheckoutResponse,
+    Error,
+    { planCode: BillingPlanCode; billingType: BillingType }
+  >({
+    mutationFn: async ({ planCode, billingType }) => {
+      if (!supabase) {
+        throw new Error("O serviço de autenticação não está configurado.");
+      }
+
+      if (!session?.access_token) {
+        throw new Error("Sua sessão expirou. Entre novamente na NEKA.");
+      }
+
+      if (!organization?.id) {
+        throw new Error("Nenhum escritório está selecionado.");
+      }
+
+      const { data, error } = await supabase.functions.invoke<CheckoutResponse>(
+        "create-asaas-subscription",
+        {
+          body: {
+            organizationId: organization.id,
+            planCode,
+            billingType,
+            customerDocument,
+          },
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        },
+      );
+
+      if (error) {
+        let message = error.message;
+        const context = "context" in error ? error.context : undefined;
+
+        if (context instanceof Response) {
+          const responseBody = (await context
+            .clone()
+            .json()
+            .catch(() => null)) as { error?: unknown } | null;
+
+          if (typeof responseBody?.error === "string") {
+            message = responseBody.error;
+          }
+        }
+
+        throw new Error(message);
+      }
+
+      if (!data?.success) {
+        throw new Error(
+          data?.error ?? "Não foi possível iniciar a contratação.",
+        );
+      }
+
+      return data;
+    },
+    onSuccess: () => {
+      setCustomerDocument("");
+    },
+    onSettled: () => {
+      inFlight.current = false;
+      void availability.refetch();
+    },
+    retry: false,
+  });
+
+  const slots = availability.isError ? null : availability.data;
+  const plan = plans.find((item) => item.code === selectedPlan);
+  const checkoutResult = checkoutMutation.data;
+  const busy = checkoutMutation.isPending;
+  const documentId = customerDocument.toUpperCase().replace(/[.\s/-]/g, "");
+  const validShape = /^(?:[0-9]{11}|[A-Z0-9]{12}[0-9]{2})$/.test(documentId);
+  const eligible =
+    canManageBilling &&
+    !!organization?.id &&
+    !!session &&
+    subscriptionStatus === "inactive";
+  const canSubmit =
+    eligible && validShape && !!plan && !busy && !checkoutResult;
+  function confirm() {
+    if (!review || !selectedPlan || !canSubmit || inFlight.current) return;
+    inFlight.current = true;
+    checkoutMutation.mutate({ planCode: selectedPlan, billingType });
+  }
+  const active = subscriptionStatus === "active";
+  const catalog = (
+    <>
+      <div className="billing-heading">
+        {active ? (
+          <h3>Comparar planos</h3>
+        ) : (
+          <h2 id="billing-title">Escolha seu plano</h2>
+        )}
+        <p>Todos os planos incluem até cinco pessoas por escritório.</p>
+        <ul className="plan-features">
+          {(
+            [
+              ["cases", "Clientes e casos"],
+              ["documents", "Documentos"],
+              ["tasks", "Agenda e tarefas"],
+              ["finance", "Financeiro"],
+            ] as const
+          ).map(([icon, label]) => (
+            <li key={icon}>
+              <Icon name={icon} size={16} />
+              {label}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {!active && !canManageBilling && (
+        <p className="billing-notice">
+          Peça ao proprietário ou a um administrador do escritório para
+          contratar a assinatura.
+        </p>
+      )}
+      <div
+        className="billing-plans"
+        role="group"
+        aria-label="Planos de assinatura"
+      >
+        {plans.map((item) => {
+          const founder = item.code === "founder_annual";
+          const selected = eligible && item.code === selectedPlan;
+          const className = [
+            "billing-plan-card",
+            founder ? "founder-plan" : "",
+            selected ? "is-selected" : "",
+          ].join(" ");
+          const details = (
+            <>
+              <span className="billing-plan-name">
+                {item.name}
+                {eligible && <span className="choice-dot" aria-hidden="true" />}
+              </span>
+              <span className="plan-price">
+                <strong>{item.price}</strong> <span>{item.period}</span>
+              </span>
+              <span className="billing-plan-renewal">{item.renewal}</span>
+              {founder && (
+                <span className="founder-offer">
+                  Economize R$ 400 no 1º ano em relação ao plano anual
+                </span>
+              )}
+              <span className="billing-plan-description">
+                {item.description}
+              </span>
+              {founder && (
+                <span className="founder-count">
+                  {slots == null
+                    ? "Oferta limitada a 20 escritórios"
+                    : slots === 0
+                      ? "Todas as vagas estão reservadas"
+                      : slots === 1
+                        ? "Última vaga disponível"
+                        : slots + " de 20 vagas disponíveis"}
+                </span>
+              )}
+              {eligible && (
+                <span className="billing-plan-selection">
+                  {selected
+                    ? "Plano selecionado"
+                    : founder && slots === 0
+                      ? "Retomar reserva existente"
+                      : "Selecionar plano"}
+                </span>
+              )}
+            </>
+          );
+          return eligible ? (
+            <button
+              key={item.code}
+              type="button"
+              className={className}
+              aria-pressed={selected}
+              onClick={() => setSelectedPlan(item.code)}
+            >
+              {details}
+            </button>
+          ) : (
+            <article
+              key={item.code}
+              aria-label={item.name}
+              className={className}
+            >
+              {details}
+            </article>
+          );
+        })}
+      </div>
+    </>
+  );
+  return (
+    <section className="panel billing-panel" aria-labelledby="billing-title">
+      {active ? (
+        <>
+          <div className="billing-heading">
+            <h2 id="billing-title">Assinatura ativa</h2>
+            <p>
+              Você pode comparar os preços abaixo sem alterar sua assinatura.
+              Para revisar uma cobrança ou mudar a renovação,{" "}
+              <a href="mailto:prismaa.agency@gmail.com">fale com o suporte</a>.
+            </p>
+          </div>
+          {catalog}
+        </>
+      ) : subscriptionStatus !== "inactive" ? (
+        <div className="billing-heading">
+          <h2 id="billing-title">Verificação da assinatura</h2>
+          {subscriptionStatus === "error" ? (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => void refreshSubscription().catch(() => undefined)}
+            >
+              Tentar novamente
+            </button>
+          ) : (
+            <p role="status">Consultando acesso…</p>
+          )}
+        </div>
+      ) : (
+        <>
+          {!checkoutResult && !review && (
+            <>
+              {catalog}
+              {eligible && (
+                <form
+                  className="billing-payment"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (canSubmit) setReview(true);
+                  }}
+                >
+                  <div>
+                    <label
+                      className="billing-document-field"
+                      htmlFor="billing-customer-document"
+                    >
+                      <span>CPF ou CNPJ do titular da cobrança</span>
+                      <input
+                        id="billing-customer-document"
+                        aria-describedby="document-note"
+                        type="text"
+                        autoComplete="off"
+                        maxLength={18}
+                        value={customerDocument}
+                        onChange={(event) =>
+                          setCustomerDocument(event.target.value)
+                        }
+                        placeholder="Digite o CPF ou CNPJ"
+                      />
+                    </label>
+                    <small id="document-note">
+                      {customerDocument && !validShape
+                        ? "Use 11 dígitos para CPF ou 14 caracteres para CNPJ."
+                        : "O Asaas usa este documento para identificar o pagador."}
+                    </small>
+                  </div>
+                  <div>
+                    <h3 id="payment-method">Forma de pagamento</h3>
+                    <div
+                      className="billing-payment-options"
+                      role="group"
+                      aria-labelledby="payment-method"
+                    >
+                      {methods.map((method) => (
+                        <button
+                          key={method.code}
+                          type="button"
+                          className={
+                            "billing-payment-option " +
+                            (method.code === billingType ? "is-selected" : "")
+                          }
+                          aria-pressed={method.code === billingType}
+                          onClick={() => setBillingType(method.code)}
+                        >
+                          {method.name}
+                        </button>
+                      ))}
+                    </div>
+                    <small>
+                      O cartão de crédito depende das opções disponíveis no
+                      Asaas.
+                    </small>
+                  </div>
+                  <div className="billing-bottom">
+                    <p className="billing-security-note">
+                      {!plan
+                        ? "Selecione um plano para continuar."
+                        : selectedPlan === "founder_annual" && slots === 0
+                          ? "Continue apenas se o escritório já tiver uma reserva."
+                          : "Você poderá revisar os dados antes de gerar a cobrança."}
+                    </p>
+                    <button
+                      type="submit"
+                      className="primary-button billing-submit"
+                      disabled={!canSubmit}
+                    >
+                      Revisar assinatura <Icon name="arrow" size={15} />
+                    </button>
+                  </div>
+                </form>
+              )}
+            </>
+          )}
+          {review && plan && !checkoutResult && (
+            <div className="billing-review">
+              <h2 id="billing-title" tabIndex={-1} ref={focusHeading}>
+                Revise sua assinatura
+              </h2>
+              <dl>
+                {[
+                  ["Escritório", organization?.name],
+                  ["Plano", plan.name],
+                  [
+                    "Pagamento",
+                    methods.find((m) => m.code === billingType)?.name,
+                  ],
+                  ["Renovação", plan.renewal],
+                  [plan.period, plan.price],
+                ].map(([title, value]) => (
+                  <div key={title}>
+                    <dt>{title}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p>
+                Ao confirmar, você solicita uma cobrança ao Asaas. O acesso é
+                liberado após a confirmação do pagamento.
+              </p>
+              <p>
+                Consulte os{" "}
+                <a href="/termos.html" target="_blank" rel="noreferrer">
+                  termos de uso
+                </a>{" "}
+                para saber como cancelar a renovação.
+              </p>
+              <div className="billing-bottom">
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={busy}
+                  onClick={() => {
+                    checkoutMutation.reset();
+                    setReview(false);
+                  }}
+                >
+                  Editar escolha
+                </button>
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={!canSubmit}
+                  onClick={confirm}
+                >
+                  {busy ? "Preparando cobrança…" : "Confirmar e gerar cobrança"}
+                </button>
+              </div>
+            </div>
+          )}
+          {checkoutMutation.isError && (
+            <div className="billing-feedback billing-error" role="alert">
+              <strong>Não foi possível iniciar a contratação.</strong>
+              <p>{checkoutMutation.error.message}</p>
+            </div>
+          )}
+
+          {checkoutResult && (
+            <div className="billing-feedback billing-success" role="status">
+              <h2 id="billing-title" tabIndex={-1} ref={focusHeading}>
+                Solicitação de assinatura criada.
+              </h2>
+              <p>{checkoutResult.message}</p>
+
+              {checkoutResult.paymentUrl ? (
+                <a
+                  className="billing-payment-link"
+                  href={checkoutResult.paymentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Abrir cobrança no Asaas
+                </a>
+              ) : (
+                <p>
+                  A primeira cobrança ainda está sendo preparada. Aguarde a
+                  atualização e consulte novamente antes de iniciar outra
+                  contratação.
+                </p>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

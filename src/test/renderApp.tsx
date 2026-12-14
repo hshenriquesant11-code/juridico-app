@@ -17,6 +17,7 @@ export function renderApp(
     organizations?: TestOrganization[];
     subscriptionActive?: boolean;
     subscriptionError?: boolean;
+    founderAvailability?: number;
   },
 ) {
   const mock = createTestSupabaseClient(options);
