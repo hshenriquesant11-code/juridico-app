@@ -1,10 +1,20 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resetOperationalFixtures } from "./operationalRepositoryMock";
+
+vi.mock(
+  "../repositories/operationalRepository",
+  () => import("./operationalRepositoryMock"),
+);
+beforeEach(() => resetOperationalFixtures());
 import { renderApp } from "./renderApp";
 
 async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText("Nome completo"), "Maria Fictícia");
+  await user.type(
+    await screen.findByLabelText("Nome completo"),
+    "Maria Fictícia",
+  );
   await user.type(screen.getByLabelText("Telefone"), "(11) 99999-0000");
   await user.selectOptions(
     screen.getByLabelText("Benefício de interesse"),
@@ -18,7 +28,9 @@ describe("Formulário de novo lead", () => {
     const user = userEvent.setup();
     renderApp("/leads/novo");
 
-    await user.click(screen.getByRole("button", { name: "Validar cadastro" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Salvar lead" }),
+    );
 
     expect(await screen.findByText("Informe o nome completo.")).toBeVisible();
     expect(screen.getByText(/Informe um telefone com DDD/)).toBeVisible();
@@ -36,26 +48,24 @@ describe("Formulário de novo lead", () => {
 
     await fillValidForm(user);
     await user.type(screen.getByLabelText("E-mail (opcional)"), "sem-arroba");
-    await user.click(screen.getByRole("button", { name: "Validar cadastro" }));
+    await user.click(screen.getByRole("button", { name: "Salvar lead" }));
 
     expect(await screen.findByText("Informe um e-mail válido.")).toBeVisible();
   });
 
-  it("aceita dados válidos e deixa claro que nada foi salvo", async () => {
+  it("salva os dados válidos no repositório do escritório", async () => {
     const user = userEvent.setup();
     renderApp("/leads/novo");
 
     await fillValidForm(user);
-    await user.click(screen.getByRole("button", { name: "Validar cadastro" }));
+    await user.click(screen.getByRole("button", { name: "Salvar lead" }));
 
     expect(
-      await screen.findByRole("heading", {
-        name: "Cadastro validado (simulação)",
-      }),
+      await screen.findByRole("heading", { name: "Lead cadastrado" }),
     ).toBeInTheDocument();
-    const aviso = screen.getByText(/nada foi salvo/);
-    expect(aviso).toHaveAttribute("role", "status");
+    const aviso = screen.getByRole("status");
     expect(aviso).toHaveTextContent("Maria Fictícia");
+    expect(aviso).toHaveTextContent("foi salvo no banco do escritório");
   });
 
   it("permite cadastrar outro lead com o formulário limpo", async () => {
@@ -63,7 +73,7 @@ describe("Formulário de novo lead", () => {
     renderApp("/leads/novo");
 
     await fillValidForm(user);
-    await user.click(screen.getByRole("button", { name: "Validar cadastro" }));
+    await user.click(screen.getByRole("button", { name: "Salvar lead" }));
     await user.click(
       await screen.findByRole("button", { name: "Cadastrar outro" }),
     );

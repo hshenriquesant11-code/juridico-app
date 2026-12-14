@@ -8,6 +8,7 @@ describe("getPageTitle", () => {
     ["/clientes/", "Clientes"],
     ["/leads/novo", "Novo lead"],
     ["/configuracoes", "Configurações"],
+    ["/ajuda", "Central de ajuda"],
     ["/nada", "Página não encontrada"],
   ])("%s → %s", (path, title) => {
     expect(getPageTitle(path)).toBe(title);

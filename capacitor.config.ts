@@ -1,10 +1,10 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  // ATENÇÃO: troque pelo identificador definitivo do app ANTES de publicar nas
-  // lojas (ex.: br.com.seudominio.clara). Depois de publicado, não muda mais.
-  appId: "com.example.clara",
-  appName: "Clara",
+  // Identificador provisório. Defina o domínio reverso oficial antes de gerar
+  // os aplicativos de loja; depois da primeira publicação ele não deve mudar.
+  appId: "com.example.neka",
+  appName: "NEKA",
   webDir: "dist",
 };
 

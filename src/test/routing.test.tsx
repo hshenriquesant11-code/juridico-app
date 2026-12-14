@@ -1,6 +1,15 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resetOperationalFixtures } from "./operationalRepositoryMock";
+
+vi.mock(
+  "../repositories/operationalRepository",
+  () => import("./operationalRepositoryMock"),
+);
+
+beforeEach(() => resetOperationalFixtures());
+
 import { renderApp } from "./renderApp";
 
 describe("Rotas", () => {
@@ -10,56 +19,66 @@ describe("Rotas", () => {
     ["/casos", "Casos"],
     ["/tarefas", "Tarefas"],
     ["/configuracoes", "Configurações"],
-    ["/ajuda", "Ajuda"],
-  ])("%s abre a página '%s' marcada como não implementada", (path, title) => {
+    ["/ajuda", "Central de ajuda"],
+  ])("%s abre a página '%s'", async (path, title) => {
     renderApp(path);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: title }),
+      await screen.findByRole(
+        "heading",
+        { level: 1, name: title },
+        { timeout: 5000 },
+      ),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Ainda não implementado/)).toBeInTheDocument();
+
     expect(
       screen.getByText(title, { selector: ".breadcrumb strong" }),
     ).toBeInTheDocument();
   });
 
-  it("mantém o menu lateral em qualquer rota (link direto)", () => {
+  it("mantém o menu lateral em qualquer rota (link direto)", async () => {
     renderApp("/casos");
 
-    const nav = screen.getByRole("navigation", { name: "Navegação principal" });
+    const nav = await screen.findByRole("navigation", {
+      name: "Navegação principal",
+    });
+
     expect(within(nav).getByRole("link", { name: "Casos" })).toHaveAttribute(
       "aria-current",
       "page",
     );
   });
 
-  it("mostra 'Página não encontrada' para endereços inexistentes", () => {
+  it("mostra 'Página não encontrada' para endereços inexistentes", async () => {
     renderApp("/isso-nao-existe");
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Página não encontrada" }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Página não encontrada",
+      }),
     ).toBeInTheDocument();
   });
 
-  it("o botão 'Novo cadastro' leva ao formulário de novo lead", async () => {
+  it("o botão 'Novo lead' leva ao formulário de novo lead", async () => {
     const user = userEvent.setup();
     renderApp("/");
 
-    await user.click(screen.getByRole("link", { name: /Novo cadastro/ }));
+    await user.click(await screen.findByRole("link", { name: /Novo lead/ }));
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Novo lead" }),
+      await screen.findByRole("heading", { level: 1, name: "Novo lead" }),
     ).toBeInTheDocument();
   });
 
-  it("'Ver todas' das tarefas leva à rota de tarefas", async () => {
+  it("'Ver todas' das tarefas leva à lista de tarefas", async () => {
     const user = userEvent.setup();
     renderApp("/");
 
-    await user.click(await screen.findByRole("link", { name: /Ver todas/ }));
+    await user.click(await screen.findByRole("link", { name: /^Ver todas/ }));
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Tarefas" }),
+      await screen.findByRole("heading", { level: 1, name: "Tarefas" }),
     ).toBeInTheDocument();
   });
 });

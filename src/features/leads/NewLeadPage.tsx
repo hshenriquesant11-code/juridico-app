@@ -2,7 +2,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useOrganization } from "../../app/providers/OrganizationContext";
 import { benefitTypes } from "../../types/benefits";
+import { createLead } from "../../repositories/operationalRepository";
 import { leadOrigins, leadSchema, type LeadFormValues } from "./leadSchema";
 
 const fieldClass =
@@ -39,7 +42,30 @@ function Field({
 }
 
 export function NewLeadPage() {
+  const { organization } = useOrganization();
+  const organizationId = organization?.id ?? "";
+  const queryClient = useQueryClient();
   const [savedName, setSavedName] = useState<string | null>(null);
+  const createMutation = useMutation({
+    mutationFn: (values: LeadFormValues) =>
+      createLead(organizationId, {
+        name: values.name,
+        phone: values.phone,
+        email: values.email,
+        benefit_interest: values.benefit,
+        origin: values.origin,
+        notes: values.notes,
+      }),
+    onSuccess: (_lead, values) => {
+      void queryClient.invalidateQueries({
+        queryKey: ["leads", organizationId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["dashboard", organizationId],
+      });
+      setSavedName(values.name);
+    },
+  });
   const {
     register,
     handleSubmit,
@@ -53,25 +79,23 @@ export function NewLeadPage() {
   const describe = (field: keyof LeadFormValues) =>
     errors[field] ? `${field}-error` : undefined;
 
-  // MODO DEMONSTRAÇÃO: os dados validados não são enviados nem armazenados.
-  const onSubmit = (values: LeadFormValues) => {
-    setSavedName(values.name);
+  const onSubmit = async (values: LeadFormValues) => {
+    await createMutation.mutateAsync(values);
     reset();
   };
 
   if (savedName) {
     return (
       <section className="rounded-xl border border-slate-200 bg-white p-8">
-        <h1 className="text-xl font-bold text-slate-800">
-          Cadastro validado (simulação)
-        </h1>
+        <h1 className="text-xl font-bold text-slate-800">Lead cadastrado</h1>
         <p role="status" className="mt-2 max-w-xl text-sm text-slate-500">
-          Os dados de <strong>{savedName}</strong> passaram na validação, mas
-          nada foi salvo: o armazenamento real entra com o backend (Sprint 2).
+          O registro de <strong>{savedName}</strong> foi salvo no banco do
+          escritório.
         </p>
-        <div className="mt-6 flex gap-4 text-sm font-semibold text-indigo-700">
+        <div className="mt-6 flex flex-wrap gap-4 text-sm font-semibold text-indigo-700">
           <button onClick={() => setSavedName(null)}>Cadastrar outro</button>
-          <Link to="/">Voltar para a visão geral</Link>
+          <Link to="/leads">Ver leads</Link>
+          <Link to="/">Voltar à visão geral</Link>
         </div>
       </section>
     );
@@ -81,7 +105,8 @@ export function NewLeadPage() {
     <section className="max-w-2xl rounded-xl border border-slate-200 bg-white p-8">
       <h1 className="text-xl font-bold text-slate-800">Novo lead</h1>
       <p className="mt-1 text-sm text-slate-500">
-        Use apenas dados fictícios. Nesta versão nada é gravado.
+        Cadastre apenas dados de contato e informações administrativas
+        necessárias.
       </p>
 
       <form
@@ -167,7 +192,11 @@ export function NewLeadPage() {
           </Field>
         </div>
 
-        <Field id="notes" label="Observações" error={errors.notes?.message}>
+        <Field
+          id="notes"
+          label="Observações administrativas"
+          error={errors.notes?.message}
+        >
           <textarea
             id="notes"
             rows={3}
@@ -176,15 +205,27 @@ export function NewLeadPage() {
             aria-describedby={describe("notes")}
             {...register("notes")}
           />
+          <p className="mt-1 text-xs text-amber-700">
+            Não inclua CPF, NIT/PIS, senha gov.br, dados bancários, laudos ou
+            informações de saúde.
+          </p>
         </Field>
+
+        {createMutation.error && (
+          <p role="alert" className="text-sm text-red-700">
+            Não foi possível salvar: {createMutation.error.message}
+          </p>
+        )}
 
         <div className="flex items-center gap-4">
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || createMutation.isPending}
             className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
           >
-            Validar cadastro
+            {isSubmitting || createMutation.isPending
+              ? "Salvando…"
+              : "Salvar lead"}
           </button>
           <Link to="/" className="text-sm font-semibold text-slate-500">
             Cancelar
