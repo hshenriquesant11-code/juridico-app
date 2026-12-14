@@ -66,13 +66,44 @@ describe("Contratação do escritório", () => {
     ).toBeInTheDocument();
     expect(button(/Fundador/)).toHaveTextContent("Retomar reserva existente");
   });
-  it("esconde o formulário quando a assinatura já está ativa", async () => {
-    renderApp(path);
+  it("mostra os três planos para o assinante sem permitir nova cobrança", async () => {
+    const { mock } = renderApp(path, { founderAvailability: 12 });
+    const invoke = vi.fn();
+    Object.assign(mock.client, { functions: { invoke } });
     expect(
       await screen.findByRole("heading", { name: "Assinatura ativa" }),
     ).toBeInTheDocument();
     expect(
+      await screen.findByText("12 de 20 vagas disponíveis"),
+    ).toBeInTheDocument();
+    for (const name of ["Fundador", "Mensal", "Anual"]) {
+      const card = screen.getByRole("article", { name });
+      await userEvent.click(card);
+      expect(card.querySelector("button")).toBeNull();
+    }
+    expect(
+      screen.queryByPlaceholderText("Digite o CPF ou CNPJ"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Selecionar plano")).not.toBeInTheDocument();
+    expect(invoke).not.toHaveBeenCalled();
+    expect(
       screen.queryByRole("button", { name: /Revisar assinatura/ }),
+    ).not.toBeInTheDocument();
+  });
+  it("permite consultar os planos sem oferecer contratação ao colaborador ativo", async () => {
+    const { mock } = renderApp(path, {
+      organizations: [{ id: "e", name: "Equipe", role: "collaborator" }],
+    });
+    expect(
+      await screen.findByRole("article", { name: "Fundador" }),
+    ).toHaveTextContent("R$ 597,00");
+    expect(screen.queryByText(/Peça ao proprietário/)).not.toBeInTheDocument();
+    expect(mock.client.rpc).not.toHaveBeenCalledWith(
+      "neka_founder_availability",
+      expect.anything(),
+    );
+    expect(
+      screen.queryByRole("button", { name: /Fundador/ }),
     ).not.toBeInTheDocument();
   });
   it("limpa o documento ao trocar de escritório e não oferece contratação a colaboradores", async () => {

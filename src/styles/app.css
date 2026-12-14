@@ -1994,7 +1994,7 @@ a.add-task-button {
     background 0.2s;
 }
 
-.billing-plan-card:hover,
+button.billing-plan-card:hover,
 .billing-plan-card.is-selected {
   border-color: #7772b5;
   background: #faf9ff;
@@ -3774,7 +3774,7 @@ a.add-task-button {
   border-radius: 16px;
   color: var(--neka-ink);
 }
-.billing-panel .billing-plan-card:disabled {
+.billing-panel article.billing-plan-card {
   cursor: default;
 }
 .billing-panel .billing-plan-card.is-selected,
@@ -4089,4 +4089,16 @@ a.add-task-button {
   .app-shell .feature-heading p {
     line-height: 1.5;
   }
+}
+
+.billing-panel .billing-heading + .billing-heading {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--neka-line);
+}
+.billing-panel .billing-heading h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
 }
