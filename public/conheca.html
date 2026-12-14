@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NEKA | Gestão jurídica para advogados e escritórios</title>
+    <meta
+      name="description"
+      content="Organize clientes, casos, tarefas, documentos e honorários do seu escritório na NEKA. Explore a demonstração e compare os planos para até cinco pessoas."
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#faf9ff" />
+    <meta
+      property="og:title"
+      content="NEKA | Sua rotina jurídica em um só lugar"
+    />
+    <meta
+      property="og:description"
+      content="Explore a plataforma de gestão jurídica e conheça a oferta Fundador para até 20 escritórios."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;family=DM+Serif+Display:ital@1&amp;display=swap"
+    />
+    <link rel="stylesheet" href="/marketing/neka.css" />
+    <script defer src="/marketing/neka.js"></script>
+  </head>
+  <body id="inicio">
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M4 12h16m-7-7 7 7-7 7" />
+      </symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" /></symbol>
+      <symbol id="spark" viewBox="0 0 24 24">
+        <path
+          d="M10 4Q11 13 19 14Q11 15 10 23Q9 15 1 14Q9 13 10 4M19 1Q19 6 23 6Q19 6 19 11Q19 6 15 6Q19 6 19 1"
+          fill="currentColor"
+          stroke="none"
+        />
+      </symbol>
+      <symbol id="grid" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </symbol>
+      <symbol id="users" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2 20v-1q0-5 7-5t7 5v1m-1-16a4 4 0 0 1 0 8m3 2q4 1 4 6" />
+      </symbol>
+      <symbol id="leads" viewBox="0 0 24 24">
+        <circle cx="8.5" cy="8" r="3.5" />
+        <path d="M2 20v-1q0-5 6.5-5t6.5 5v1m1-11h7m-3.5-3.5v7" />
+      </symbol>
+      <symbol id="bag" viewBox="0 0 24 24">
+        <rect x="2.5" y="7" width="19" height="13" rx="2" />
+        <path d="M8 7V4h8v3M3 12q9 3 18 0M12 12.5v3" />
+      </symbol>
+      <symbol id="file" viewBox="0 0 24 24">
+        <path d="M4 2h10l6 6v14H4zM14 2v6h6M8 12h8m-8 5h5" />
+      </symbol>
+      <symbol id="money" viewBox="0 0 24 24">
+        <rect x="2" y="5" width="20" height="14" rx="2" />
+        <circle cx="12" cy="12" r="3.2" />
+        <path d="M5 12h.3m13.4 0h.3" />
+      </symbol>
+      <symbol id="check" viewBox="0 0 24 24">
+        <path d="M20 12v7q0 2-2 2H5q-2 0-2-2V6q0-2 2-2h10M8 11l4 4L22 4" />
+      </symbol>
+      <symbol id="date" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M8 3v4m8-4v4M3 10h18m-13 5h3" />
+      </symbol>
+      <symbol id="screen" viewBox="0 0 24 24">
+        <rect x="2" y="3" width="20" height="15" rx="2" />
+        <path d="M12 18v3m-4 0h8M10 8l4 2.5-4 2.5Z" />
+      </symbol>
+      <symbol id="shield" viewBox="0 0 24 24">
+        <path d="M12 2Q8 5 3 5v5q0 8 9 12 9-4 9-12V5q-5 0-9-3M8 12l3 3 5-6" />
+      </symbol>
+      <symbol id="reset-icon" viewBox="0 0 24 24">
+        <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
+      </symbol>
+    </svg>
+    <a class="skip" href="#conteudo">Ir ao conteúdo</a>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#inicio" aria-label="NEKA, início"
+          ><img width="35" height="35" src="/favicon.svg" alt="" />neka<span
+            >.</span
+          ></a
+        >
+        <nav id="menu" aria-label="Navegação principal">
+          <a href="#plataforma">Plataforma</a><a href="#recursos">Recursos</a
+          ><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a>
+        </nav>
+        <div class="account">
+          <a href="/entrar">Entrar</a
+          ><a class="btn compact" href="/cadastro"
+            >Criar conta <svg><use href="#arrow" /></svg
+          ></a>
+          <button
+            id="toggle"
+            hidden
+            aria-expanded="false"
+            aria-controls="menu"
+            aria-label="Menu de navegação"
+          >
+            <svg viewBox="0 0 24 24"><path d="M3 7h18M3 17h18" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="conteudo">
+      <section class="intro">
+        <div class="sketch" aria-hidden="true"></div>
+        <div class="lead wrap">
+          <a href="#fundador" class="offer"
+            ><svg><use href="#spark" /></svg>Plano Fundador para até 20
+            escritórios<svg><use href="#next" /></svg
+          ></a>
+          <h1>Sua rotina jurídica,<br /><em>em um só lugar.</em></h1>
+          <p>
+            Do primeiro contato ao recebimento dos honorários, organize
+            clientes, casos, documentos e tarefas com sua equipe.
+          </p>
+          <div class="ctas">
+            <a class="btn" href="#planos"
+              >Ver planos <svg><use href="#arrow" /></svg></a
+            ><a class="btn outline" href="#plataforma"
+              ><svg><use href="#screen" /></svg>Explorar a plataforma</a
+            >
+          </div>
+        </div>
+        <div class="preview wrap" id="plataforma">
+          <div class="frame">
+            <div
+              class="demo"
+              aria-label="Demonstração interativa da NEKA"
+              role="region"
+            >
+              <aside>
+                <a
+                  class="brand"
+                  href="#inicio"
+                  aria-label="NEKA, voltar ao início"
+                  ><img
+                    src="/favicon.svg"
+                    width="26"
+                    height="26"
+                    alt=""
+                  />neka<span>.</span></a
+                >
+                <div class="office">
+                  <b>LA</b>
+                  <div>Lima Advocacia<small>Proprietária</small></div>
+                </div>
+                <div class="category">Escritório</div>
+                <nav class="modules" aria-label="Módulos da demonstração">
+                  <button data-open="resumo" aria-pressed="true">
+                    <svg><use href="#grid" /></svg>Visão geral
+                  </button>
+                  <button data-open="leads">
+                    <svg><use href="#leads" /></svg>Leads
+                  </button>
+                  <button data-open="clientes">
+                    <svg><use href="#users" /></svg>Clientes
+                  </button>
+                  <button data-open="casos">
+                    <svg><use href="#bag" /></svg>Casos
+                  </button>
+                  <button data-open="documentos">
+                    <svg><use href="#file" /></svg>Documentos
+                  </button>
+                  <button data-open="financeiro">
+                    <svg><use href="#money" /></svg>Financeiro
+                  </button>
+                  <button data-open="tarefas">
+                    <svg><use href="#check" /></svg>Tarefas
+                  </button>
+                </nav>
+              </aside>
+              <div class="desk">
+                <div class="demo-top">
+                  <span>Lima Advocacia</span><svg><use href="#next" /></svg
+                  ><b id="current" aria-live="polite">Visão geral</b>
+                  <small><i></i>Demonstração</small><b class="avatar">AL</b>
+                </div>
+                <div class="desk-body">
+                  <div id="resumo" class="view">
+                    <div class="greeting">
+                      <div>
+                        <span
+                          ><svg><use href="#date" /></svg
+                          ><time>Segunda-feira, 14 de dezembro</time></span
+                        >
+                        <h2>Bom dia, Ana!</h2>
+                      </div>
+                      <button data-open="tarefas">
+                        Abrir tarefas <svg><use href="#arrow" /></svg>
+                      </button>
+                    </div>
+                    <div class="counters">
+                      <button data-open="leads">
+                        Leads ativos<svg><use href="#leads" /></svg><b>08</b>
+                      </button>
+                      <button data-open="clientes">
+                        Clientes<svg><use href="#users" /></svg><b>24</b>
+                      </button>
+                      <button data-open="casos">
+                        Casos em andamento<svg><use href="#bag" /></svg
+                        ><b>16</b>
+                      </button>
+                      <button data-open="tarefas">
+                        Tarefas abertas<svg><use href="#check" /></svg
+                        ><b data-count aria-live="polite">03</b>
+                      </button>
+                    </div>
+                    <div class="columns">
+                      <div class="box list">
+                        <h3>
+                          Suas tarefas
+                          <button data-open="tarefas">
+                            Ver todas <svg><use href="#arrow" /></svg>
+                          </button>
+                        </h3>
+                        <div class="todos">
+                          <label
+                            ><input type="checkbox" /><span
+                              >Revisar contrato de locação</span
+                            ><small>Hoje</small></label
+                          >
+                          <label
+                            ><input type="checkbox" /><span
+                              >Enviar proposta de honorários</span
+                            ><small>Hoje</small></label
+                          >
+                          <label
+                            ><input type="checkbox" /><span
+                              >Conferir documentos de Marina</span
+                            ><small>Amanhã</small></label
+                          >
+                        </div>
+                      </div>
+                      <div class="box calendar">
+                        <h3>Agenda <span>Dezembro</span></h3>
+                        <div>
+                          <span>Dom<b>13</b></span
+                          ><span class="today">Seg<b>14</b></span
+                          ><span>Ter<b>15</b></span
+                          ><span>Qua<b>16</b></span
+                          ><span>Qui<b>17</b></span
+                          ><span>Sex<b>18</b></span
+                          ><span>Sáb<b>19</b></span>
+                        </div>
+                        <p>
+                          <i></i><span data-today>2 tarefas para hoje</span>
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <section class="view" id="detail" hidden>
+                    <button data-open="resumo" class="back">
+                      <svg><use href="#arrow" /></svg>Visão geral
+                    </button>
+                    <h2></h2>
+                    <p></p>
+                    <div class="box records"></div>
+                  </section>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="caption">
+            <span
+              >Dados fictícios. Explore os módulos e marque uma tarefa como
+              concluída.</span
+            ><button id="reset" aria-label="Reiniciar demonstração">
+              <svg><use href="#reset-icon" /></svg>Reiniciar
+            </button>
+          </div>
+          <noscript
+            >Ative o JavaScript para interagir com a demonstração. Os planos e o
+            cadastro estão disponíveis abaixo.</noscript
+          >
+        </div>
+      </section>
+
+      <section class="wrap resources section" id="recursos">
+        <div class="copy">
+          <span class="eyeline">Recursos</span>
+          <h2>Um caso tem muitas etapas. <em>Acompanhe cada uma.</em></h2>
+          <p>
+            Ative as áreas em que você atua e convide sua equipe. Cada pessoa
+            entra com a própria conta e recebe as permissões da sua função.
+          </p>
+          <a class="arrow-link" href="/cadastro"
+            >Criar minha conta <svg><use href="#arrow" /></svg
+          ></a>
+        </div>
+        <div class="steps">
+          <article>
+            <svg><use href="#users" /></svg>
+            <div>
+              <h3>Do primeiro contato ao cliente</h3>
+              <p>
+                Registre de onde veio cada contato, acompanhe a conversa e
+                transforme o lead em cliente sem digitar tudo de novo.
+              </p>
+            </div>
+          </article>
+          <article>
+            <svg><use href="#bag" /></svg>
+            <div>
+              <h3>Casos e documentos juntos</h3>
+              <p>
+                Veja a etapa de cada caso e vincule os arquivos ao cliente e ao
+                processo. Encontre o que precisa antes de uma reunião.
+              </p>
+            </div>
+          </article>
+          <article>
+            <svg><use href="#date" /></svg>
+            <div>
+              <h3>Uma agenda para a equipe</h3>
+              <p>
+                Vincule tarefas a clientes ou casos, defina prioridades e
+                consulte o que precisa de atenção hoje.
+              </p>
+            </div>
+          </article>
+          <article>
+            <svg><use href="#money" /></svg>
+            <div>
+              <h3>Honorários e despesas do mês</h3>
+              <p>
+                Registre parcelas, vencimentos e baixas. Proprietários e
+                administradores podem conferir o que entrou e o que falta
+                receber.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="pricing section" id="planos">
+        <div class="wrap">
+          <span class="eyeline">Planos e valores</span>
+          <h2>Escolha como <em>começar.</em></h2>
+          <p>
+            Todos os planos incluem os mesmos módulos e até cinco pessoas por
+            escritório.
+          </p>
+          <div class="plans">
+            <article>
+              <h3>Mensal</h3>
+              <div class="price"><strong>R$ 59,90</strong> no primeiro mês</div>
+              <p>Depois, R$ 115,00 por mês.</p>
+              <a class="btn outline" href="/cadastro"
+                >Começar no mensal <svg><use href="#arrow" /></svg
+              ></a>
+            </article>
+            <article id="fundador">
+              <h3>
+                Fundador
+                <span
+                  ><svg><use href="#spark" /></svg>Até 20 escritórios</span
+                >
+              </h3>
+              <div class="price">
+                <strong>R$ 597,00</strong> no primeiro ano
+              </div>
+              <p>Renovação de R$ 997,00 por ano.</p>
+              <p class="savings">
+                Economize R$ 400 no primeiro ano em relação ao plano anual.
+              </p>
+              <a class="btn" href="/cadastro"
+                >Quero ser fundador <svg><use href="#arrow" /></svg
+              ></a>
+            </article>
+            <article>
+              <h3>Anual</h3>
+              <div class="price"><strong>R$ 997,00</strong> por ano</div>
+              <p>Renovação anual pelo mesmo valor.</p>
+              <a class="btn outline" href="/cadastro"
+                >Começar no anual <svg><use href="#arrow" /></svg
+              ></a>
+            </article>
+          </div>
+          <p class="note">
+            Após o cadastro, confira a disponibilidade e escolha seu plano em
+            <strong>Configurações → Assinatura</strong>. O cadastro por si só
+            não gera cobrança nem reserva uma vaga.
+          </p>
+        </div>
+      </section>
+      <section class="wrap faq section" id="duvidas">
+        <div class="copy">
+          <span class="eyeline">Dúvidas frequentes</span>
+          <h2>Antes de <em>assinar.</em></h2>
+          <p>Outras dúvidas sobre a plataforma?</p>
+          <a class="arrow-link" href="mailto:prismaa.agency@gmail.com"
+            >Falar com o suporte <svg><use href="#arrow" /></svg
+          ></a>
+        </div>
+        <div class="questions">
+          <details open>
+            <summary>Como funciona a oferta Fundador?</summary>
+            <p>
+              A oferta é limitada a 20 escritórios. O primeiro ano custa R$
+              597,00 em uma cobrança anual, equivalente a R$ 49,75 por mês. A
+              partir do segundo ano, a renovação é de R$ 997,00 anuais. Confira
+              as vagas disponíveis na tela de assinatura.
+            </p>
+          </details>
+          <details>
+            <summary>Quando o acesso é liberado?</summary>
+            <p>
+              Crie sua conta, confirme seu e-mail e configure seu escritório. Em
+              Configurações, abra Assinatura, escolha o plano e revise os
+              valores. A NEKA libera os módulos contratados após o Asaas
+              confirmar o pagamento.
+            </p>
+          </details>
+          <details>
+            <summary>Posso usar a NEKA em diferentes áreas do Direito?</summary>
+            <p>
+              Sim. Você pode habilitar mais de uma área no mesmo escritório,
+              incluindo Previdenciário, Trabalhista, Cível, Família e Sucessões,
+              Consumidor, Empresarial, Tributário, Criminal, Imobiliário e
+              Administrativo.
+            </p>
+          </details>
+          <details>
+            <summary>A NEKA acompanha intimações e calcula prazos?</summary>
+            <p>
+              Não. A agenda organiza as datas e tarefas cadastradas pela equipe.
+              Cabe ao advogado acompanhar as intimações e calcular e conferir os
+              prazos processuais.
+            </p>
+          </details>
+          <details>
+            <summary>Como protejo os dados do escritório?</summary>
+            <p>
+              Use contas individuais, revise as permissões de cada membro e
+              ative a autenticação em duas etapas. Os documentos ficam em
+              armazenamento privado e usam links temporários de download.
+            </p>
+          </details>
+          <details>
+            <summary>Como cancelo a renovação?</summary>
+            <p>
+              Envie uma solicitação ao
+              <a href="mailto:prismaa.agency@gmail.com">suporte</a> com o e-mail
+              da conta. O cancelamento da renovação preserva o período já pago,
+              ressalvados os efeitos de um estorno. Veja os
+              <a href="/termos.html">termos de uso</a>.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section class="wrap closing">
+        <div>
+          <h2>Seu próximo caso<br /><em>começa aqui.</em></h2>
+          <a class="btn" href="/cadastro"
+            >Criar minha conta <svg><use href="#arrow" /></svg
+          ></a>
+        </div>
+        <img
+          src="/neka-arcadas.svg"
+          alt=""
+          width="520"
+          height="300"
+          loading="lazy"
+        />
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <a class="brand" href="#inicio" aria-label="NEKA, voltar ao início"
+          ><img src="/favicon.svg" width="28" height="28" alt="" />neka<span
+            >.</span
+          ></a
+        ><small>© 2026 NEKA</small><a href="/termos.html">Termos de uso</a
+        ><a href="/privacidade.html">Privacidade</a
+        ><a href="mailto:prismaa.agency@gmail.com">Suporte</a>
+      </div>
+    </footer>
+  </body>
+</html>

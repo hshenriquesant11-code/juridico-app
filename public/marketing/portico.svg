@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 810" fill="none" stroke="#7754bc" stroke-linejoin="round">
+ <defs>
+  <linearGradient id="marble">
+   <stop stop-color="#c2aafb"/><stop offset=".16" stop-color="#e7dfff"/><stop offset=".45" stop-color="#faf9ff"/><stop offset=".75" stop-color="#e2d6fb"/><stop offset="1" stop-color="#bca3ef"/>
+  </linearGradient>
+  <pattern id="lines" width="4" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-27)">
+   <path d="M0 0v5" stroke-width="1.5"/>
+  </pattern>
+  <pattern id="fine" width="4" height="6" patternUnits="userSpaceOnUse"><path d="M0 1h4" stroke-width=".65"/></pattern>
+  <pattern id="dentil" patternUnits="userSpaceOnUse" width="19" height="23"><path d="M0 0v21h11V0M8 0v19H1"/></pattern>
+  <g id="curl" fill="#eeeaff">
+   <path d="M0 1C-35-8-36 37-12 38S7 6-10 10s-11 20-3 20 11-12 3-12c-4 0-4 6-1 6" stroke-width="2"/>
+   <path d="M0 5c-27-6-29 29-11 29 14 0 14-20 1-20-7 0-8 11-3 12"/>
+  </g>
+  <g id="column">
+   <path d="M-51 58h102l9 595H-60Z" fill="url(#marble)"/>
+   <path d="M-51 64l-9 590h20l7-590h-18M44 64l8 590h8L51 64Z" fill="url(#lines)" opacity=".7"/>
+   <path stroke-width="1.3" d="M-54 650l9-558q3-12 6 0l-7 558m6 0 6-557q5-12 9 0l-5 557m7 0 3-557q5-12 10 0l-2 557m8 0V94q5-14 10 0l1 556m7 0-3-557q6-12 11 0l4 557m6 0-5-558q5-12 9 0l6 558m5 0-7-558q3-12 6 0l8 558"/>
+   <path stroke-width=".65" d="M-51 647l9-550m6 550 6-550m11 550 3-550m15 550V97m18 550-3-550m21 550-5-550m21 550-8-550"/>
+   <path d="M-62 31h124l-10 32h-104Z" fill="url(#lines)"/>
+   <path d="M-74 17h148v10l-12 9h-124l-12-9Z" fill="url(#marble)"/>
+   <path d="M-73 21h146M-72 26H72M-69 30H69M-65 34H65"/>
+   <rect x="-58" y="52" width="116" height="8" rx="4" fill="#f8f5ff"/>
+   <rect x="-55" y="62" width="110" height="6" rx="3" fill="#e4dcfb"/>
+   <path d="M-54 58H54M-51 74H51M-51 77H51M-50 82H50"/>
+   <use href="#curl" x="-45" y="27"/><use href="#curl" transform="translate(45 27) scale(-1 1)"/>
+   <path d="M-43 38q7 20 14 0 7 20 14 0 7 20 14 0 7 20 14 0 7 20 14 0 7 20 14 0" fill="#faf7ff"/>
+  </g>
+ </defs>
+ <g transform="matrix(1 .56 0 1 0 -8)">
+  <path d="M-20 0h425v154H-20z" fill="#e3d5ff"/>
+  <path d="M-20 0h425v35H-20zM-20 96h425v14H-20zM-20 134h425v19H-20z" fill="url(#lines)"/>
+  <path d="M-20 46h425v22H-20z" fill="url(#dentil)"/>
+  <path d="M-20 72h425v24H-20z" fill="url(#fine)"/>
+  <path stroke-width="2" d="M-20 2h425M-20 9h425M-20 24h425M-20 29h425M-20 36h425M-20 43h425M-20 70h425M-20 76h425M-20 96h425M-20 111h425M-20 130h425M-20 136h425M-20 152h425"/>
+  <path d="M0 13h405M0 18h405M0 40h405M0 73h405M0 91h405M0 116h405M0 119h405M0 126h405M0 143h405M0 148h405"/>
+ </g>
+ <path fill="url(#fine)" opacity=".65" d="M-5 140 400 368v400H0Z"/>
+ <use href="#column" transform="translate(367 334) skewY(21) scale(.49 .82)"/>
+ <use href="#column" transform="translate(279 284) skewY(21) scale(.65 .9)"/>
+ <use href="#column" transform="translate(166 217) skewY(21) scale(.88 1.05)"/>
+ <use href="#column" transform="translate(18 131) skewY(21) scale(1.12 1.22)"/>
+</svg>

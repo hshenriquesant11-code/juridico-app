@@ -1,0 +1,58 @@
+// Gera apenas o site institucional. O aplicativo mantém o próprio build Vite.
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const site = "https://nekajuridico.com.br/";
+const app = "https://app.nekajuridico.com.br";
+const out = "dist-site";
+const page = readFileSync("public/conheca.html", "utf8")
+  .replace(
+    /<meta name="robots"[^>]*>/,
+    `<link rel="canonical" href="${site}">\n    <meta property="og:url" content="${site}">`,
+  )
+  .replace(
+    /href="(\/(?:cadastro|entrar|termos\.html|privacidade\.html))"/g,
+    `href="${app}$1"`,
+  );
+if (page.includes("noindex") || !page.includes(`href="${app}/cadastro"`))
+  throw new Error(
+    "Confira o domínio e os links de cadastro antes de publicar.",
+  );
+
+mkdirSync(join(out, "marketing"), { recursive: true });
+for (const asset of [
+  "favicon.svg",
+  "neka-arcadas.svg",
+  "marketing/neka.css",
+  "marketing/neka.js",
+  "marketing/portico.svg",
+]) {
+  copyFileSync(join("public", asset), join(out, asset));
+}
+function save(file, text) {
+  writeFileSync(join(out, file), text);
+}
+save("index.html", page);
+save("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${site}sitemap.xml\n`);
+save(
+  "sitemap.xml",
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site}</loc></url></urlset>
+`,
+);
+save(
+  "404.html",
+  `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Página não encontrada | NEKA</title><link rel="stylesheet" href="/marketing/neka.css"><main class="lead wrap"><h1>Página não encontrada</h1><p>O endereço pode ter mudado.</p><a class="btn" href="/">Conhecer a NEKA</a></main></html>`,
+);
+save(
+  "_headers",
+  `/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Cross-Origin-Opener-Policy: same-origin
+`,
+);
