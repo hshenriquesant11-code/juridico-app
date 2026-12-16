@@ -39,14 +39,13 @@ afterEach(() => {
   vi.resetModules();
   vi.resetAllMocks();
 });
-it("bloqueia teste externo à homologação e sem autenticação", async () => {
-  const handle = await start({ SUPABASE_URL: "https://another.example.org" });
-  expect((await handle(call())).status).toBe(403);
+it("não aceita mais operações avulsas de teste ou acesso anônimo", async () => {
+  const handle = await start();
+  expect((await handle(call())).status).toBe(400);
   expect((await handle(call("status", ""))).status).toBe(403);
-  expect(mocks.getUserById).not.toHaveBeenCalled();
   expect(mail).not.toHaveBeenCalled();
 });
-it("configuração do provedor não ativa a fila", async () => {
+it("mantém a homologação inativa e expõe só os nomes dos canais ao operador", async () => {
   const handle = await start();
   expect(await (await handle(call("status"))).json()).toEqual({
     configured: ["email"],
@@ -54,51 +53,41 @@ it("configuração do provedor não ativa a fila", async () => {
   });
   expect((await handle(call(""))).status).toBe(204);
   expect(mocks.rpc).not.toHaveBeenCalled();
-  expect(mail).not.toHaveBeenCalled();
 });
-it("exige e-mail confirmado e usa somente o endereço da conta", async () => {
-  const handle = await start();
-  const user = { email: "verified@example.org", id };
-  mocks.getUserById
-    .mockResolvedValueOnce({ data: { user } })
-    .mockResolvedValueOnce({
-      data: { user: { ...user, email_confirmed_at: "2026-01-12" } },
+it.each(["canceled", "changed", "accepted", "uncertain"])(
+  "confere o destinatário e fecha a reserva em %s",
+  async (scenario) => {
+    const handle = await start({ NEKA_ALERT_DELIVERY_ENABLED: "true" });
+    const account = "verified@example.test";
+    mocks.rpc
+      .mockResolvedValueOnce({
+        data: [
+          { account_id: id, alert_id: "abc", medium: "email", topic: "notice" },
+        ],
+      })
+      .mockResolvedValueOnce({
+        data:
+          scenario === "canceled"
+            ? null
+            : scenario === "changed"
+              ? "other@example.test"
+              : account,
+      })
+      .mockResolvedValueOnce({ error: null })
+      .mockResolvedValueOnce({ data: [] });
+    mocks.getUserById.mockResolvedValueOnce({
+      data: { user: { id, email: account, email_confirmed_at: "2026-12-11" } },
     });
-  expect((await handle(call())).status).toBe(403);
-  mail.mockResolvedValueOnce(Response.json({ id: "accepted" }));
-  expect((await handle(call())).status).toBe(202);
-  expect(mail).toHaveBeenCalledTimes(1);
-  const opts = mail.mock.calls[0][1];
-  expect(JSON.parse(opts.body)).toMatchObject({
-    to: [user.email],
-    subject: "NEKA · Teste de avisos",
-  });
-  expect(opts.headers["Idempotency-Key"]).toBe("judicial/test-" + id);
-  expect(mocks.rpc).not.toHaveBeenCalled();
-});
-it("registra resposta inconclusiva sem tentar novo envio", async () => {
-  const handle = await start({ NEKA_ALERT_DELIVERY_ENABLED: "true" });
-  mocks.rpc
-    .mockResolvedValueOnce({
-      data: [
-        { account_id: id, alert_id: "abc", medium: "email", topic: "notice" },
-      ],
-    })
-    .mockResolvedValueOnce({ error: null });
-  mocks.getUserById.mockResolvedValueOnce({
-    data: {
-      user: {
-        id,
-        email: "verified@example.org",
-        email_confirmed_at: "2026-01-12",
-      },
-    },
-  });
-  mail.mockRejectedValueOnce(new Error("offline"));
-  expect((await handle(call(""))).status).toBe(503);
-  expect(mocks.rpc).toHaveBeenLastCalledWith("close_judicial_alert", {
-    p_alert: "abc",
-    p_state: "uncertain",
-  });
-  expect(mail).toHaveBeenCalledTimes(1);
-});
+    if (scenario === "uncertain") mail.mockRejectedValueOnce(Error());
+    else mail.mockResolvedValueOnce(Response.json({ id: "accepted" }));
+    expect((await handle(call(""))).status).toBe(
+      scenario === "uncertain" ? 503 : 204,
+    );
+    const shouldSend = ["accepted", "uncertain"].includes(scenario);
+    expect(mocks.rpc).toHaveBeenCalledWith("close_judicial_alert", {
+      p_alert: "abc",
+      p_state: shouldSend ? scenario : "skipped",
+    });
+    expect(mail).toHaveBeenCalledTimes(shouldSend ? 1 : 0);
+  },
+);

@@ -6,7 +6,6 @@ export type Institution = {
   org: string;
   user: string;
 };
-type Env = (name: string) => string | undefined;
 function ensure(value: unknown): asserts value {
   if (!value) throw new Error("Invalid external response");
 }
@@ -87,85 +86,4 @@ export async function listInstitution(
     });
   }
   return { rows, restricted, limit: 50 };
-}
-export function enabledChannels(env: Env) {
-  const channels = [];
-  if (env("NEKA_RESEND_KEY") && env("NEKA_RESEND_FROM")) channels.push("email");
-  if (
-    env("NEKA_WA_TOKEN") &&
-    /^\d+$/.test(env("NEKA_WA_PHONE_ID") ?? "") &&
-    /^v\d+\.0$/.test(env("NEKA_WA_VERSION") ?? "") &&
-    env("NEKA_WA_TEMPLATE")
-  )
-    channels.push("whatsapp");
-  return channels;
-}
-export function deliveryChannels(env: Env) {
-  return env("NEKA_ALERT_DELIVERY_ENABLED") === "true"
-    ? enabledChannels(env)
-    : [];
-}
-export type Alert = {
-  alert_id: string;
-  medium: "email" | "whatsapp";
-  topic: "deadline" | "notice" | "movement" | "test";
-};
-export async function deliver(
-  alert: Alert,
-  destination: string,
-  env: Env,
-  request = fetch,
-) {
-  ensure(enabledChannels(env).includes(alert.medium));
-  const email = alert.medium === "email";
-  const url = email
-    ? "https://api.resend.com/emails"
-    : "https://graph.facebook.com/" +
-      env("NEKA_WA_VERSION") +
-      "/" +
-      env("NEKA_WA_PHONE_ID") +
-      "/messages";
-  ensure(
-    email
-      ? /^[^\s@]+@[^\s@]+$/.test(destination)
-      : /^55\d{10,11}$/.test(destination),
-  );
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    Authorization: "Bearer " + env(email ? "NEKA_RESEND_KEY" : "NEKA_WA_TOKEN"),
-  };
-  if (email) headers["Idempotency-Key"] = "judicial/" + alert.alert_id;
-  const body = email
-    ? {
-        from: env("NEKA_RESEND_FROM"),
-        to: [destination],
-        subject:
-          alert.topic === "test"
-            ? "NEKA · Teste de avisos"
-            : "NEKA · Confira sua agenda e intimações",
-        text:
-          alert.topic === "test"
-            ? "Este é o teste autorizado do canal de avisos da NEKA. Nenhum processo foi consultado para esta mensagem e não há providências a tomar."
-            : (alert.topic === "deadline"
-                ? "Há um lembrete de prazo cadastrado para amanhã."
-                : alert.topic === "movement"
-                  ? "Há uma atualização no histórico de um caso."
-                  : "Há uma atualização na caixa de intimações.") +
-              " Acesse a NEKA e confira os canais oficiais. Para ajustar os avisos, abra Intimações na sua conta.",
-      }
-    : {
-        messaging_product: "whatsapp",
-        to: destination,
-        type: "template",
-        template: {
-          name: env("NEKA_WA_TEMPLATE"),
-          language: { code: "pt_BR" },
-        },
-      };
-  const result = await json(request, url, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(body),
-  });
-  ensure(email ? result.id : result.messages?.[0]?.id);
 }

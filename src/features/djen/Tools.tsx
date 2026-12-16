@@ -175,7 +175,7 @@ type Options = {
   institution: boolean;
   email: boolean;
   whatsapp: boolean;
-  phoneSetup: boolean;
+  sender: string | null;
 };
 
 type External = {
