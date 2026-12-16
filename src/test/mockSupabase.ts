@@ -153,6 +153,7 @@ export function createTestSupabaseClient(options?: {
     };
     builder.order = () => builder;
     builder.limit = () => builder;
+    builder.range = () => builder;
     builder.maybeSingle = async () => result();
     builder.single = async () => result();
     builder.then = (

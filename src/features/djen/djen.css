@@ -1,0 +1,111 @@
+.djen {
+  display: grid;
+  gap: 20px;
+  color: #28243b;
+  min-width: 0;
+}
+.djen > section,
+.djen aside {
+  background: white;
+  border: 1px solid #e4e2ed;
+  border-radius: 16px;
+  padding: clamp(16px, 3vw, 28px);
+  min-width: 0;
+}
+.djen aside {
+  background: #f4f1ff;
+  line-height: 1.6;
+  padding: 16px 20px;
+}
+.djen a {
+  color: #5237ac;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.djen h2 {
+  font-size: 20px;
+  margin: 0 0 16px;
+}
+.djen p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #59556a;
+  margin: 9px 0;
+}
+.djen [role="alert"] {
+  color: #922f1a;
+}
+.djen article,
+.dj-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.djen article {
+  border-top: 1px solid #eceaf3;
+  margin-top: 16px;
+  padding: 16px 0 0;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.djen article b {
+  color: #504086;
+  font-size: 14px;
+}
+.djen button,
+.djen input,
+.djen select {
+  border: 1px solid #dad6ea;
+  border-radius: 10px;
+  padding: 11px 15px;
+  font: inherit;
+  background: white;
+  color: inherit;
+}
+.djen button {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.djen button:hover {
+  background: #f4f1ff;
+}
+.djen button[aria-pressed="true"],
+.djen button[type="submit"] {
+  color: white;
+  background: #593fc0;
+}
+.djen button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.djen form {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #eceaf3;
+  max-width: 680px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.djen form label {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.djen form .dj-check {
+  display: flex;
+  align-items: flex-start;
+  line-height: 1.5;
+}
+.djen input,
+.djen select {
+  min-width: 0;
+  max-width: 100%;
+}
+.djen input[type="checkbox"] {
+  flex: none;
+  accent-color: #593fc0;
+  margin-top: 4px;
+}

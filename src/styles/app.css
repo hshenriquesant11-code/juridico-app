@@ -4102,3 +4102,11 @@ button.billing-plan-card:hover,
   font-weight: 750;
   letter-spacing: -0.025em;
 }
+.djen-count {
+  margin-left: auto;
+  background: #e6dcff;
+  color: #382479;
+  border-radius: 16px;
+  font-size: 12px;
+  padding: 2px 8px;
+}
