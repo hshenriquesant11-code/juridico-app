@@ -19,6 +19,7 @@ import { ProtectedRoute } from "./providers/ProtectedRoute";
 import { RequireActiveSubscription } from "./providers/RequireActiveSubscription";
 import { AcceptOrganizationInvitationPage } from "../features/team/TeamManagement";
 
+const DjenPage = lazy(() => import("../features/djen/DjenPage"));
 const FinancePage = lazy(() => import("../features/finance/FinancePage"));
 const LeadsPage = lazy(() =>
   import("../features/workspace/WorkspacePages").then((module) => ({
@@ -95,6 +96,14 @@ export const routes: RouteObject[] = [
                     element: <RequireActiveSubscription />,
                     children: [
                       { index: true, element: <DashboardPage /> },
+                      {
+                        path: "intimacoes",
+                        element: (
+                          <LazyPage>
+                            <DjenPage />
+                          </LazyPage>
+                        ),
+                      },
                       {
                         path: "financeiro",
                         element: (

@@ -103,6 +103,11 @@ export function createTestSupabaseClient(options?: {
     }),
   };
 
+  const pages: {
+    table: string;
+    filters: Record<string, unknown>;
+    range: number[];
+  }[] = [];
   const from = (table: string) => {
     const filters = new Map<string, unknown>();
 
@@ -153,6 +158,14 @@ export function createTestSupabaseClient(options?: {
     };
     builder.order = () => builder;
     builder.limit = () => builder;
+    builder.range = (start: number, end: number) => {
+      pages.push({
+        table,
+        filters: Object.fromEntries(filters),
+        range: [start, end],
+      });
+      return builder;
+    };
     builder.maybeSingle = async () => result();
     builder.single = async () => result();
     builder.then = (
@@ -205,5 +218,5 @@ export function createTestSupabaseClient(options?: {
     ),
   } as unknown as SupabaseClient;
 
-  return { client, auth, state, user };
+  return { client, auth, state, user, pages };
 }
