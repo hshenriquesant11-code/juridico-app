@@ -10,6 +10,16 @@ A rota `/intimacoes` usa a assinatura do escritório, as permissões de equipe e
 4. Em **Ferramentas do escritório**, selecione um caso para registrar um andamento manual. Os últimos 50 registros ficam disponíveis para a equipe.
 5. Uma pessoa física pode usar o portal oficial do Domicílio. Para pessoas jurídicas com habilitação, há um conector de listagem no ambiente de homologação do CNJ. Não abrir comunicações reais durante demonstrações.
 
+## Alcance nacional da caixa
+
+A consulta ao DJEN usa o número CNJ ou a inscrição com a respectiva seccional. Não envia filtro de tribunal. Cadastre cada inscrição suplementar separadamente. Use o número do processo como consulta complementar quando o diário não identificar a inscrição. Os filtros de tribunal e processo da caixa atuam somente sobre as intimações já recebidas pelo escritório, antes da paginação. Limpar os filtros mantém a escolha entre pendentes e conferidas.
+
+O seletor reproduz as 93 siglas distintas do [catálogo do DJEN](https://comunicaapi.pje.jus.br/api/v1/comunicacao/tribunal) consultado em 16/12/2026. Inclui 27 TJs com o DF, 6 TRFs e 24 TRTs. Uma sigla no catálogo não comprova cobertura integral ou regularidade de envios. Revisar periodicamente as opções em `courts.ts`. Novas siglas continuam aparecendo na visão geral mesmo antes da revisão.
+
+Para conferir andamentos, use a consulta do [Jus.br](https://www.jus.br/) nos sistemas integrados ou o portal do tribunal. O atalho não transfere o número do caso nem credenciais. Registre manualmente em Ferramentas do escritório. As intimações pessoais e o histórico de andamentos não são importados pela consulta ao DJEN.
+
+Antes de liberar, comparar uma publicação pública autorizada por ramo e em UFs diferentes contra o diário, com a inscrição completa e pelo número CNJ. Conferir a identificação do órgão, atrasos, cancelamentos, duplicatas e isolamento entre escritórios. Manter conferência oficial paralela.
+
 ## Serviços externos
 
 - A [API pública do DataJud](https://datajud-wiki.cnj.jus.br/api-publica/termo-uso/) restringe uso comercial nos itens 3.3 e 3.8. Nenhuma chamada é feita a ela. O [Escavador](https://api.escavador.com/v2/docs/consulta-de-processos) é uma alternativa sujeita a contrato adequado, autorização do cliente e orçamento. Somente depois disso, configurar NEKA_ESCAVADOR_TOKEN e NEKA_INDEX_ORGS com IDs de escritórios separados por vírgula. O gestor confirma cada consulta. Até 20 eventos já indexados por vez, um pedido por acompanhamento a cada 24 horas e até cinco acompanhamentos consultados por escritório nessa janela. Não pede atualização do tribunal. Não garantir histórico integral.

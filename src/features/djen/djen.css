@@ -144,3 +144,27 @@
   outline: 3px solid #a08be6;
   outline-offset: 2px;
 }
+.djen form.dj-national {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  max-width: 100%;
+}
+.djen .dj-national label {
+  flex: 1 1 235px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.djen .dj-national :is(select, input) {
+  width: 100%;
+  min-height: 44px;
+}
+.djen .dj-national button {
+  min-height: 44px;
+}
+.djen .dj-national [aria-invalid="true"] {
+  border-color: #922f1a;
+}
+.djen aside p {
+  margin: 5px 0 0;
+}
