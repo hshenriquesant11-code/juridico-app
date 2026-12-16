@@ -125,3 +125,30 @@ it("confere número e seccional da OAB, mantendo o processo", async () => {
     ),
   ).rejects.toThrow();
 });
+
+it("recebe intimações de vários estados e ramos em uma única busca de OAB, sem restringir o tribunal", async () => {
+  const courts = ["TJPA", "TJSP", "TRT8", "TRF1", "STJ", "NOVO"];
+  const get = vi.fn().mockResolvedValueOnce(
+    response(
+      courts.map((court, i) => ({
+        ...item,
+        id: i + 1,
+        siglaTribunal: court,
+        destinatarioadvogados: [
+          { advogado: { numero_oab: "0001234", uf_oab: "PA" } },
+        ],
+      })),
+    ),
+  );
+  const result = await lookup(
+    { ...query, number_cnj: null, bar_number: "1234", bar_state: "PA" },
+    get,
+  );
+  expect(get).toHaveBeenCalledTimes(1);
+  const params = get.mock.calls[0][0].searchParams;
+  expect(params.get("ufOab")).toBe("PA");
+  expect([...params.keys()].some((k: string) => /tribunal/i.test(k))).toBe(
+    false,
+  );
+  expect(result.rows.map((row) => row.court)).toEqual(courts);
+});

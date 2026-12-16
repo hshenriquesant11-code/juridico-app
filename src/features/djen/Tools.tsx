@@ -52,9 +52,10 @@ export function BarForm() {
         }}
       >
         <p>
-          Inclui intimações públicas que identificam a inscrição, mesmo sem caso
-          cadastrado. Todos os membros deste escritório verão as publicações
-          encontradas.
+          A seccional identifica sua inscrição. A busca inclui outros estados
+          quando a publicação cita essa mesma OAB. Cadastre separadamente cada
+          inscrição suplementar. A equipe verá as intimações encontradas, mesmo
+          sem caso cadastrado.
         </p>
         <label>
           Seccional
@@ -290,9 +291,14 @@ export function OfficeTools({
       <details>
         <summary>Movimentações processuais</summary>
         <p>
-          Consulte os últimos 50 registros do caso. As anotações manuais são
-          compartilhadas com a equipe.
+          Para verificar os andamentos nos sistemas integrados, abra o Jus.br e
+          selecione “Consultar Processo”. Confira também o portal do tribunal.
+          Você pode registrar aqui a movimentação conferida para a equipe. A
+          lista exibe os últimos 50 registros do caso.
         </p>
+        <a href="https://www.jus.br/" target="_blank" rel="noopener noreferrer">
+          Consultar processos no Jus.br ↗
+        </a>
         <label>
           Caso para consulta
           <select
@@ -335,8 +341,8 @@ export function OfficeTools({
                 ))
             ) : (
               <p>
-                Consulta externa indisponível. O histórico manual continua
-                disponível.
+                A importação automática de andamentos está desativada. A busca
+                de intimações públicas no DJEN é independente.
               </p>
             )}
             {sync.isSuccess && (

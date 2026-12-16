@@ -5,6 +5,7 @@ import { useAuth } from "../../app/providers/useAuth";
 import { formatNpu, normalizeNpu } from "./number";
 import type { Notice } from "../../../supabase/functions/_shared/djen";
 import { BarForm, Deadline, OfficeTools } from "./Tools";
+import { courtGroups } from "./courts";
 import "./djen.css";
 
 type Watch = {
@@ -65,6 +66,11 @@ function Inbox({ org, role }: { org: string; role: string }) {
   const [number, setNumber] = useState("");
   const [reviewed, showReviewed] = useState(false);
   const [page, setPage] = useState(0);
+  const [court, setCourt] = useState("");
+  const [search, setSearch] = useState("");
+  const [processFilter, setProcessFilter] = useState("");
+  const [invalidFilter, setInvalidFilter] = useState(false);
+  const filtered = Boolean(court || processFilter);
   const npu = normalizeNpu(number);
   const watches = useQuery({
     queryKey: [...key, "watches"],
@@ -106,16 +112,19 @@ function Inbox({ org, role }: { org: string; role: string }) {
     },
   });
   const inbox = useQuery({
-    queryKey: [...key, "inbox", reviewed, page],
+    queryKey: [...key, "inbox", reviewed, court, processFilter, page],
     refetchInterval: 120000,
     queryFn: async () => {
-      const { data, error } = await client!
+      let request = client!
         .from("djen_notices")
         .select(
           "watch_id,source_id,task_id,process_number,court,unit_name,available_on,certificate,canceled,reviewed",
         )
         .eq("organization_id", org)
-        .eq("reviewed", reviewed)
+        .eq("reviewed", reviewed);
+      if (court) request = request.eq("court", court);
+      if (processFilter) request = request.eq("process_number", processFilter);
+      const { data, error } = await request
         .order("available_on", { ascending: false })
         .order("watch_id")
         .order("source_id")
@@ -196,10 +205,13 @@ function Inbox({ org, role }: { org: string; role: string }) {
         </a>
       </header>
       <aside>
-        Intimações públicas por processo ou OAB. Confira a quem cada publicação
-        se destina. Confira os canais oficiais, inclusive o Domicílio Judicial
-        Eletrônico. A data de disponibilização não indica o prazo. A revisão é
-        interna ao escritório.
+        <strong>Intimações públicas de todo o Brasil</strong>
+        <p>
+          Buscamos por processo ou OAB nos órgãos que publicam no DJEN. A caixa
+          não reúne todos os andamentos nem comunicações pessoais. Confira o
+          destinatário, o tribunal e o Domicílio Judicial Eletrônico. A revisão
+          é interna e a data de disponibilização não indica o prazo.
+        </p>
       </aside>
       {trouble && (
         <p role="alert">
@@ -231,11 +243,95 @@ function Inbox({ org, role }: { org: string; role: string }) {
             </button>
           ))}
         </div>
+        <form
+          className="dj-national"
+          aria-label="Filtrar intimações"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const value = search.trim();
+            const parsed = normalizeNpu(value);
+            if (value && !parsed) {
+              setInvalidFilter(true);
+              return;
+            }
+            setInvalidFilter(false);
+            setSearch(parsed ? formatNpu(parsed) : "");
+            setProcessFilter(parsed);
+            setPage(0);
+          }}
+        >
+          <label>
+            Tribunal ou órgão
+            <select
+              value={court}
+              onChange={(e) => {
+                setCourt(e.target.value);
+                setPage(0);
+              }}
+            >
+              <option value="">Todos os tribunais</option>
+              {Object.entries(courtGroups).map(([group, list]) => (
+                <optgroup label={group} key={group}>
+                  {list.map((code) => (
+                    <option key={code} value={code}>
+                      {code}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <label>
+            Processo na caixa
+            <input
+              value={search}
+              maxLength={25}
+              placeholder="Número CNJ completo"
+              aria-invalid={invalidFilter}
+              aria-describedby={invalidFilter ? "dj-filter-error" : undefined}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setInvalidFilter(false);
+              }}
+            />
+          </label>
+          <button type="submit">Filtrar processo</button>
+          {(filtered || search) && (
+            <button
+              type="button"
+              onClick={() => {
+                setCourt("");
+                setSearch("");
+                setProcessFilter("");
+                setInvalidFilter(false);
+                setPage(0);
+              }}
+            >
+              Limpar filtros
+            </button>
+          )}
+        </form>
+        {invalidFilter && (
+          <p id="dj-filter-error" role="alert">
+            Número inválido. Confira os dígitos do processo. A busca anterior
+            foi mantida.
+          </p>
+        )}
+        {filtered && (
+          <p role="status">
+            Filtro da caixa ·{" "}
+            {[court, processFilter && formatNpu(processFilter)]
+              .filter(Boolean)
+              .join(" · ")}
+            . O acompanhamento continua para todos os cadastros ativos.
+          </p>
+        )}
         {inbox.isPending && <p role="status">Carregando intimações…</p>}
         {!trouble && inbox.data?.length === 0 && (
           <p>
-            Nenhum registro nesta lista. Verifique abaixo quando cada processo
-            foi consultado.
+            {filtered
+              ? "Nenhuma intimação nesta lista com esses filtros. Confira também o estado dos acompanhamentos e as fontes oficiais."
+              : "Nenhum registro nesta lista. Verifique abaixo quando cada processo ou inscrição foi consultado."}
           </p>
         )}
         {inbox.data?.slice(0, 20).map((row) => {
