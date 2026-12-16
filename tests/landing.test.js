@@ -70,3 +70,39 @@ describe("Apresentação pública da NEKA", () => {
     ).toHaveLength(3);
   });
 });
+it("apresenta DJEN, conferência humana e limites dos canais", () => {
+  expect(preview.querySelector("#intimacoes").textContent).toContain(
+    "Meus avisos",
+  );
+  expect(preview.querySelector("[data-open=intimacoes]")).not.toBeNull();
+  expect(preview.querySelector("#readDemo")).not.toBeNull();
+  expect(preview.querySelector("#checkDemo")).not.toBeNull();
+  const faq = preview.querySelector(".questions").textContent;
+  expect(faq).toContain("O advogado calcula");
+  expect(faq).toContain("Meu INSS");
+  expect(faq).toContain("não acessa inquéritos sigilosos");
+  expect(faq).not.toContain("Não. A agenda organiza");
+});
+it("mantém a leitura pessoal separada da conferência e permite reiniciar a demonstração", async () => {
+  document.body.innerHTML = preview.body.innerHTML;
+  const prev = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = () => {};
+  try {
+    await import("../public/marketing/neka.js");
+    const get = (s) => document.querySelector(s);
+    get("#tryNotice").click();
+    expect(get("#mockNotice").hidden).toBe(false);
+    get("#readDemo").click();
+    expect(get("[data-shared]").textContent).toContain("Pendente");
+    get("#checkDemo").click();
+    expect(get("[data-shared]").textContent).toContain("Conferida");
+    get("#reset").click();
+    expect(get("#readDemo").disabled).toBe(false);
+    expect(get("#checkDemo").disabled).toBe(false);
+    get('.modules [data-open="tarefas"]').click();
+    expect(get(".records .todos")).not.toBeNull();
+  } finally {
+    Element.prototype.scrollIntoView = prev;
+    document.body.replaceChildren();
+  }
+});

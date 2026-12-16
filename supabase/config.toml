@@ -449,3 +449,11 @@ verify_jwt = false
 # Validates the session through Auth plus organization and AAL through RLS.
 [functions.judicial-center]
 verify_jwt = false
+
+# Dedicated worker token, checked before claiming any delivery.
+[functions.send-judicial-alert]
+verify_jwt = false
+
+# Inbound Meta challenge or signed payload. No user JWT.
+[functions.wa-confirm]
+verify_jwt = false

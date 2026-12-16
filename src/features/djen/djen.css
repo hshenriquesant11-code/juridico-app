@@ -232,3 +232,20 @@
 .djen .dj-confirm p {
   margin: 0;
 }
+
+.djen .dj-wa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 12px;
+  padding: 14px;
+  background: #f8f7ff;
+  border-radius: 12px;
+}
+.djen .dj-wa a {
+  color: #5332ab;
+  font-weight: 600;
+}
+.djen .dj-wa button {
+  white-space: normal;
+}

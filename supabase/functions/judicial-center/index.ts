@@ -1,3 +1,4 @@
+import { active, waNumber } from "../_shared/delivery.ts";
 import { createClient } from "@supabase/supabase-js";
 import {
   jsonResponse,
@@ -38,11 +39,11 @@ Deno.serve(async (req) => {
       .eq("user_id", user.id)
       .single();
     if (!member.data || member.error) return fail();
+    const channels = active(env);
     return jsonResponse(req, {
-      email: false,
-      whatsapp: false,
-      institution: false,
-      movements: false,
+      email: !!user.email_confirmed_at && channels.includes("email"),
+      whatsapp: channels.includes("whatsapp"),
+      sender: channels.includes("whatsapp") ? waNumber(env) : null,
     });
   } catch {
     return fail(503);

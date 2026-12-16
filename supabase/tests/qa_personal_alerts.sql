@@ -32,6 +32,26 @@ begin
 end $$;
 set local role authenticated;
 do $$
+declare org uuid:=current_setting('qa.org')::uuid; code uuid;
+begin
+ begin
+  insert into public.judicial_preferences(organization_id,whatsapp_enabled) values(org,true);
+  raise exception 'allowed unverified';
+ exception when others then if sqlerrm<>'verify WhatsApp first' then raise;end if;end;
+ code:=public.start_wa_pair(org,'5593999990000');
+ perform set_config('qa.wa',code::text,true);
+ begin
+ perform public.finish_wa_pair(code,'5593999990000');raise exception 'self confirm';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+do $$ declare code uuid:=current_setting('qa.wa')::uuid;
+begin
+ if public.finish_wa_pair(code,'5593999990001') then raise exception 'wrong user';end if;
+ if not public.finish_wa_pair(code,'5593999990000') then raise exception 'not bound';end if;
+ if public.finish_wa_pair(code,'5593999990000') then raise exception 'replay';end if;
+end $$;
+set local role authenticated;
+do $$
 declare org uuid:=current_setting('qa.org')::uuid; cid uuid:=current_setting('qa.case')::uuid;
  today date:=(now() at time zone 'America/Sao_Paulo')::date; req uuid:=gen_random_uuid();
 begin
@@ -50,6 +70,7 @@ begin
  if (select count(*) from public.tasks where case_id=cid)<>1 then raise exception 'task count';end if;
  update public.judicial_preferences set whatsapp_enabled=false;
  perform set_config('request.jwt.claim.sub',current_setting('qa.member'),true);
+ if public.wa_suffix(org) is not null then raise exception 'shared phone';end if;
  if exists(select from public.personal_judicial_alerts) then raise exception 'shared alert';end if;
  begin perform public.register_case_check(org,cid,'SEEU','Decisão',today,null,gen_random_uuid());raise exception 'collaborator';exception when insufficient_privilege then null;end;
  insert into public.judicial_preferences(organization_id,notify_movements) values(org,true);
@@ -83,5 +104,23 @@ update public.personal_judicial_alerts set seen=true;
 do $$ begin
  if (select count(*) from public.djen_notices where reviewed=false)<>2 then raise exception 'read state shared';end if;
 end $$;
+reset role;
+do $$
+declare a record;org uuid:=current_setting('qa.org')::uuid;uid uuid:=current_setting('qa.owner')::uuid;
+begin
+ if exists(select from private.judicial_outbox where organization_id<>org) then raise exception 'isolated lab only';end if;
+ select * into strict a from public.claim_judicial_alert(array['email']);
+ if public.alert_destination(a.alert_id,a.account_id,a.medium) is distinct from uid::text||'@example.test' then raise exception 'email unavailable';end if;
+ if public.alert_destination(a.alert_id,gen_random_uuid(),a.medium) is not null then raise exception 'wrong email';end if;
+ perform public.close_judicial_alert(a.alert_id,'skipped');
+ if public.alert_destination(a.alert_id,a.account_id,a.medium) is not null then raise exception 'closed alert';end if;
+ update public.judicial_preferences set whatsapp_enabled=true where user_id=uid;
+ perform public.register_case_check(org,current_setting('qa.case')::uuid,'Tribunal','Recurso',(now() at time zone 'America/Sao_Paulo')::date,null,gen_random_uuid());
+ select * into strict a from public.claim_judicial_alert(array['whatsapp']);
+ if public.alert_destination(a.alert_id,a.account_id,a.medium) is distinct from '5593999990000' then raise exception 'whatsapp unavailable';end if;
+ perform public.stop_wa('5593999990000');
+ if public.alert_destination(a.alert_id,a.account_id,a.medium) is not null or public.wa_suffix(org) is not null then raise exception 'stop failed';end if;
+end $$;
+set local role authenticated;
 select category,count(*) as total from public.personal_judicial_alerts group by category order by category;
 rollback;
