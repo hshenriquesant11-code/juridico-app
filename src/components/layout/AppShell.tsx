@@ -4,6 +4,7 @@ import { getPageTitle, navItems } from "../../app/navigation";
 import { useAuth } from "../../app/providers/useAuth";
 import { useOrganization } from "../../app/providers/OrganizationContext";
 import { Icon } from "../ui/Icon";
+import { DjenBadge } from "../../features/djen/DjenBadge";
 import { QuickNavigation } from "./QuickNavigation";
 
 const organizationRoleLabels: Record<string, string> = {
@@ -206,6 +207,7 @@ export function AppShell() {
               >
                 <Icon name={item.icon} size={19} />
                 <span>{item.label}</span>
+                {item.path === "/intimacoes" && <DjenBadge />}
               </NavLink>
             ))}
           </nav>

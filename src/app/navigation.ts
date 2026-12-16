@@ -11,6 +11,7 @@ export const navItems: NavItem[] = [
   { label: "Leads", path: "/leads", icon: "leads" },
   { label: "Clientes", path: "/clientes", icon: "clients" },
   { label: "Casos", path: "/casos", icon: "cases" },
+  { label: "Intimações", path: "/intimacoes", icon: "bell" },
   { label: "Documentos", path: "/documentos", icon: "documents" },
   { label: "Financeiro", path: "/financeiro", icon: "finance" },
   { label: "Tarefas", path: "/tarefas", icon: "tasks" },
