@@ -1,3 +1,4 @@
+import { WhatsAppLink } from "./WhatsAppLink";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../app/providers/useAuth";
@@ -10,6 +11,8 @@ type Personal = {
   notify_notices: boolean;
   notify_movements: boolean;
   notify_deadlines: boolean;
+  email_enabled: boolean;
+  whatsapp_enabled: boolean;
 };
 const initial: Personal = {
   follow_all: true,
@@ -17,6 +20,8 @@ const initial: Personal = {
   notify_notices: true,
   notify_movements: true,
   notify_deadlines: true,
+  email_enabled: false,
+  whatsapp_enabled: false,
 };
 const titles = {
   notice: "Intimação nova ou alterada",
@@ -32,8 +37,17 @@ type Entry = {
   item: string;
 };
 const preferences =
-  "follow_all,case_ids,notify_notices,notify_movements,notify_deadlines";
-export function PersonalAlerts({ cases }: { cases: Choice[] }) {
+  "follow_all,case_ids,notify_notices,notify_movements,notify_deadlines,email_enabled,whatsapp_enabled";
+export function PersonalAlerts({
+  cases,
+  caps,
+  failed,
+}: {
+  cases: Choice[];
+  caps?: { email: boolean; whatsapp: boolean; sender?: string | null };
+  failed?: boolean;
+}) {
+  const [suffix, confirm] = useState<string | null>(null);
   const { authClient: client, user } = useAuth();
   const { organization } = useOrganization();
   const org = organization!.id;
@@ -125,7 +139,7 @@ export function PersonalAlerts({ cases }: { cases: Choice[] }) {
       </h2>
       <p>
         Só você vê esta lista. Marcar um aviso como lido aqui não altera a
-        conferência da equipe. Os avisos ficam dentro da NEKA.
+        conferência da equipe. Você escolhe se também quer receber mensagens.
       </p>
       {feed.isError && (
         <p role="alert">
@@ -279,6 +293,76 @@ export function PersonalAlerts({ cases }: { cases: Choice[] }) {
                   </label>
                 ))}
                 <p>Desmarque os três para pausar novos avisos pessoais.</p>
+              </fieldset>
+              <fieldset disabled={save.isPending}>
+                <legend>Avisos fora da NEKA</legend>
+                <p>
+                  As mensagens avisam que há uma atualização. Nomes, números de
+                  processo e documentos ficam fora da mensagem.
+                </p>
+                {failed && (
+                  <p role="alert">
+                    Não foi possível verificar os canais. Os avisos internos
+                    continuam disponíveis.
+                  </p>
+                )}
+                {caps?.email || data.email_enabled ? (
+                  <label className="dj-check">
+                    <input
+                      type="checkbox"
+                      checked={data.email_enabled}
+                      disabled={!caps?.email && !data.email_enabled}
+                      onChange={(e) =>
+                        edit({ email_enabled: e.target.checked })
+                      }
+                    />
+                    Quero receber avisos no meu e-mail confirmado
+                    {!caps?.email ? " (envio indisponível)" : ""}
+                  </label>
+                ) : (
+                  <p>E-mail indisponível ou ainda não confirmado.</p>
+                )}
+                {caps?.whatsapp &&
+                  caps.sender &&
+                  /^55[1-9]\d{9,10}$/.test(caps.sender) && (
+                    <WhatsAppLink
+                      sender={caps.sender}
+                      org={org}
+                      confirmed={confirm}
+                      disconnected={() => {
+                        edit({ whatsapp_enabled: false });
+                        void refresh();
+                      }}
+                    />
+                  )}
+                {caps?.whatsapp || data.whatsapp_enabled ? (
+                  <>
+                    <label className="dj-check">
+                      <input
+                        type="checkbox"
+                        checked={data.whatsapp_enabled}
+                        disabled={
+                          (!caps?.whatsapp || !suffix) && !data.whatsapp_enabled
+                        }
+                        onChange={(e) =>
+                          edit({ whatsapp_enabled: e.target.checked })
+                        }
+                      />
+                      Quero receber pelo WhatsApp da NEKA os avisos selecionados
+                      acima
+                    </label>
+                    <p>
+                      Responda SAIR para interromper o WhatsApp em todos os
+                      escritórios deste número.
+                    </p>
+                  </>
+                ) : (
+                  <p>WhatsApp indisponível no momento.</p>
+                )}
+                <p>
+                  Para cancelar um canal neste escritório, desmarque a opção e
+                  salve.
+                </p>
               </fieldset>
               <button
                 type="submit"

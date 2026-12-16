@@ -126,7 +126,7 @@ it("explica a caixa compartilhada e os limites dos avisos em produção", async 
   renderApp("/intimacoes");
   await user.click(await screen.findByText("Avisos da equipe"));
   expect(screen.getByText(/A equipe compartilha a caixa/)).toBeVisible();
-  expect(screen.getByText(/WhatsApp está desativado/)).toBeVisible();
+  expect(screen.getByText(/Cada pessoa escolhe seus canais/)).toBeVisible();
   expect(screen.queryByText(/Consultar lista de homologação/)).toBeNull();
   expect(screen.queryByText(/Autorizar avisos/)).toBeNull();
   expect(screen.queryByText(/Consultar Escavador/)).toBeNull();

@@ -45,6 +45,10 @@ reset role;
 set local role authenticated;
 update public.djen_notices set reviewed=true;
 do $$ begin if (select count(*) from public.djen_notices where reviewed)<>1 then raise exception 'review';end if; end $$;
+select set_config('qa.pair',public.start_wa_pair(current_setting('qa.a')::uuid,'5593999990000')::text,true);
+reset role;
+select public.finish_wa_pair(current_setting('qa.pair')::uuid,'5593999990000');
+set local role authenticated;
 insert into public.judicial_preferences(organization_id,user_id,email_enabled,whatsapp_enabled)
 values(current_setting('qa.a')::uuid,auth.uid(),true,true)
 on conflict(organization_id,user_id) do update set organization_id=excluded.organization_id,user_id=excluded.user_id,email_enabled=true,whatsapp_enabled=true;

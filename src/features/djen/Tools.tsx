@@ -196,6 +196,22 @@ export function OfficeTools({
 }) {
   const { org, client, key, refresh } = useOffice();
   const [caseId, selectCase] = useState("");
+  const channelStatus = useQuery({
+    queryKey: [...key, "capabilities"],
+    queryFn: async () => {
+      const { data, error } = await client.functions.invoke("judicial-center", {
+        body: { org, action: "capabilities" },
+      });
+      if (error || !data) throw Error();
+      return data as {
+        email: boolean;
+        whatsapp: boolean;
+        sender: string | null;
+      };
+    },
+    retry: false,
+    enabled: !!client.functions,
+  });
   const moves = useQuery({
     queryKey: [...key, "moves", caseId],
     enabled: !!caseId,
@@ -228,7 +244,11 @@ export function OfficeTools({
   });
   return (
     <>
-      <PersonalAlerts cases={cases} />
+      <PersonalAlerts
+        cases={cases}
+        caps={channelStatus.data}
+        failed={channelStatus.isError}
+      />
       <section>
         <h2>Ferramentas do escritório</h2>
         {canEdit && (
@@ -365,9 +385,9 @@ export function OfficeTools({
             publicação como conferida, ela sai da lista de pendentes de todos.
           </p>
           <p>
-            O envio automático por e-mail e WhatsApp está desativado. Continue
-            conferindo os canais oficiais. Inquéritos sigilosos e comunicações
-            pessoais podem ficar fora desta caixa.
+            Cada pessoa escolhe seus canais em Meus avisos. Continue conferindo
+            os canais oficiais. Inquéritos sigilosos e comunicações pessoais
+            podem ficar fora desta caixa.
           </p>
         </details>
       </section>

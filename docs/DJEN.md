@@ -31,11 +31,11 @@ Teste em banco local descartável ou homologação com `supabase/tests/qa_court_
 
 ## Operação em produção
 
-A versão pública usa somente consultas de intimações no DJEN, conferência humana, agenda e histórico manual. O indicador de pendências pertence ao escritório. Pessoas autorizadas no mesmo escritório compartilham a revisão. A equipe deve manter a conferência nos canais oficiais. Não há monitoramento universal de inquéritos nem acesso a atos sigilosos.
+A versão pública consulta intimações e outras publicações do DJEN e oferece conferência humana, agenda e histórico manual. O indicador de pendências pertence ao escritório. Pessoas autorizadas no mesmo escritório compartilham a revisão. A equipe deve manter a conferência nos canais oficiais. Não há monitoramento universal de inquéritos nem acesso a atos sigilosos.
 
 A função sync-djen usa um segredo exclusivo do ambiente no Vault. O agendamento em docs/djen-agendamento.sql aciona o serviço apenas se houver acompanhamento elegível e vencido. O intervalo previsto entre buscas por filtro é de uma hora, sujeito à fila e aos limites da fonte. A primeira consulta volta 13 dias. A interface aberta atualiza a cada dois minutos. Para interromper novas consultas, desative o agendamento neka-djen-pilot preservando o histórico.
 
-A função judicial-center valida sessão, assinatura e vínculo. Responde exclusivamente à consulta de disponibilidade, com os recursos externos desativados. Não implante conectores de homologação ou disparadores de mensagens neste ambiente. O cadastro de avisos por e-mail depende da colagem de um trecho pelo usuário, sem acesso à caixa postal.
+A função judicial-center valida sessão, assinatura e vínculo. A entrada manual de avisos de tribunais não acessa a caixa postal. Os avisos pessoais de saída são opcionais e estão descritos em [AVISOS.md](AVISOS.md). Não implante conectores institucionais de homologação neste ambiente.
 
 ## Migrações
 
@@ -51,7 +51,7 @@ Em **Ferramentas do escritório → Movimentações processuais**, selecione o c
 
 Além de intimações, a pesquisa por número CNJ pode trazer outros registros públicos do DJEN como publicações de distribuição, decisões e editais. Eles aparecem em Movimentações. A consulta por OAB continua voltada às intimações. A cobertura depende do conteúdo publicado.
 
-Em produção, a migração individual_alerts tem versão 20261216185442. Em staging é 20261216183600. Aplicar apenas uma vez após as duas versões próprias da produção. Implantar sync-djen com seus módulos compartilhados. Programar somente os avisos internos com o comando abaixo. Para pausar lembretes, suspender neka-personal-deadlines. Para reverter a interface e o coletor, restaurar a versão anterior e manter o histórico. Não há agendamento de entrega externa nesta versão.
+Em produção, a migração individual_alerts tem versão 20261216185442. Em staging é 20261216183600. Aplicar apenas uma vez após as duas versões próprias da produção. Implantar sync-djen com seus módulos compartilhados. Programar somente os avisos internos com o comando abaixo. Para pausar lembretes, suspender neka-personal-deadlines. Para reverter a interface e o coletor, restaurar a versão anterior e manter o histórico. A entrega externa tem agendamento independente.
 
 ```sql
 select cron.schedule('neka-personal-deadlines','*/15 * * * *','select public.prepare_personal_deadlines()');
