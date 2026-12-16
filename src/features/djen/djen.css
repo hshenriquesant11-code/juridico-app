@@ -168,3 +168,21 @@
 .djen aside p {
   margin: 5px 0 0;
 }
+.dj-push textarea {
+  border: 1px solid #dad6ea;
+  border-radius: 10px;
+  padding: 12px;
+  resize: vertical;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+}
+.dj-push strong {
+  overflow-wrap: anywhere;
+}
+.dj-push [role="status"] {
+  padding: 12px;
+  background: #f4f1ff;
+  border-radius: 10px;
+}

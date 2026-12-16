@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../app/providers/useAuth";
 import { useOrganization } from "../../app/providers/OrganizationContext";
+import { PushInbox } from "./PushInbox";
 import { formatNpu } from "./number";
 
 function useOffice() {
@@ -186,7 +187,7 @@ type Item = {
   summary: string;
   provider: string;
 };
-type CaseChoice = { id: string; label: string };
+type CaseChoice = { id: string; label: string; protocol?: string | null };
 type Linkable = {
   id: string;
   case_id: string | null;
@@ -288,6 +289,25 @@ export function OfficeTools({
   return (
     <section>
       <h2>Ferramentas do escritório</h2>
+      {canEdit && (
+        <PushInbox
+          cases={cases}
+          watches={watches}
+          onSave={async ({ caseId, npu, day, kind }) => {
+            const { data, error } = await client.rpc("record_court_alert", {
+              p_org: org,
+              p_case: caseId,
+              p_npu: npu,
+              p_day: day,
+              p_kind: kind,
+            });
+            if (error || typeof data !== "boolean")
+              throw new Error("Falha ao registrar aviso");
+            await refresh();
+            return data;
+          }}
+        />
+      )}
       <details>
         <summary>Movimentações processuais</summary>
         <p>

@@ -514,7 +514,11 @@ function Inbox({ org, role }: { org: string; role: string }) {
         )}
       </section>
       <OfficeTools
-        cases={(cases.data ?? []).map((c) => ({ id: c.id, label: label(c) }))}
+        cases={(cases.data ?? []).map((c) => ({
+          id: c.id,
+          label: label(c),
+          protocol: c.protocol_reference,
+        }))}
         watches={watches.data ?? []}
         canEdit={manager || role === "lawyer"}
       />
