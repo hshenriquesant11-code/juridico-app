@@ -88,42 +88,6 @@ export async function listInstitution(
   }
   return { rows, restricted, limit: 50 };
 }
-export async function indexedMoves(
-  npu: string,
-  token: string,
-  request = fetch,
-) {
-  ensure(/^\d{20}$/.test(npu) && token);
-  const formatted = npu.replace(
-    /^(\d{7})(\d\d)(\d{4})(\d)(\d\d)(\d{4})$/,
-    "$1-$2.$3.$4.$5.$6",
-  );
-  const body = await json(
-    request,
-    "https://api.escavador.com/api/v2/processos/numero_cnj/" +
-      formatted +
-      "/movimentacoes?limit=20&ordem=desc",
-    {
-      headers: { Authorization: "Bearer " + token, Accept: "application/json" },
-    },
-  );
-  ensure(Array.isArray(body.items));
-  return body.items.map((x: Record<string, unknown>) => {
-    ensure(
-      /^\d+$/.test(String(x.id)) &&
-        typeof x.data === "string" &&
-        /^\d{4}-\d\d-\d\d$/.test(x.data) &&
-        typeof x.tipo === "string" &&
-        x.tipo.trim().length >= 2,
-    );
-    return {
-      provider: "escavador",
-      provider_id: String(x.id),
-      movement_day: x.data,
-      summary: x.tipo.slice(0, 240),
-    };
-  });
-}
 export function enabledChannels(env: Env) {
   const channels = [];
   if (env("NEKA_RESEND_KEY") && env("NEKA_RESEND_FROM")) channels.push("email");
@@ -136,10 +100,15 @@ export function enabledChannels(env: Env) {
     channels.push("whatsapp");
   return channels;
 }
+export function deliveryChannels(env: Env) {
+  return env("NEKA_ALERT_DELIVERY_ENABLED") === "true"
+    ? enabledChannels(env)
+    : [];
+}
 export type Alert = {
   alert_id: string;
   medium: "email" | "whatsapp";
-  topic: "deadline" | "notice";
+  topic: "deadline" | "notice" | "movement" | "test";
 };
 export async function deliver(
   alert: Alert,
@@ -170,12 +139,19 @@ export async function deliver(
     ? {
         from: env("NEKA_RESEND_FROM"),
         to: [destination],
-        subject: "NEKA · Confira sua agenda e intimações",
+        subject:
+          alert.topic === "test"
+            ? "NEKA · Teste de avisos"
+            : "NEKA · Confira sua agenda e intimações",
         text:
-          (alert.topic === "deadline"
-            ? "Há um lembrete de prazo cadastrado para amanhã."
-            : "Há uma atualização na caixa de intimações.") +
-          " Acesse a NEKA e confira os canais oficiais. Para ajustar os avisos, abra Intimações na sua conta.",
+          alert.topic === "test"
+            ? "Este é o teste autorizado do canal de avisos da NEKA. Nenhum processo foi consultado para esta mensagem e não há providências a tomar."
+            : (alert.topic === "deadline"
+                ? "Há um lembrete de prazo cadastrado para amanhã."
+                : alert.topic === "movement"
+                  ? "Há uma atualização no histórico de um caso."
+                  : "Há uma atualização na caixa de intimações.") +
+              " Acesse a NEKA e confira os canais oficiais. Para ajustar os avisos, abra Intimações na sua conta.",
       }
     : {
         messaging_product: "whatsapp",

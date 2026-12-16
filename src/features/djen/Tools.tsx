@@ -4,7 +4,8 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../app/providers/useAuth";
 import { useOrganization } from "../../app/providers/OrganizationContext";
 import { PushInbox } from "./PushInbox";
-import { formatNpu } from "./number";
+import { PersonalAlerts } from "./PersonalAlerts";
+import { CaseCheck } from "./CaseCheck";
 
 function useOffice() {
   const { authClient, user } = useAuth();
@@ -174,9 +175,9 @@ type Options = {
   institution: boolean;
   email: boolean;
   whatsapp: boolean;
-  movements: boolean;
+  phoneSetup: boolean;
 };
-type Personal = { email_enabled: boolean; whatsapp_enabled: boolean };
+
 type External = {
   rows: { id: string; status: string; date: string }[];
   restricted: number;
@@ -204,11 +205,11 @@ export function OfficeTools({
   watches: Linkable[];
   canEdit: boolean;
 }) {
-  const { org, client, key, refresh, user } = useOffice();
+  const { org, client, key, refresh } = useOffice();
   const [caseId, selectCase] = useState("");
-  async function invoke<T>(action: string, watch?: string) {
+  async function invoke<T>(action: string) {
     const { data, error } = await client.functions.invoke("judicial-center", {
-      body: { org, action, watch },
+      body: { org, action },
     });
     if (error || !data) throw new Error();
     return data as T;
@@ -220,34 +221,6 @@ export function OfficeTools({
     enabled: !!client.functions,
   });
   const caps = capabilities.data;
-  const prefs = useQuery({
-    queryKey: [...key, "settings"],
-    queryFn: async () => {
-      const { data, error } = await client
-        .from("judicial_preferences")
-        .select("email_enabled,whatsapp_enabled")
-        .eq("organization_id", org)
-        .eq("user_id", user)
-        .maybeSingle();
-      if (error) throw error;
-      return (data ?? {
-        email_enabled: false,
-        whatsapp_enabled: false,
-      }) as Personal;
-    },
-  });
-  const save = useMutation({
-    mutationFn: async (value: Personal) => {
-      const { error } = await client
-        .from("judicial_preferences")
-        .upsert(
-          { organization_id: org, user_id: user, ...value },
-          { onConflict: "organization_id,user_id" },
-        );
-      if (error) throw error;
-    },
-    onSuccess: refresh,
-  });
   const list = useMutation({
     mutationFn: () => invoke<External>("institution"),
   });
@@ -281,243 +254,177 @@ export function OfficeTools({
     },
     onSuccess: refresh,
   });
-  const sync = useMutation({
-    mutationFn: (watch: string) =>
-      invoke<{ count: number }>("movements", watch),
-    onSuccess: refresh,
-  });
   return (
-    <section>
-      <h2>Ferramentas do escritório</h2>
-      {canEdit && (
-        <PushInbox
-          cases={cases}
-          watches={watches}
-          onSave={async ({ caseId, npu, day, kind }) => {
-            const { data, error } = await client.rpc("record_court_alert", {
-              p_org: org,
-              p_case: caseId,
-              p_npu: npu,
-              p_day: day,
-              p_kind: kind,
-            });
-            if (error || typeof data !== "boolean")
-              throw new Error("Falha ao registrar aviso");
-            await refresh();
-            return data;
-          }}
-        />
-      )}
-      <details>
-        <summary>Movimentações processuais</summary>
-        <p>
-          Para verificar os andamentos nos sistemas integrados, abra o Jus.br e
-          selecione “Consultar Processo”. Confira também o portal do tribunal.
-          Você pode registrar aqui a movimentação conferida para a equipe. A
-          lista exibe os últimos 50 registros do caso.
-        </p>
-        <a href="https://www.jus.br/" target="_blank" rel="noopener noreferrer">
-          Consultar processos no Jus.br ↗
-        </a>
-        <label>
-          Caso para consulta
-          <select
-            disabled={record.isPending || sync.isPending}
-            value={caseId}
-            onChange={(e) => {
-              selectCase(e.target.value);
-              record.reset();
-              sync.reset();
+    <>
+      <PersonalAlerts cases={cases} caps={caps} failed={capabilities.isError} />{" "}
+      <section>
+        <h2>Ferramentas do escritório</h2>
+        {canEdit && (
+          <PushInbox
+            cases={cases}
+            watches={watches}
+            onSave={async ({ caseId, npu, day, kind }) => {
+              const { data, error } = await client.rpc("record_court_alert", {
+                p_org: org,
+                p_case: caseId,
+                p_npu: npu,
+                p_day: day,
+                p_kind: kind,
+              });
+              if (error || typeof data !== "boolean")
+                throw new Error("Falha ao registrar aviso");
+              await refresh();
+              return data;
             }}
-          >
-            <option value="">Escolha um caso</option>
-            {cases.map((c) => (
-              <option value={c.id} key={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {caseId && (
-          <div key={caseId}>
-            {caps?.movements ? (
-              watches
-                .filter((w) => w.enabled && w.case_id === caseId && w.npu)
-                .map((w) => (
-                  <button
-                    key={w.id}
-                    disabled={sync.isPending}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          "Consultar os 20 últimos movimentos indexados no Escavador? Esta consulta pode consumir créditos.",
-                        )
-                      )
-                        sync.mutate(w.id);
-                    }}
-                  >
-                    Consultar Escavador · {formatNpu(w.npu!)}
-                  </button>
-                ))
-            ) : (
-              <p>
-                A importação automática de andamentos está desativada. A busca
-                de intimações públicas no DJEN é independente.
-              </p>
-            )}
-            {sync.isSuccess && (
-              <p role="status">
-                {sync.data.count} registros recebidos antes da remoção de
-                duplicatas.
-              </p>
-            )}
-            {canEdit && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  record.mutate(e.currentTarget);
-                }}
-              >
-                <label>
-                  Data da movimentação
-                  <input name="day" type="date" required />
-                </label>
-                <label>
-                  Descrição breve
-                  <input
-                    name="summary"
-                    placeholder="Ex. Juntada de petição"
-                    minLength={2}
-                    maxLength={240}
-                    required
-                  />
-                </label>
-                <button type="submit" disabled={record.isPending}>
-                  Registrar movimentação
-                </button>
-              </form>
-            )}
-            {(moves.isError || record.isError || sync.isError) && (
-              <p role="alert">
-                Operação indisponível. Confira suas permissões e o limite de
-                consultas.
-              </p>
-            )}
-            {moves.data?.length === 0 && <p>Sem movimentações registradas.</p>}
-            {moves.data?.map((x) => (
-              <article key={x.id}>
-                <strong>
-                  {date(x.movement_day)} · {x.summary}
-                </strong>
-                <small>
-                  {x.provider === "manual" ? "Registro manual" : "Escavador"}
-                </small>
-              </article>
-            ))}
-          </div>
+          />
         )}
-      </details>
-      <details
-        onToggle={(e) => {
-          if (!e.currentTarget.open) list.reset();
-        }}
-      >
-        <summary>Domicílio Judicial Eletrônico</summary>
-        <p>
-          Prefere acessar como pessoa física? Use o portal oficial. A abertura
-          do conteúdo pode gerar ciência e iniciar um prazo. A NEKA não abre
-          documentos automaticamente.
-        </p>
-        <a
-          href="https://domicilio-eletronico.pdpj.jus.br/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Abrir portal do CNJ ↗
-        </a>
-        {caps?.institution ? (
-          <>
-            <p>
-              Homologação institucional · até 50 comunicações dos últimos seis
-              dias. A consulta exibe apenas identificadores, datas e estados
-              nesta sessão.
-            </p>
-            <button disabled={list.isPending} onClick={() => list.mutate()}>
-              Consultar lista de homologação
-            </button>
-            {list.isError && (
-              <p role="alert">
-                Falha na consulta. Confira diretamente no portal oficial.
-              </p>
-            )}
-            {list.data && (
-              <>
-                <p>
-                  {list.data.rows.length} visíveis · {list.data.restricted}{" "}
-                  restritas ou sem classificação.
-                </p>
-                {list.data.rows.map((r) => (
-                  <p key={r.id}>
-                    {date(r.date)} · {r.id} · {r.status}
-                  </p>
-                ))}
-              </>
-            )}
-          </>
-        ) : (
+        <details>
+          <summary>Movimentações processuais</summary>
           <p>
-            Consulta integrada indisponível para esta conta. A habilitação
-            institucional depende das credenciais do CNJ.
+            Para verificar os andamentos nos sistemas integrados, abra o Jus.br
+            e selecione “Consultar Processo”. Confira também o portal do
+            tribunal. Você pode registrar aqui a movimentação conferida para a
+            equipe. A lista exibe os últimos 50 registros do caso.
           </p>
-        )}
-      </details>
-      <details>
-        <summary>Meus avisos por e-mail e WhatsApp</summary>
-        <p>
-          Receba avisos de novas publicações ou alterações e lembretes na
-          véspera dos prazos agendados aqui. Enviamos um aviso genérico, sem
-          dados do processo.
-        </p>
-        {capabilities.isError && (
-          <p role="alert">
-            Falha ao verificar canais. Tente novamente mais tarde.
-          </p>
-        )}
-        {prefs.isError && <p role="alert">Falha ao consultar preferências.</p>}
-        {prefs.data &&
-          (["email", "whatsapp"] as const).map((channel) => {
-            const field =
-              channel === "email" ? "email_enabled" : "whatsapp_enabled";
-            const active = prefs.data![field];
-            return (
-              <article key={channel}>
-                <div>
-                  <strong>
-                    {channel === "email"
-                      ? "E-mail confirmado"
-                      : "WhatsApp verificado"}
-                  </strong>
-                  <p>
-                    {!caps?.[channel]
-                      ? "Envio indisponível · requer configuração e contato verificado"
-                      : active
-                        ? "Autorizado"
-                        : "Desativado"}
-                  </p>
-                </div>
-                <button
-                  disabled={save.isPending || (!active && !caps?.[channel])}
-                  onClick={() =>
-                    save.mutate({ ...prefs.data!, [field]: !active })
-                  }
+          <a
+            href="https://www.jus.br/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Consultar processos no Jus.br ↗
+          </a>
+          <label>
+            Caso para consulta
+            <select
+              disabled={record.isPending}
+              value={caseId}
+              onChange={(e) => {
+                selectCase(e.target.value);
+                record.reset();
+              }}
+            >
+              <option value="">Escolha um caso</option>
+              {cases.map((c) => (
+                <option value={c.id} key={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {caseId && (
+            <div key={caseId}>
+              <p>
+                Com acompanhamento ativo pelo número CNJ, outras publicações do
+                DJEN aparecem neste histórico. Os andamentos internos do
+                tribunal e os pedidos administrativos exigem conferência na
+                fonte.
+              </p>
+              {canEdit && <CaseCheck caseId={caseId} />}
+              {canEdit && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    record.mutate(e.currentTarget);
+                  }}
                 >
-                  {active ? "Desativar avisos" : "Autorizar avisos"}
-                </button>
-              </article>
-            );
-          })}
-        {save.isError && <p role="alert">Preferências não salvas.</p>}
-      </details>
-    </section>
+                  <label>
+                    Data da movimentação
+                    <input name="day" type="date" required />
+                  </label>
+                  <label>
+                    Descrição breve
+                    <input
+                      name="summary"
+                      placeholder="Ex. Juntada de petição"
+                      minLength={2}
+                      maxLength={240}
+                      required
+                    />
+                  </label>
+                  <button type="submit" disabled={record.isPending}>
+                    Registrar movimentação
+                  </button>
+                </form>
+              )}
+              {(moves.isError || record.isError) && (
+                <p role="alert">
+                  Operação indisponível. Confira suas permissões e o limite de
+                  consultas.
+                </p>
+              )}
+              {moves.data?.length === 0 && (
+                <p>Sem movimentações registradas.</p>
+              )}
+              {moves.data?.map((x) => (
+                <article key={x.id}>
+                  <strong>
+                    {date(x.movement_day)} · {x.summary}
+                  </strong>
+                  <small>
+                    {x.provider === "djen"
+                      ? "Publicação automática"
+                      : "Registro manual"}
+                  </small>
+                </article>
+              ))}
+            </div>
+          )}
+        </details>
+        <details
+          onToggle={(e) => {
+            if (!e.currentTarget.open) list.reset();
+          }}
+        >
+          <summary>Domicílio Judicial Eletrônico</summary>
+          <p>
+            Prefere acessar como pessoa física? Use o portal oficial. A abertura
+            do conteúdo pode gerar ciência e iniciar um prazo. A NEKA não abre
+            documentos automaticamente.
+          </p>
+          <a
+            href="https://domicilio-eletronico.pdpj.jus.br/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Abrir portal do CNJ ↗
+          </a>
+          {caps?.institution ? (
+            <>
+              <p>
+                Homologação institucional · até 50 comunicações dos últimos seis
+                dias. A consulta exibe apenas identificadores, datas e estados
+                nesta sessão.
+              </p>
+              <button disabled={list.isPending} onClick={() => list.mutate()}>
+                Consultar lista de homologação
+              </button>
+              {list.isError && (
+                <p role="alert">
+                  Falha na consulta. Confira diretamente no portal oficial.
+                </p>
+              )}
+              {list.data && (
+                <>
+                  <p>
+                    {list.data.rows.length} visíveis · {list.data.restricted}{" "}
+                    restritas ou sem classificação.
+                  </p>
+                  {list.data.rows.map((r) => (
+                    <p key={r.id}>
+                      {date(r.date)} · {r.id} · {r.status}
+                    </p>
+                  ))}
+                </>
+              )}
+            </>
+          ) : (
+            <p>
+              Consulta integrada indisponível para esta conta. A habilitação
+              institucional depende das credenciais do CNJ.
+            </p>
+          )}
+        </details>
+      </section>
+    </>
   );
 }
