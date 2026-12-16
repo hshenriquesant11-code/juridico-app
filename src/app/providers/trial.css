@@ -1,0 +1,31 @@
+.trial-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 16px 20px;
+  border: 1px solid #ddd5ff;
+  border-radius: 15px;
+  background: #f5f2ff;
+  color: #342866;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.trial-note a,
+.trial-note button {
+  background: #5135b5;
+  border: none;
+  border-radius: 10px;
+  padding: 11px 16px;
+  color: white;
+  cursor: pointer;
+  text-decoration: none;
+  font: inherit;
+  font-weight: 600;
+}
+.trial-note button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}

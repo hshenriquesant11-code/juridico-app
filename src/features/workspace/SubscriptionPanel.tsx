@@ -1,3 +1,4 @@
+import { useTrial } from "../../app/providers/useTrial";
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../app/providers/useAuth";
@@ -170,11 +171,14 @@ export function SubscriptionPanel() {
   const busy = checkoutMutation.isPending;
   const documentId = customerDocument.toUpperCase().replace(/[.\s/-]/g, "");
   const validShape = /^(?:[0-9]{11}|[A-Z0-9]{12}[0-9]{2})$/.test(documentId);
+  const trial = useTrial();
+  const testing = trial.data?.state === "trial" && !trial.isError;
   const eligible =
     canManageBilling &&
     !!organization?.id &&
     !!session &&
-    subscriptionStatus === "inactive";
+    (subscriptionStatus === "inactive" ||
+      (testing && subscriptionStatus === "active"));
   const canSubmit =
     eligible && validShape && !!plan && !busy && !checkoutResult;
   function confirm() {
@@ -182,7 +186,7 @@ export function SubscriptionPanel() {
     inFlight.current = true;
     checkoutMutation.mutate({ planCode: selectedPlan, billingType });
   }
-  const active = subscriptionStatus === "active";
+  const active = subscriptionStatus === "active" && !testing;
   const catalog = (
     <>
       <div className="billing-heading">
@@ -191,7 +195,11 @@ export function SubscriptionPanel() {
         ) : (
           <h2 id="billing-title">Escolha seu plano</h2>
         )}
-        <p>Todos os planos incluem até cinco pessoas por escritório.</p>
+        <p>
+          Todos os planos incluem até cinco pessoas por escritório.
+          {testing &&
+            " A assinatura começa com a confirmação do pagamento, mesmo durante o teste."}
+        </p>
         <ul className="plan-features">
           {(
             [
@@ -304,7 +312,7 @@ export function SubscriptionPanel() {
           </div>
           {catalog}
         </>
-      ) : subscriptionStatus !== "inactive" ? (
+      ) : subscriptionStatus !== "inactive" && !testing ? (
         <div className="billing-heading">
           <h2 id="billing-title">Verificação da assinatura</h2>
           {subscriptionStatus === "error" ? (
