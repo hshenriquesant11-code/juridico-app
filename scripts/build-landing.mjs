@@ -1,11 +1,12 @@
 // Gera apenas o site institucional. O aplicativo mantém o próprio build Vite.
+import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const site = "https://nekajuridico.com.br/";
 const app = "https://app.nekajuridico.com.br";
 const out = "dist-site";
-const page = readFileSync("public/conheca.html", "utf8")
+let page = readFileSync("public/conheca.html", "utf8")
   .replace(
     /<meta name="robots"[^>]*>/,
     `<link rel="canonical" href="${site}">\n    <meta property="og:url" content="${site}">`,
@@ -28,6 +29,18 @@ for (const asset of [
   "marketing/portico.svg",
 ]) {
   copyFileSync(join("public", asset), join(out, asset));
+}
+// Quem já visitou o site pode ter a versão anterior de CSS e JS no navegador.
+// Mantenha os caminhos originais para o HTML antigo ainda em circulação.
+for (const ext of ["css", "js"]) {
+  const original = `marketing/neka.${ext}`;
+  const bytes = readFileSync(join(out, original));
+  const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
+  const versioned = `marketing/neka.${digest}.${ext}`;
+  const from = `"/${original}"`;
+  if (!page.includes(from)) throw new Error(`Falta a referência a ${original}`);
+  writeFileSync(join(out, versioned), bytes);
+  page = page.replaceAll(from, `"/${versioned}"`);
 }
 function save(file, text) {
   writeFileSync(join(out, file), text);
