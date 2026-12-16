@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -53,6 +54,22 @@ describe("Apresentação pública da NEKA", () => {
       "https://nekajuridico.com.br/",
     );
     expect(page.querySelector('meta[name="robots"]')).toBeNull();
+    for (const [ext, selector, attribute] of [
+      ["css", 'link[rel="stylesheet"][href^="/marketing/"]', "href"],
+      ["js", 'script[src^="/marketing/"]', "src"],
+    ]) {
+      const bytes = readFileSync(`public/marketing/neka.${ext}`);
+      const hash = createHash("sha256")
+        .update(bytes)
+        .digest("hex")
+        .slice(0, 16);
+      const path = page.querySelector(selector).getAttribute(attribute);
+      expect(path).toBe(`/marketing/neka.${hash}.${ext}`);
+      expect(readFileSync(`dist-site${path}`).equals(bytes)).toBe(true);
+      expect(
+        readFileSync(`dist-site/marketing/neka.${ext}`).equals(bytes),
+      ).toBe(true);
+    }
     const links = Array.from(page.querySelectorAll("a"), (el) =>
       el.getAttribute("href"),
     ).filter((h) => !h.startsWith("#") && !h.startsWith("mailto:"));
