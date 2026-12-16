@@ -89,6 +89,7 @@ describe("DJEN público", () => {
     ).rejects.toMatchObject({ seconds: 720 });
     await expect(lookup(query, async () => response([]))).resolves.toEqual({
       rows: [],
+      actions: [],
       wait: 0,
     });
   });

@@ -42,3 +42,17 @@ A função judicial-center valida sessão, assinatura e vínculo. Responde exclu
 As versões de produção são 20261216180000 e 20261216180013. Em staging o mesmo SQL recebeu os identificadores 20261216154630 e 20261216170635, respectivamente. As duas comparações dos comandos armazenados foram idênticas. Use o histórico da branch correspondente ao ambiente. Nunca reaplique as duas migrações com outros nomes. Confirme a lista de versões e revise a simulação antes de qualquer atualização futura.
 
 A verificação de 16/12/2026 comparou quatro publicações de 15/12/2026 no TJPA, TJSP, TRF1 e TRT8. Cada busca pela OAB e pelo número de processo retornou a referência esperada. Esses resultados não garantem cobertura de todas as publicações. Acompanhe a última consulta e as falhas, compare com a certidão oficial e revise tarefas se houver cancelamento.
+
+## Meus avisos e conferência por caso
+
+Na primeira visita, clique em **Escolher o que quero receber**. Salve o escritório inteiro ou até 500 casos e escolha intimações, movimentações e lembretes. A escolha afeta os próximos avisos individuais. Publicações pela OAB sem vínculo de acompanhamento ativo pelo número CNJ ficam de fora de uma seleção por caso. Para cobri-las, acompanhe o escritório inteiro. A caixa compartilhada continua disponível independentemente das preferências. A leitura pessoal não altera a conferência da equipe.
+
+Em **Ferramentas do escritório → Movimentações processuais**, selecione o caso e a fonte. A equipe habilitada pode registrar um evento que conferiu e opcionalmente agendar uma tarefa. Um deferimento do Meu INSS exige confirmação no serviço autorizado. Para ações penais, confira o tribunal e, para execução penal, o SEEU quando aplicável. O sistema não acessa investigações restritas nem pede senhas dos portais. Não registre material sigiloso na área compartilhada. A data do lembrete é a véspera da tarefa em Brasília. A NEKA não calcula prazos legais.
+
+Além de intimações, a pesquisa por número CNJ pode trazer outros registros públicos do DJEN como publicações de distribuição, decisões e editais. Eles aparecem em Movimentações. A consulta por OAB continua voltada às intimações. A cobertura depende do conteúdo publicado.
+
+Em produção, a migração individual_alerts tem versão 20261216185442. Em staging é 20261216183600. Aplicar apenas uma vez após as duas versões próprias da produção. Implantar sync-djen com seus módulos compartilhados. Programar somente os avisos internos com o comando abaixo. Para pausar lembretes, suspender neka-personal-deadlines. Para reverter a interface e o coletor, restaurar a versão anterior e manter o histórico. Não há agendamento de entrega externa nesta versão.
+
+```sql
+select cron.schedule('neka-personal-deadlines','*/15 * * * *','select public.prepare_personal_deadlines()');
+```

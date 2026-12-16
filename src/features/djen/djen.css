@@ -186,3 +186,49 @@
   background: #f4f1ff;
   border-radius: 10px;
 }
+.dj-personal h2 span {
+  background: #efeafe;
+  color: #5134a7;
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: 15px;
+}
+.djen fieldset {
+  padding: 14px 18px;
+  display: grid;
+  gap: 10px;
+  border: 1px solid #ded9f0;
+  border-radius: 12px;
+  min-width: 0;
+}
+.djen legend {
+  font-weight: 650;
+  padding: 0 6px;
+}
+.djen .dj-scope {
+  display: grid;
+  gap: 10px;
+  max-height: 210px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.djen .dj-scope input,
+.djen input[type="radio"] {
+  accent-color: #593fc0;
+}
+.djen input[type="radio"] {
+  margin-top: 4px;
+}
+.djen .dj-check {
+  overflow-wrap: anywhere;
+}
+.djen .dj-confirm {
+  background: #f7f6fc;
+  border: 1px solid #e7e4f5;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 16px 0;
+}
+.djen .dj-confirm p {
+  margin: 0;
+}

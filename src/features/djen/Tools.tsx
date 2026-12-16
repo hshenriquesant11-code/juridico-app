@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../app/providers/useAuth";
 import { useOrganization } from "../../app/providers/OrganizationContext";
 import { PushInbox } from "./PushInbox";
+import { PersonalAlerts } from "./PersonalAlerts";
+import { CaseCheck } from "./CaseCheck";
 
 function useOffice() {
   const { authClient, user } = useAuth();
@@ -14,6 +16,7 @@ function useOffice() {
   return {
     org,
     client: authClient!,
+    user: user!.id,
     key,
     cache,
     refresh: () => cache.invalidateQueries({ queryKey: key }),
@@ -224,120 +227,150 @@ export function OfficeTools({
     onSuccess: refresh,
   });
   return (
-    <section>
-      <h2>Ferramentas do escritório</h2>
-      {canEdit && (
-        <PushInbox
-          cases={cases}
-          watches={watches}
-          onSave={async ({ caseId, npu, day, kind }) => {
-            const { data, error } = await client.rpc("record_court_alert", {
-              p_org: org,
-              p_case: caseId,
-              p_npu: npu,
-              p_day: day,
-              p_kind: kind,
-            });
-            if (error || typeof data !== "boolean")
-              throw new Error("Falha ao registrar aviso");
-            await refresh();
-            return data;
-          }}
-        />
-      )}
-      <details>
-        <summary>Movimentações processuais</summary>
-        <p>
-          Para verificar os andamentos nos sistemas integrados, abra o Jus.br e
-          selecione “Consultar Processo”. Confira também o portal do tribunal.
-          Você pode registrar aqui a movimentação conferida para a equipe. A
-          lista exibe os últimos 50 registros do caso.
-        </p>
-        <a href="https://www.jus.br/" target="_blank" rel="noopener noreferrer">
-          Consultar processos no Jus.br ↗
-        </a>
-        <label>
-          Caso para consulta
-          <select
-            disabled={record.isPending}
-            value={caseId}
-            onChange={(e) => {
-              selectCase(e.target.value);
-              record.reset();
+    <>
+      <PersonalAlerts cases={cases} />
+      <section>
+        <h2>Ferramentas do escritório</h2>
+        {canEdit && (
+          <PushInbox
+            cases={cases}
+            watches={watches}
+            onSave={async ({ caseId, npu, day, kind }) => {
+              const { data, error } = await client.rpc("record_court_alert", {
+                p_org: org,
+                p_case: caseId,
+                p_npu: npu,
+                p_day: day,
+                p_kind: kind,
+              });
+              if (error || typeof data !== "boolean")
+                throw new Error("Falha ao registrar aviso");
+              await refresh();
+              return data;
             }}
-          >
-            <option value="">Escolha um caso</option>
-            {cases.map((c) => (
-              <option value={c.id} key={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {caseId && (
-          <div key={caseId}>
-            {canEdit && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  record.mutate(e.currentTarget);
-                }}
-              >
-                <label>
-                  Data da movimentação
-                  <input name="day" type="date" required />
-                </label>
-                <label>
-                  Descrição breve
-                  <input
-                    name="summary"
-                    placeholder="Ex. Juntada de petição"
-                    minLength={2}
-                    maxLength={240}
-                    required
-                  />
-                </label>
-                <button type="submit" disabled={record.isPending}>
-                  Registrar movimentação
-                </button>
-              </form>
-            )}
-            {(moves.isError || record.isError) && (
-              <p role="alert">
-                Operação indisponível. Confira suas permissões e tente
-                novamente.
-              </p>
-            )}
-            {moves.data?.length === 0 && <p>Sem movimentações registradas.</p>}
-            {moves.data?.map((x) => (
-              <article key={x.id}>
-                <strong>
-                  {date(x.movement_day)} · {x.summary}
-                </strong>
-                <small>
-                  {x.provider === "manual"
-                    ? "Registro manual"
-                    : "Outro registro"}
-                </small>
-              </article>
-            ))}
-          </div>
+          />
         )}
-      </details>
-
-      <details>
-        <summary>Avisos da equipe</summary>
-        <p>
-          O contador de intimações mostra o que falta conferir no escritório. A
-          equipe compartilha a caixa. Quando um advogado marca uma publicação
-          como conferida, ela sai da lista de pendentes de todos.
-        </p>
-        <p>
-          O envio automático por e-mail e WhatsApp está desativado. Continue
-          conferindo os canais oficiais. Inquéritos sigilosos e comunicações
-          pessoais podem ficar fora desta caixa.
-        </p>
-      </details>
-    </section>
+        <details>
+          <summary>Movimentações processuais</summary>
+          <p>
+            Para verificar os andamentos nos sistemas integrados, abra o Jus.br
+            e selecione “Consultar Processo”. Confira também o portal do
+            tribunal. Você pode registrar aqui a movimentação conferida para a
+            equipe. A lista exibe os últimos 50 registros do caso.
+          </p>
+          <a
+            href="https://www.jus.br/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Consultar processos no Jus.br ↗
+          </a>
+          <label>
+            Caso para consulta
+            <select
+              disabled={record.isPending}
+              value={caseId}
+              onChange={(e) => {
+                selectCase(e.target.value);
+                record.reset();
+              }}
+            >
+              <option value="">Escolha um caso</option>
+              {cases.map((c) => (
+                <option value={c.id} key={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {caseId && (
+            <div key={caseId}>
+              <p>
+                Com acompanhamento ativo pelo número CNJ, outras publicações do
+                DJEN aparecem neste histórico. Os andamentos internos do
+                tribunal e os pedidos administrativos exigem conferência na
+                fonte.
+              </p>
+              {canEdit && <CaseCheck caseId={caseId} />}
+              {canEdit && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    record.mutate(e.currentTarget);
+                  }}
+                >
+                  <label>
+                    Data da movimentação
+                    <input name="day" type="date" required />
+                  </label>
+                  <label>
+                    Descrição breve
+                    <input
+                      name="summary"
+                      placeholder="Ex. Juntada de petição"
+                      minLength={2}
+                      maxLength={240}
+                      required
+                    />
+                  </label>
+                  <button type="submit" disabled={record.isPending}>
+                    Registrar movimentação
+                  </button>
+                </form>
+              )}
+              {(moves.isError || record.isError) && (
+                <p role="alert">
+                  Operação indisponível. Confira suas permissões e o limite de
+                  consultas.
+                </p>
+              )}
+              {moves.data?.length === 0 && (
+                <p>Sem movimentações registradas.</p>
+              )}
+              {moves.data?.map((x) => (
+                <article key={x.id}>
+                  <strong>
+                    {date(x.movement_day)} · {x.summary}
+                  </strong>
+                  <small>
+                    {x.provider === "djen"
+                      ? "Publicação automática"
+                      : "Registro manual"}
+                  </small>
+                </article>
+              ))}
+            </div>
+          )}
+        </details>
+        <details>
+          <summary>Domicílio Judicial Eletrônico</summary>
+          <p>
+            Consulte o portal oficial com seu acesso autorizado. A abertura de
+            uma comunicação pode gerar ciência. A NEKA não abre documentos nem
+            importa a sua caixa pessoal.
+          </p>
+          <a
+            href="https://domicilio-eletronico.pdpj.jus.br/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Abrir portal do CNJ ↗
+          </a>
+        </details>
+        <details>
+          <summary>Avisos da equipe</summary>
+          <p>
+            O contador de intimações mostra o que falta conferir no escritório.
+            A equipe compartilha a caixa. Quando um advogado marca uma
+            publicação como conferida, ela sai da lista de pendentes de todos.
+          </p>
+          <p>
+            O envio automático por e-mail e WhatsApp está desativado. Continue
+            conferindo os canais oficiais. Inquéritos sigilosos e comunicações
+            pessoais podem ficar fora desta caixa.
+          </p>
+        </details>
+      </section>
+    </>
   );
 }
