@@ -6,7 +6,7 @@
     <title>NEKA | Gestão jurídica para advogados e escritórios</title>
     <meta
       name="description"
-      content="Organize clientes, casos, tarefas, documentos e honorários do seu escritório na NEKA. Explore a demonstração e compare os planos para até cinco pessoas."
+      content="Acompanhe intimações públicas do DJEN pela OAB ou pelo número do processo. Organize clientes, tarefas, documentos e honorários na NEKA. Experimente a demonstração."
     />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#faf9ff" />
@@ -16,7 +16,7 @@
     />
     <meta
       property="og:description"
-      content="Explore a plataforma de gestão jurídica e conheça a oferta Fundador para até 20 escritórios."
+      content="Da publicação no DJEN à tarefa na agenda. Explore a demonstração da NEKA para escritórios de até cinco pessoas."
     />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
@@ -32,6 +32,11 @@
   </head>
   <body id="inicio">
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="notice" viewBox="0 0 24 24">
+        <path
+          d="M4 18h16l-2-3V9a6 6 0 0 0-12 0v6l-2 3zm6 3a3 3 0 0 0 4 0M12 2v1"
+        />
+      </symbol>
       <symbol id="arrow" viewBox="0 0 24 24">
         <path d="M4 12h16m-7-7 7 7-7 7" />
       </symbol>
@@ -97,7 +102,8 @@
           ></a
         >
         <nav id="menu" aria-label="Navegação principal">
-          <a href="#plataforma">Plataforma</a><a href="#recursos">Recursos</a
+          <a href="#plataforma">Plataforma</a
+          ><a href="#intimacoes">Intimações</a><a href="#recursos">Recursos</a
           ><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a>
         </nav>
         <div class="account">
@@ -127,8 +133,8 @@
           ></a>
           <h1>Sua rotina jurídica,<br /><em>em um só lugar.</em></h1>
           <p>
-            Do primeiro contato ao recebimento dos honorários, organize
-            clientes, casos, documentos e tarefas com sua equipe.
+            Acompanhe intimações públicas do DJEN e organize os casos,
+            documentos, tarefas e honorários da sua equipe.
           </p>
           <div class="ctas">
             <a class="btn" href="#planos"
@@ -165,6 +171,12 @@
                 <nav class="modules" aria-label="Módulos da demonstração">
                   <button data-open="resumo" aria-pressed="true">
                     <svg><use href="#grid" /></svg>Visão geral
+                  </button>
+                  <button data-open="intimacoes">
+                    <svg><use href="#notice" /></svg>Intimações<i
+                      class="demo-dot"
+                      aria-hidden="true"
+                    ></i>
                   </button>
                   <button data-open="leads">
                     <svg><use href="#leads" /></svg>Leads
@@ -272,6 +284,23 @@
                     <h2></h2>
                     <p></p>
                     <div class="box records"></div>
+                    <div id="mockNotice" hidden>
+                      <div class="sample-head">
+                        <span
+                          ><svg><use href="#notice" /></svg> DJEN · TJPA</span
+                        ><strong data-shared>Pendente na equipe</strong>
+                      </div>
+                      <h3>Revisão de contrato</h3>
+                      <p>Exemplo fictício · Intimação vinculada a um caso</p>
+                      <div class="sample-actions">
+                        <button id="readDemo">Marcar aviso como lido</button>
+                        <button id="checkDemo">Marcar como conferida</button>
+                      </div>
+                      <p role="status" id="demoResult">
+                        Ler o aviso atualiza apenas a sua lista. A conferência
+                        vale para a equipe.
+                      </p>
+                    </div>
                   </section>
                 </div>
               </div>
@@ -279,8 +308,8 @@
           </div>
           <div class="caption">
             <span
-              >Dados fictícios. Explore os módulos e marque uma tarefa como
-              concluída.</span
+              >Dados fictícios. Experimente a aba Intimações ou conclua uma
+              tarefa.</span
             ><button id="reset" aria-label="Reiniciar demonstração">
               <svg><use href="#reset-icon" /></svg>Reiniciar
             </button>
@@ -292,6 +321,61 @@
         </div>
       </section>
 
+      <section
+        id="intimacoes"
+        class="section notice-section"
+        aria-labelledby="notice-title"
+      >
+        <div class="wrap notice-grid">
+          <div class="copy">
+            <span class="eyeline">Intimações · DJEN</span>
+            <h2 id="notice-title">Já li. <em>Quem conferiu?</em></h2>
+            <p>
+              Uma publicação chega ao escritório. Você lê o aviso no celular e
+              sua equipe ainda vê o que precisa conferir. Quando alguém revisa o
+              ato e marca a intimação como conferida, a pendência sai da lista
+              de todos.
+            </p>
+            <a class="btn" href="#plataforma" id="tryNotice"
+              >Testar com um exemplo <svg><use href="#arrow" /></svg
+            ></a>
+          </div>
+          <ol class="notice-flow">
+            <li>
+              <svg><use href="#notice" /></svg>
+              <div>
+                <h3>Acompanhe a OAB ou o processo</h3>
+                <p>
+                  Cadastre a inscrição e a seccional ou vincule o número CNJ ao
+                  caso. A NEKA consulta publicações públicas do Diário de
+                  Justiça Eletrônico Nacional.
+                </p>
+              </div>
+            </li>
+            <li>
+              <svg><use href="#users" /></svg>
+              <div>
+                <h3>Escolha o que chega até você</h3>
+                <p>
+                  Em Meus avisos, acompanhe todo o escritório ou apenas os casos
+                  escolhidos. Se preferir, ative o e-mail para saber quando
+                  houver novidades.
+                </p>
+              </div>
+            </li>
+            <li>
+              <svg><use href="#date" /></svg>
+              <div>
+                <h3>Leve a próxima tarefa para a agenda</h3>
+                <p>
+                  Depois de consultar a fonte oficial e conferir o prazo,
+                  registre a data e ative o lembrete da véspera.
+                </p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
       <section class="wrap resources section" id="recursos">
         <div class="copy">
           <span class="eyeline">Recursos</span>
@@ -438,11 +522,41 @@
             </p>
           </details>
           <details>
-            <summary>A NEKA acompanha intimações e calcula prazos?</summary>
+            <summary>Quais intimações aparecem na NEKA?</summary>
             <p>
-              Não. A agenda organiza as datas e tarefas cadastradas pela equipe.
-              Cabe ao advogado acompanhar as intimações e calcular e conferir os
-              prazos processuais.
+              A NEKA busca intimações públicas no DJEN pela OAB e seccional ou
+              pelo número CNJ. Por número, também pode registrar outras
+              publicações no histórico do caso. A cobertura depende do que cada
+              tribunal publica. A consulta é periódica e não substitui a
+              conferência dos canais oficiais.
+            </p>
+          </details>
+          <details>
+            <summary>Os prazos são calculados automaticamente?</summary>
+            <p>
+              O advogado calcula e confere a data. A NEKA organiza a tarefa na
+              agenda e pode lembrar você na véspera, quando ela estiver
+              vinculada a um caso ou intimação.
+            </p>
+          </details>
+          <details>
+            <summary>
+              E os pedidos do INSS, os casos penais e o Domicílio Judicial?
+            </summary>
+            <p>
+              Uma ação judicial pode ter publicações públicas no DJEN. Para
+              pedidos administrativos, execução penal e comunicações pessoais,
+              consulte o Meu INSS, o SEEU ou o Domicílio Judicial com acesso
+              autorizado. Em Movimentações, registre sua conferência e agende o
+              retorno. A NEKA não acessa inquéritos sigilosos.
+            </p>
+          </details>
+          <details>
+            <summary>O que vem no e-mail de aviso?</summary>
+            <p>
+              Uma mensagem curta com um link para entrar na NEKA. Nomes de
+              clientes, números de processos e documentos ficam fora do e-mail.
+              Cada pessoa pode ativar ou cancelar o envio em Meus avisos.
             </p>
           </details>
           <details>

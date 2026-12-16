@@ -1,14 +1,11 @@
+import { active, waNumber } from "../_shared/delivery.ts";
 import { createClient } from "@supabase/supabase-js";
 import {
   jsonResponse,
   preflightResponse,
   originIsAllowed,
 } from "../_shared/http.ts";
-import {
-  deliveryChannels,
-  listInstitution,
-  type Institution,
-} from "../_shared/judicial.ts";
+import { listInstitution, type Institution } from "../_shared/judicial.ts";
 const env = (key: string) => Deno.env.get(key);
 Deno.serve(async (req) => {
   const fail = (status = 403) =>
@@ -46,13 +43,12 @@ Deno.serve(async (req) => {
     const bindings: Institution[] = JSON.parse(env("NEKA_CNJ_HML") || "[]");
     const binding = bindings.find((x) => x.org === org && x.user === user.id);
     if (action === "capabilities") {
-      const channels = deliveryChannels(env);
+      const channels = active(env);
       return jsonResponse(req, {
         email: !!user.email_confirmed_at && channels.includes("email"),
-        whatsapp: !!user.phone_confirmed_at && channels.includes("whatsapp"),
+        whatsapp: channels.includes("whatsapp"),
         institution: !!binding && manager,
-        phoneSetup:
-          channels.includes("whatsapp") && env("NEKA_SMS_ENABLED") === "true",
+        sender: channels.includes("whatsapp") ? waNumber(env) : null,
       });
     }
     if (!manager) return fail();

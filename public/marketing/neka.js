@@ -50,7 +50,41 @@ document.querySelectorAll(".calendar > div span").forEach((day, i) => {
   day.querySelector("b").textContent = date.getDate();
 });
 
+const notice = document.querySelector("#mockNotice");
+const readDemo = document.querySelector("#readDemo");
+const checkDemo = document.querySelector("#checkDemo");
+const result = document.querySelector("#demoResult");
+const promptText = result.textContent;
+const dot = document.querySelector(".demo-dot");
+function updateSample() {
+  readDemo.textContent = readDemo.disabled
+    ? "Aviso lido"
+    : "Marcar aviso como lido";
+  checkDemo.textContent = checkDemo.disabled
+    ? "Conferida"
+    : "Marcar como conferida";
+  notice.querySelector("[data-shared]").textContent = checkDemo.disabled
+    ? "Conferida pela equipe"
+    : "Pendente na equipe";
+  dot.hidden = checkDemo.disabled;
+  result.textContent = readDemo.disabled
+    ? checkDemo.disabled
+      ? "Tudo conferido. O aviso foi lido e a equipe não tem mais essa pendência."
+      : "Você leu o aviso. A equipe ainda precisa conferir a publicação na fonte oficial."
+    : checkDemo.disabled
+      ? "A equipe concluiu a conferência. Seu aviso pessoal continua por ler."
+      : promptText;
+}
+for (const btn of [readDemo, checkDemo])
+  btn.addEventListener("click", () => {
+    btn.disabled = true;
+    updateSample();
+  });
 const examples = {
+  intimacoes: [
+    "Experimente a diferença entre ler um aviso e concluir a conferência do escritório.",
+    [],
+  ],
   leads: [
     "Veja alguns contatos do escritório e a etapa de cada conversa.",
     [
@@ -126,6 +160,8 @@ function showView(id) {
   const title = active.textContent.trim();
   document.querySelector("#current").textContent = title;
   const home = id === "resumo";
+  notice.hidden = id !== "intimacoes";
+  list.hidden = !notice.hidden;
   detail.hidden = home;
   summary.hidden = !home;
   document.querySelector(".list").append(items);
@@ -167,6 +203,15 @@ demo.addEventListener("click", (event) => {
 });
 document.querySelector("#reset").addEventListener("click", () => {
   checks.forEach((check) => (check.checked = false));
+  readDemo.disabled = checkDemo.disabled = false;
+  updateSample();
   updateCounts();
   showView("resumo");
+});
+
+document.querySelector("#tryNotice").addEventListener("click", (event) => {
+  event.preventDefault();
+  readDemo.disabled = checkDemo.disabled = false;
+  updateSample();
+  showView("intimacoes");
 });

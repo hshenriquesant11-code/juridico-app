@@ -1,11 +1,10 @@
-import { phoneBR } from "./phoneBR";
+import { WhatsAppLink } from "./WhatsAppLink";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../app/providers/useAuth";
 import { useOrganization } from "../../app/providers/OrganizationContext";
 
 type Choice = { id: string; label: string };
-type Capabilities = { email: boolean; whatsapp: boolean; phoneSetup: boolean };
 type Personal = {
   follow_all: boolean;
   case_ids: string[];
@@ -39,116 +38,16 @@ type Entry = {
 };
 const preferences =
   "follow_all,case_ids,notify_notices,notify_movements,notify_deadlines,email_enabled,whatsapp_enabled";
-function VerifyNumber({ refresh }: { refresh: () => Promise<unknown> }) {
-  const { authClient, user } = useAuth();
-  const [phone, set] = useState("");
-  const [pending, enter] = useState("");
-  const code = useMutation({
-    mutationFn: async (value: string) => {
-      if (!pending) {
-        const number = phoneBR(phone);
-        if (!number || user?.phone) throw Error();
-        const result = await authClient!.auth.updateUser({ phone: number });
-        if (result.error) throw result.error;
-        enter(number);
-      } else {
-        const result = await authClient!.auth.verifyOtp({
-          phone: pending,
-          token: value,
-          type: "phone_change",
-        });
-        if (
-          result.error ||
-          !result.data.user?.phone_confirmed_at ||
-          result.data.user.id !== user?.id
-        )
-          throw Error();
-        enter("");
-        set("");
-        await refresh();
-      }
-    },
-  });
-  if (user?.phone_confirmed_at && user.phone)
-    return <p>Celular confirmado · final {user.phone.slice(-4)}</p>;
-  if (user?.phone && !pending)
-    return (
-      <p>
-        Conclua a verificação do telefone da conta antes de ativar o WhatsApp.
-      </p>
-    );
-  return (
-    <form
-      key={pending}
-      onSubmit={(e) => {
-        e.preventDefault();
-        code.mutate(String(new FormData(e.currentTarget).get("code") ?? ""));
-      }}
-    >
-      <p>
-        Vincule seu próprio celular à conta. O código chega por SMS. Autorize os
-        avisos separadamente após confirmar.
-      </p>
-      {pending ? (
-        <label>
-          Código enviado ao final {pending.slice(-4)}
-          <input
-            name="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            required
-            pattern="[0-9]{6,10}"
-          />
-        </label>
-      ) : (
-        <label>
-          Celular com DDD
-          <input
-            type="tel"
-            autoComplete="tel"
-            value={phone}
-            onChange={(e) => set(e.target.value)}
-            required
-            maxLength={22}
-          />
-        </label>
-      )}
-      <button
-        type="submit"
-        disabled={code.isPending || (!pending && !phoneBR(phone))}
-      >
-        {pending ? "Confirmar número" : "Enviar código por SMS"}
-      </button>
-      {pending && (
-        <button
-          type="button"
-          disabled={code.isPending}
-          onClick={() => {
-            enter("");
-            code.reset();
-          }}
-        >
-          Recomeçar
-        </button>
-      )}
-      {code.isError && (
-        <p role="alert">
-          Não foi possível confirmar. Confira o número, o código e a
-          disponibilidade do SMS.
-        </p>
-      )}
-    </form>
-  );
-}
 export function PersonalAlerts({
   cases,
   caps,
   failed,
 }: {
   cases: Choice[];
-  caps?: Capabilities;
-  failed: boolean;
+  caps?: { email: boolean; whatsapp: boolean; sender?: string | null };
+  failed?: boolean;
 }) {
+  const [suffix, confirm] = useState<string | null>(null);
   const { authClient: client, user } = useAuth();
   const { organization } = useOrganization();
   const org = organization!.id;
@@ -239,8 +138,8 @@ export function PersonalAlerts({
         Meus avisos {count > 0 && <span>{count > 20 ? "20+" : count}</span>}
       </h2>
       <p>
-        Apenas você vê esta lista. Ler um aviso aqui mantém a conferência do
-        escritório pendente.
+        Só você vê esta lista. Marcar um aviso como lido aqui não altera a
+        conferência da equipe. Você escolhe se também quer receber mensagens.
       </p>
       {feed.isError && (
         <p role="alert">
@@ -292,7 +191,6 @@ export function PersonalAlerts({
               Salve para acompanhar novas atualizações deste escritório. A
               seleção não muda as permissões da equipe.
             </p>
-            {caps?.phoneSetup && <VerifyNumber refresh={refresh} />}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -397,34 +295,74 @@ export function PersonalAlerts({
                 <p>Desmarque os três para pausar novos avisos pessoais.</p>
               </fieldset>
               <fieldset disabled={save.isPending}>
-                <legend>Além dos avisos na NEKA</legend>
+                <legend>Avisos fora da NEKA</legend>
                 <p>
-                  Os avisos externos são opcionais e não contêm informações do
-                  processo. Para cancelar, desmarque o canal e salve.
+                  As mensagens avisam que há uma atualização. Nomes, números de
+                  processo e documentos ficam fora da mensagem.
                 </p>
                 {failed && (
                   <p role="alert">
-                    Não foi possível verificar os canais externos.
+                    Não foi possível verificar os canais. Os avisos internos
+                    continuam disponíveis.
                   </p>
                 )}
-                {(["email", "whatsapp"] as const).map((k) => {
-                  const prop =
-                    k === "email" ? "email_enabled" : "whatsapp_enabled";
-                  return (
-                    <label className="dj-check" key={k}>
+                {caps?.email || data.email_enabled ? (
+                  <label className="dj-check">
+                    <input
+                      type="checkbox"
+                      checked={data.email_enabled}
+                      disabled={!caps?.email && !data.email_enabled}
+                      onChange={(e) =>
+                        edit({ email_enabled: e.target.checked })
+                      }
+                    />
+                    Quero receber avisos no meu e-mail confirmado
+                    {!caps?.email ? " (envio indisponível)" : ""}
+                  </label>
+                ) : (
+                  <p>E-mail indisponível ou ainda não confirmado.</p>
+                )}
+                {caps?.whatsapp &&
+                  caps.sender &&
+                  /^55[1-9]\d{9,10}$/.test(caps.sender) && (
+                    <WhatsAppLink
+                      sender={caps.sender}
+                      org={org}
+                      confirmed={confirm}
+                      disconnected={() => {
+                        edit({ whatsapp_enabled: false });
+                        void refresh();
+                      }}
+                    />
+                  )}
+                {caps?.whatsapp || data.whatsapp_enabled ? (
+                  <>
+                    <label className="dj-check">
                       <input
                         type="checkbox"
-                        disabled={!caps?.[k] && !data[prop]}
-                        checked={data[prop]}
-                        onChange={(e) => edit({ [prop]: e.target.checked })}
+                        checked={data.whatsapp_enabled}
+                        disabled={
+                          (!caps?.whatsapp || !suffix) && !data.whatsapp_enabled
+                        }
+                        onChange={(e) =>
+                          edit({ whatsapp_enabled: e.target.checked })
+                        }
                       />
-                      Autorizo avisos por{" "}
-                      {k === "email" ? "e-mail" : "WhatsApp"}
-                      {!caps?.[k] &&
-                        " · indisponível ou contato não confirmado"}
+                      Quero receber pelo WhatsApp da NEKA os avisos selecionados
+                      acima
                     </label>
-                  );
-                })}
+                    <p>
+                      Responda SAIR para interromper o WhatsApp em todos os
+                      escritórios deste número.
+                    </p>
+                  </>
+                ) : (
+                  <p>WhatsApp indisponível no momento.</p>
+                )}
+                <p>
+                  Para cancelar um canal neste escritório, desmarque a opção e
+                  salve.
+                </p>
               </fieldset>
               <button
                 type="submit"
