@@ -20,6 +20,16 @@ Para conferir andamentos, use a consulta do [Jus.br](https://www.jus.br/) nos si
 
 Antes de liberar, comparar uma publicação pública autorizada por ramo e em UFs diferentes contra o diário, com a inscrição completa e pelo número CNJ. Conferir a identificação do órgão, atrasos, cancelamentos, duplicatas e isolamento entre escritórios. Manter conferência oficial paralela.
 
+## Avisos por e-mail
+
+Em **Ferramentas do escritório → Avisos dos tribunais por e-mail**, o proprietário, administrador ou advogado cola um trecho de texto de um aviso de processo público. O portal do tribunal é a referência para confirmar a origem do e-mail e o ato. A NEKA não abre links, não importa anexos, não verifica a autenticidade do remetente e não acessa caixas postais.
+
+O navegador extrai um único número CNJ válido. O caso deve ter o número completo como protocolo ou um acompanhamento ativo daquele processo. Um vínculo ambíguo ou ausente impede a importação. A função `record_court_alert` confere novamente o vínculo, a assinatura e o papel no escritório. O texto livre do aviso permanece no navegador. O registro manual usa o número, caso, data do ato e uma categoria fixa. Uma segunda tentativa com o mesmo caso, processo, data e categoria não cria cópia. Se houver dois atos distintos com essa combinação, confira o histórico e use o formulário de movimentações manuais para o segundo. Não é criada tarefa, intimação, ciência ou alerta externo.
+
+O [TRF1](https://www.trf1.jus.br/trf1/carta-servicos/trf-push), o [STJ](https://cartadeservicos.stj.jus.br/processos/movimentacao-processual-por-e-mail-sistema-push/) e o [TJSP no e-SAJ](https://www.tjsp.jus.br/Noticias/Noticia?codigoNoticia=82143) documentam serviços de aviso. O usuário deve conferir a disponibilidade para o seu sistema e realizar sua inscrição diretamente com o tribunal.
+
+Teste em banco local descartável ou homologação com `supabase/tests/qa_court_alert_rollback.sql`. O ensaio cria duas organizações temporárias e simula oito órgãos em uma única transação com rollback. Confira os totais 8 intimações, 8 órgãos, 1 cancelamento e 2 movimentações. Aplique a migração `record_court_alert` antes do front-end. Para reverter a interface, restaure a versão anterior do front-end, preservando o histórico. Em caso de necessidade, revogue a execução da função para authenticated.
+
 ## Serviços externos
 
 - A [API pública do DataJud](https://datajud-wiki.cnj.jus.br/api-publica/termo-uso/) restringe uso comercial nos itens 3.3 e 3.8. Nenhuma chamada é feita a ela. O [Escavador](https://api.escavador.com/v2/docs/consulta-de-processos) é uma alternativa sujeita a contrato adequado, autorização do cliente e orçamento. Somente depois disso, configurar NEKA_ESCAVADOR_TOKEN e NEKA_INDEX_ORGS com IDs de escritórios separados por vírgula. O gestor confirma cada consulta. Até 20 eventos já indexados por vez, um pedido por acompanhamento a cada 24 horas e até cinco acompanhamentos consultados por escritório nessa janela. Não pede atualização do tribunal. Não garantir histórico integral.

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { courtGroups } from "../features/djen/courts";
 import { lookup } from "../../supabase/functions/_shared/djen";
 import { normalizeNpu, formatNpu } from "../features/djen/number";
 const number_cnj = "00000011020268140001";
@@ -127,7 +128,7 @@ it("confere número e seccional da OAB, mantendo o processo", async () => {
 });
 
 it("recebe intimações de vários estados e ramos em uma única busca de OAB, sem restringir o tribunal", async () => {
-  const courts = ["TJPA", "TJSP", "TRT8", "TRF1", "STJ", "NOVO"];
+  const courts = [...Object.values(courtGroups).flat(), "NOVO"];
   const get = vi.fn().mockResolvedValueOnce(
     response(
       courts.map((court, i) => ({
