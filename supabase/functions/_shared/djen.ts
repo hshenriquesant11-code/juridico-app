@@ -61,6 +61,22 @@ export async function lookup(q: Lookup, request: typeof fetch = fetch) {
     filter.ufOab = q.bar_state;
   }
   const rows: Notice[] = [];
+  const actions: {
+    source_id: string;
+    available_on: string;
+    kind: string;
+    canceled: boolean;
+  }[] = [];
+  const kinds: Record<string, string> = {
+    "lista de distribuicao": "Distribuição",
+    distribuicao: "Distribuição",
+    citacao: "Citação",
+    edital: "Edital",
+    despacho: "Despacho",
+    decisao: "Decisão",
+    sentenca: "Sentença",
+    acordao: "Acórdão",
+  };
   const seen = new Set<string>();
   let total: number | undefined;
   for (let page = 1; page <= 5; page++) {
@@ -116,14 +132,12 @@ export async function lookup(q: Lookup, request: typeof fetch = fetch) {
         typeof x.tipoComunicacao === "string" &&
           x.tipoComunicacao.trim().length > 0,
       );
-      if (
-        x.tipoComunicacao
-          .trim()
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .toLowerCase() !== "intimacao"
-      )
-        continue;
+      const kind = x.tipoComunicacao
+        .trim()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+      if (kind !== "intimacao" && !q.number_cnj) continue;
       check(x.meio === "D");
       if (!q.number_cnj) {
         check(Array.isArray(x.destinatarioadvogados));
@@ -147,6 +161,19 @@ export async function lookup(q: Lookup, request: typeof fetch = fetch) {
           x.siglaTribunal.trim().length > 0 &&
           typeof x.ativo === "boolean",
       );
+      const canceled =
+        !x.ativo ||
+        Boolean(x.data_cancelamento || x.dataCancelamento) ||
+        x.status === "C";
+      if (kind !== "intimacao") {
+        actions.push({
+          source_id: String(x.id),
+          available_on: available,
+          canceled,
+          kind: Object.hasOwn(kinds, kind) ? kinds[kind] : "Outra publicação",
+        });
+        continue;
+      }
       rows.push({
         ...(!q.number_cnj ? { process_number: npu.replace(/[.-]/g, "") } : {}),
         source_id: String(x.id),
@@ -163,7 +190,7 @@ export async function lookup(q: Lookup, request: typeof fetch = fetch) {
           x.status === "C",
       });
     }
-    if (seen.size === total) return { rows, wait };
+    if (seen.size === total) return { rows, wait, actions };
     if (wait) throw new Pause(wait);
     check(body.items.length > 0);
   }

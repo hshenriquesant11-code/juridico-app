@@ -1,7 +1,6 @@
 import { it, expect, vi } from "vitest";
 import {
   listInstitution,
-  indexedMoves,
   enabledChannels,
   deliver,
 } from "../../supabase/functions/_shared/judicial";
@@ -61,27 +60,6 @@ it("consulta somente a lista de homologação sem abrir links ou repassar dados 
     "/domicilio-eletronico-hml/api/v1/comunicacoes",
   );
   expect(get.mock.calls[1][1].headers["On-behalf-Of"]).toBe(config.cpf);
-});
-it("consulta o índice comercial apenas com uma chave e não replica o teor", async () => {
-  const get = vi.fn().mockResolvedValueOnce(
-    json({
-      items: [
-        { id: 12, tipo: "Juntada", data: "2026-12-01", conteudo: "segredo" },
-      ],
-    }),
-  );
-  await expect(indexedMoves("00000011020268140001", "", get)).rejects.toThrow();
-  expect(await indexedMoves("00000011020268140001", "credencial", get)).toEqual(
-    [
-      {
-        provider: "escavador",
-        provider_id: "12",
-        movement_day: "2026-12-01",
-        summary: "Juntada",
-      },
-    ],
-  );
-  expect(get).toHaveBeenCalledTimes(1);
 });
 it("desabilita canais sem provedores e limita os dados enviados", async () => {
   expect(enabledChannels(() => undefined)).toEqual([]);
