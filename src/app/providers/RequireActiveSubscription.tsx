@@ -1,9 +1,11 @@
+import { useTrial } from "./useTrial";
 import { useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import { useOrganization } from "./OrganizationContext";
 
 export function RequireActiveSubscription() {
   const { subscriptionStatus, refreshSubscription } = useOrganization();
+  const trial = useTrial();
   const navigate = useNavigate();
   const [checking, setChecking] = useState(false);
 
@@ -66,11 +68,14 @@ export function RequireActiveSubscription() {
         <div className="auth-state-brand">
           neka<span>.</span>
         </div>
-        <h1>Assinatura necessária</h1>
+        <h1>
+          {trial.data?.state === "eligible"
+            ? "Escolha como começar"
+            : "Assinatura necessária"}
+        </h1>
         <p>
-          Este escritório não possui uma assinatura com acesso vigente. Consulte
-          os planos ou regularize a cobrança para liberar os módulos
-          operacionais.
+          Ative um teste disponível ou escolha um plano para liberar os módulos
+          do escritório.
         </p>
         <button
           className="auth-button"

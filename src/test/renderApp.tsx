@@ -15,6 +15,7 @@ export function renderApp(
     hasOrganization?: boolean;
     passwordRecovery?: boolean;
     organizations?: TestOrganization[];
+    trialEligible?: boolean;
     subscriptionActive?: boolean;
     subscriptionError?: boolean;
     founderAvailability?: number;

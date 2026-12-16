@@ -123,3 +123,12 @@ it("mantém a leitura pessoal separada da conferência e permite reiniciar a dem
     document.body.replaceChildren();
   }
 });
+it("oferece teste opcional sem cartão com acesso ao cadastro", () => {
+  expect(preview.querySelector(".ctas a").getAttribute("href")).toBe(
+    "/cadastro",
+  );
+  expect(preview.querySelector(".ctas a").textContent).toContain("7 dias");
+  expect(preview.querySelector(".trial-terms").textContent).toContain(
+    "Sem cartão",
+  );
+});
