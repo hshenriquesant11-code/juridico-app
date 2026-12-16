@@ -12,6 +12,7 @@ export function createTestSupabaseClient(options?: {
   hasOrganization?: boolean;
   passwordRecovery?: boolean;
   organizations?: TestOrganization[];
+  trialEligible?: boolean;
   subscriptionActive?: boolean;
   subscriptionError?: boolean;
   founderAvailability?: number;
@@ -176,14 +177,31 @@ export function createTestSupabaseClient(options?: {
     return builder;
   };
 
+  let started = false;
   const client = {
     auth,
     from,
     rpc: vi.fn(
       async (
         functionName: string,
-        args?: { p_name?: string; p_organization_id?: string },
+        args?: {
+          p_start?: boolean;
+          p_name?: string;
+          p_organization_id?: string;
+        },
       ) => {
+        if (functionName === "office_trial") {
+          if (options?.trialEligible && args?.p_start) started = true;
+          return {
+            data: started
+              ? {
+                  state: "trial",
+                  ends: new Date(Date.now() + 604800000).toISOString(),
+                }
+              : { state: options?.trialEligible ? "eligible" : "unavailable" },
+            error: null,
+          };
+        }
         if (functionName === "has_active_organization_subscription") {
           if (options?.subscriptionError) {
             return {
@@ -191,7 +209,10 @@ export function createTestSupabaseClient(options?: {
               error: new Error("Falha simulada ao verificar assinatura."),
             };
           }
-          return { data: options?.subscriptionActive ?? true, error: null };
+          return {
+            data: started || (options?.subscriptionActive ?? true),
+            error: null,
+          };
         }
 
         if (

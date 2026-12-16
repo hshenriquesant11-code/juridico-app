@@ -1,3 +1,4 @@
+import { TrialBanner } from "../../app/providers/Trial";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { getPageTitle, navItems } from "../../app/navigation";
@@ -286,6 +287,7 @@ export function AppShell() {
         </header>
 
         <div className="page-content" id="main-content" tabIndex={-1}>
+          <TrialBanner key={organization?.id} />
           <Outlet />
           <footer className="page-footer">
             <span>

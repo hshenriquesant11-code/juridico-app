@@ -402,7 +402,7 @@ export function RegisterPage() {
     <AuthLayout
       eyebrow="COMECE A USAR O NEKA"
       title="Crie sua conta"
-      description="Cadastre seu acesso para configurar o ambiente do seu escritório."
+      description="Confirme seu e-mail e crie seu escritório para ativar 7 dias grátis, sem cartão. Um teste por titular e escritório elegível."
     >
       <form
         className="auth-form"
