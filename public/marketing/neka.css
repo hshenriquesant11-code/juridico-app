@@ -1503,3 +1503,11 @@ footer small {
     width: 100%;
   }
 }
+
+.lead .trial-terms {
+  display: block;
+  margin: 16px auto 0;
+  font-size: 14px;
+  color: #534b69;
+  line-height: 1.5;
+}
