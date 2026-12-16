@@ -1,49 +1,44 @@
-# Intimações públicas no DJEN • piloto
+# Intimações e prazos • piloto NEKA
 
-Rota `/intimacoes` da NEKA. Acompanhamento voluntário por processo em escritórios com assinatura vigente. Uma publicação pode se destinar a outra parte. O advogado precisa conferir a certidão, o destinatário, as datas e os canais oficiais. Marcar como conferida vale apenas para a lista compartilhada do escritório. A NEKA não calcula prazos, não acessa o Domicílio Judicial Eletrônico e não protocola ciência.
+A rota `/intimacoes` usa a assinatura do escritório, as permissões de equipe e os fatores de autenticação existentes. O responsável deve conferir as fontes oficiais, o destinatário e os prazos. As informações na caixa são compartilhadas entre os membros. A revisão interna não gera ciência no tribunal.
 
-## Homologação
+## Como apresentar
 
-1. Usar ambiente de testes isolado. Executar `npm run lint`, `npm run format:check`, `npm run test` e `npm run build`. Conferir a migração 20261216120000 com o histórico da base. Rodar `supabase/tests/djen_local.sql` só na base local descartável com as migrações aplicadas. O ensaio faz rollback. Nunca executar esse teste na base de clientes.
-2. Aplicar a migração no ambiente de homologação. Configurar o segredo da função `NEKA_DJEN_WORKER_TOKEN` com 32 bytes aleatórios em hexadecimal e registrar o mesmo valor no Vault como `neka_djen_worker_token`. Usar valores diferentes por ambiente. Registrar somente a referência de 20 caracteres do projeto no Vault como `neka_djen_project_ref`. Manter o acesso ao Vault restrito. Usar os painéis de segredos, sem registrar valores em SQL, histórico do terminal, frontend ou logs.
-3. Implantar `sync-djen` no projeto confirmado, com a configuração em `supabase/config.toml`. A função valida o segredo dedicado no cabeçalho. Validar 403 sem o segredo e 204 com segredo e fila vazia. Implantar o frontend de teste. Ativar Cron e pg_net e instalar o agendamento abaixo somente nesse projeto. As credenciais administrativas ficam no servidor.
-4. Selecionar um caso de teste com número CNJ público autorizado e intimação conhecida disponibilizada nos últimos 14 dias, de preferência do TJPA. Conferir manualmente em [Consulta Pública](https://comunica.pje.jus.br/) e comparar número, ID, tribunal, órgão, data de disponibilização e certidão. Confirmar que a mesma intimação não se duplica após nova leitura e que o contador muda com a revisão. Repetir com outro tribunal e outro escritório. Não usar processo sigiloso. Dados e metadados do caso são restritos ao escritório.
-5. Validar os campos do provedor, especialmente meio D, tipo Intimação, ativo, count e datas. Interromper a liberação se uma comunicação conhecida faltar ou a API responder de forma inesperada. Revisar termos, política de privacidade, retenção e FAQ antes de anunciar a cobertura. Conferir manualmente os portais mesmo quando a lista vier vazia.
+1. Em ambiente de teste, entre como proprietário de um escritório com assinatura ativa. Em **Intimações**, escolha **Acompanhar pela OAB**. Selecione a seccional e a inscrição autorizada. O acompanhamento de publicações públicas não exige CNPJ. Confirme a autorização para compartilhar as publicações com a equipe. Também é possível acompanhar um processo público pelo número CNJ em um caso já cadastrado.
+2. Confira a última consulta. Compare tribunal, disponibilização, processo e certidão no [DJEN](https://comunica.pje.jus.br/). O mesmo ID recebido por dois filtros gera apenas um item. Confira eventual cancelamento. Ausência na lista não prova que não há comunicação. Uma inscrição ausente, diferente ou incompleta na fonte pode impedir a localização.
+3. Abra **Agendar prazo**, dê um título e escolha a data já conferida pelo advogado. A tarefa aparece na agenda e em Tarefas. O vínculo ao caso depende da existência de acompanhamento pelo mesmo número. Um cancelamento não apaga a tarefa. A equipe precisa reavaliá-la. Marcar a publicação como conferida é uma ação independente.
+4. Em **Ferramentas do escritório**, selecione um caso para registrar um andamento manual. Os últimos 50 registros ficam disponíveis para a equipe.
+5. Uma pessoa física pode usar o portal oficial do Domicílio. Para pessoas jurídicas com habilitação, há um conector de listagem no ambiente de homologação do CNJ. Não abrir comunicações reais durante demonstrações.
 
-## Agendamento opcional em homologação
+## Serviços externos
 
-Executar como administrador do banco após conferir os dois segredos. O job chama uma vez por minuto e faz no máximo uma reserva por execução. O limite teórico de 60 consultas de processos por hora é global e cai com retentativas e pausas. Manter o piloto bem abaixo disso. Não prometer entrega imediata. A chamada pode consumir cota de funções.
+- A [API pública do DataJud](https://datajud-wiki.cnj.jus.br/api-publica/termo-uso/) restringe uso comercial nos itens 3.3 e 3.8. Nenhuma chamada é feita a ela. O [Escavador](https://api.escavador.com/v2/docs/consulta-de-processos) é uma alternativa sujeita a contrato adequado, autorização do cliente e orçamento. Somente depois disso, configurar NEKA_ESCAVADOR_TOKEN e NEKA_INDEX_ORGS com IDs de escritórios separados por vírgula. O gestor confirma cada consulta. Até 20 eventos já indexados por vez, um pedido por acompanhamento a cada 24 horas e até cinco acompanhamentos consultados por escritório nessa janela. Não pede atualização do tribunal. Não garantir histórico integral.
+- Para o [Domicílio](https://docs.pdpj.jus.br/servicos-negociais/domicilio-judicial-eletronico/), validar o vínculo do representante com a instituição, o tenant e o CPF de auditoria. Cadastrar em NEKA_CNJ_HML um array JSON privado com org, user, cpf, tenant, clientId e secret por vínculo. Usar somente credenciais de homologação, sem misturar instituições. A rota consulta a primeira página de até 50 itens dos últimos seis dias mediante ação do gestor autorizado. Exibe código, data e status de itens não sigilosos sem salvar o teor ou seguir links de documentos. Confirmar o comportamento com o CNJ antes de considerar produção. O [art. 20 da Resolução 455](https://atos.cnj.jus.br/atos/detalhar/4509) trata dos efeitos do acesso ao conteúdo, inclusive por API.
+- Em **Meus avisos**, cada conta escolhe os próprios canais. E-mail exige endereço confirmado no Supabase Auth, chave de envio NEKA_RESEND_KEY e remetente verificado NEKA_RESEND_FROM. O SMTP de autenticação sozinho não habilita esta função. WhatsApp exige telefone brasileiro verificado no Auth, opt-in, API oficial, NEKA_WA_PHONE_ID, NEKA_WA_TOKEN, NEKA_WA_VERSION e NEKA_WA_TEMPLATE aprovado em pt_BR sem parâmetros. Exemplo de texto para submissão à Meta — “Você tem uma atualização na NEKA. Acesse sua conta para conferir a caixa de intimações e a agenda. Para deixar de receber estes avisos, desative o canal em Intimações.” Não cadastrar um telefone não verificado como confirmado.
+- Avisos não incluem conteúdo processual. A fila registra nova intimação, alteração e lembrete na véspera da data cadastrada. Ativar o agendamento de entrega somente após testar destinatário e custo com uma conta controlada. Em caso de falha incerta, conferir o provedor antes de qualquer reenvio. Aceite pelo provedor não comprova recebimento.
+
+## Instalação e verificação
+
+Aplicar a migração 20261216154630 após conferir o histórico. Antes disso, em banco local descartável, validar todas as migrações e rodar supabase/tests/djen_local.sql com rollback. Implantar sync-djen, judicial-center e send-judicial-alert com os módulos compartilhados e as configurações do repositório. A função judicial-center exige sessão válida, assinatura e o domínio configurado em NEKA_ALLOWED_ORIGINS. Todos os segredos ficam no servidor. Não usar variáveis VITE para eles.
+
+Para o worker, gerar uma chave aleatória de 32 bytes em hexadecimal no Vault sob o nome neka_djen_worker_token. O hash é atualizado pelo administrador sem retornar a chave. Se NEKA_DJEN_WORKER_TOKEN estiver preenchido nas funções, ele terá prioridade e precisará coincidir com o Vault. Usar chaves distintas por ambiente.
 
 ```sql
-select cron.schedule('neka-djen-pilot','* * * * *', $job$
-  select net.http_post(
-    url := 'https://' || ref.decrypted_secret || '.supabase.co/functions/v1/sync-djen',
-    headers := jsonb_build_object('Content-Type','application/json','x-neka-djen',tok.decrypted_secret),
-    body := '{}'::jsonb,
-    timeout_milliseconds := 44000
-  )
-  from vault.decrypted_secrets ref cross join vault.decrypted_secrets tok
-  where ref.name='neka_djen_project_ref' and ref.decrypted_secret ~ '^[a-z0-9]{20}$'
-    and tok.name='neka_djen_worker_token' and length(tok.decrypted_secret)>=32;
-$job$);
+update private.djen_gate set token_hash=(
+ select encode(sha256(convert_to(decrypted_secret,'UTF8')),'hex')
+ from vault.decrypted_secrets where name='neka_djen_worker_token'
+);
 ```
 
-## Supervisão e pausa
+Em homologação o job neka-djen-pilot usa pg_cron e pg_net por minuto, apenas se há acompanhamentos habilitados, elegíveis e devidos. Para reproduzir em outro ambiente, conferir a referência do projeto no arquivo de implantação em docs. O agendamento para send-judicial-alert é separado e fica desligado sem provedores. Quando autorizado, chamar via POST a cada minuto com o mesmo mecanismo de autenticação. Há uma reserva por execução. Não usar o token em texto simples em comandos ou em logs.
 
-A primeira janela começa 13 dias antes da adesão. Depois, o serviço revisita os sete últimos dias consultados, com janela total de até 14 dias por execução para recuperar atrasos. Uma busca bem-sucedida agenda o próximo ciclo para dali a uma hora ou um minuto se houver atraso de datas. A interface atualiza a cada dois minutos enquanto aberta. Uma indisponibilidade mantém o último intervalo concluído. O status de atraso aparece após duas horas. Cancelamentos só aparecem se retornarem explicitamente na janela consultada. A ausência de um item não apaga o registro anterior.
-
-Verificar invocações e códigos HTTP da função, além do cron. O sucesso do cron indica enfileiramento HTTP. Acompanhar diariamente as falhas e atrasos com a consulta agregada abaixo, considerando pausas por assinatura. A função limita cada busca a cinco páginas de 100 itens. Resposta parcial, falha ou mudança de contrato exige conferência manual. O projeto não armazena texto integral, nomes de destinatários ou credenciais judiciais neste módulo. Só segue endereços oficiais para consulta pública e certidão, aberta de forma manual.
+A primeira janela começa 13 dias antes do cadastro. A consulta seguinte revisita sete dias, com janelas de até 14 dias para recuperar atrasos. Meta de uma hora entre consultas por filtro, limite global teórico de 60 consultas por hora. A caixa atualiza a cada dois minutos enquanto aberta. Atrasos acima de duas horas aparecem na interface. Mais de cinco páginas de 100 itens, falha ou contrato inesperado interrompem o avanço. Um erro mantém a última janela concluída. Manter o piloto abaixo do limite e revisar diariamente as lacunas.
 
 ```sql
 select count(*) filter(where failed) as falhas,
-       count(*) filter(where coalesce(checked_at,created_at)<now()-interval '2 hours') as atrasados
+ count(*) filter(where coalesce(checked_at,created_at)<now()-interval '2 hours') as atrasados
 from public.djen_watches where enabled;
+select state,channel,count(*) from private.judicial_outbox group by state,channel;
 ```
 
-Para suspender a rotina, executar `select cron.unschedule('neka-djen-pilot');`, desativar a função e revogar o segredo dedicado. Reverter o frontend se necessário. Preservar os dados para análise e comunicar os escritórios sobre qualquer lacuna de cobertura.
-
-## Referências
-
-- [Resolução CNJ 455/2022 consolidada, especialmente artigos 11 a 13 e 18 a 20](https://atos.cnj.jus.br/atos/detalhar/4509)
-- [Contrato público do DJEN no ambiente de homologação do CNJ](https://hcomunicaapi.cnj.jus.br/swagger/index.html)
-- [Agendamento de funções no Supabase](https://supabase.com/docs/guides/functions/schedule-functions)
+Confirmar 403 sem credenciais, 204 com worker autorizado e fila vazia e conferir HTTP das execuções. Antes da produção, validar com intimação pública autorizada de referência do TJPA e de outro tribunal por OAB e por processo. Verificar a agenda, o isolamento e o consentimento por canal. Revisar FAQ, contrato, política de privacidade e retenção. Para pausar, usar cron.unschedule com o nome do job, suspender as funções e revogar segredos do ambiente correspondente. Preservar a base e comunicar eventuais lacunas.

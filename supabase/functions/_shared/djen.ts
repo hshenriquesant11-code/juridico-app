@@ -1,5 +1,12 @@
-export type Lookup = { number_cnj: string; start_day: string; end_day: string };
+export type Lookup = {
+  number_cnj: string | null;
+  bar_number?: string | null;
+  bar_state?: string | null;
+  start_day: string;
+  end_day: string;
+};
 export type Notice = {
+  process_number?: string;
   source_id: string;
   available_on: string;
   court: string;
@@ -38,14 +45,28 @@ function cooldown(r: Response) {
   return reset > Date.now() / 1000 ? Math.ceil(reset - Date.now() / 1000) : 900;
 }
 export async function lookup(q: Lookup, request: typeof fetch = fetch) {
-  check(/^\d{20}$/.test(q.number_cnj) && day(q.start_day) <= day(q.end_day));
+  check(day(q.start_day) <= day(q.end_day));
+  const filter: Record<string, string> = {};
+  if (q.number_cnj) {
+    check(/^\d{20}$/.test(q.number_cnj));
+    filter.numeroProcesso = q.number_cnj;
+  } else {
+    check(
+      q.bar_number &&
+        /^[1-9]\d{0,8}[A-Z]?$/.test(q.bar_number) &&
+        q.bar_state &&
+        /^[A-Z]{2}$/.test(q.bar_state),
+    );
+    filter.numeroOab = q.bar_number;
+    filter.ufOab = q.bar_state;
+  }
   const rows: Notice[] = [];
   const seen = new Set<string>();
   let total: number | undefined;
   for (let page = 1; page <= 5; page++) {
     const url = new URL("https://comunicaapi.pje.jus.br/api/v1/comunicacao");
     url.search = new URLSearchParams({
-      numeroProcesso: q.number_cnj,
+      ...filter,
       dataDisponibilizacaoInicio: q.start_day,
       dataDisponibilizacaoFim: q.end_day,
       itensPorPagina: "100",
@@ -81,7 +102,9 @@ export async function lookup(q: Lookup, request: typeof fetch = fetch) {
       const npu =
         x.numero_processo ?? x.numeroProcesso ?? x.numeroprocessocommascara;
       check(
-        typeof npu === "string" && npu.replace(/[.-]/g, "") === q.number_cnj,
+        typeof npu === "string" &&
+          /^\d{20}$/.test(npu.replace(/[.-]/g, "")) &&
+          (!q.number_cnj || npu.replace(/[.-]/g, "") === q.number_cnj),
       );
       check(
         (typeof x.id === "string" || Number.isSafeInteger(x.id)) &&
@@ -102,6 +125,21 @@ export async function lookup(q: Lookup, request: typeof fetch = fetch) {
       )
         continue;
       check(x.meio === "D");
+      if (!q.number_cnj) {
+        check(Array.isArray(x.destinatarioadvogados));
+        check(
+          x.destinatarioadvogados.some((a) => {
+            const lawyer = record(record(a).advogado);
+            return (
+              String(lawyer.numero_oab)
+                .trim()
+                .toUpperCase()
+                .replace(/^0+/, "") === q.bar_number &&
+              lawyer.uf_oab === q.bar_state
+            );
+          }),
+        );
+      }
       const available = day(x.data_disponibilizacao ?? x.dataDisponibilizacao);
       check(available >= q.start_day && available <= q.end_day);
       check(
@@ -110,6 +148,7 @@ export async function lookup(q: Lookup, request: typeof fetch = fetch) {
           typeof x.ativo === "boolean",
       );
       rows.push({
+        ...(!q.number_cnj ? { process_number: npu.replace(/[.-]/g, "") } : {}),
         source_id: String(x.id),
         court: x.siglaTribunal,
         unit_name: typeof x.nomeOrgao === "string" ? x.nomeOrgao : null,

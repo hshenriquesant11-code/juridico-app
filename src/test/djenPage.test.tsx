@@ -9,7 +9,9 @@ it("só inicia com processo e autorização explícitos", async () => {
     await screen.findByRole("heading", { name: "Intimações" }),
   ).toBeInTheDocument();
   expect(await screen.findByText(/ainda não acompanha/)).toBeInTheDocument();
-  expect(screen.getByRole("checkbox")).not.toBeChecked();
+  expect(
+    screen.getByRole("checkbox", { name: /Confirmo que o processo/ }),
+  ).not.toBeChecked();
   const user = userEvent.setup();
   await user.type(
     screen.getByLabelText(/Número CNJ/),
@@ -41,4 +43,17 @@ it("mantém a exigência de assinatura na caixa", async () => {
   expect(
     screen.queryByRole("heading", { name: "Intimações" }),
   ).not.toBeInTheDocument();
+});
+it("aceita seccional e inscrição sem exigir CNPJ ou caso", async () => {
+  const user = userEvent.setup();
+  renderApp("/intimacoes");
+  await user.click(await screen.findByText("Acompanhar pela OAB"));
+  const action = screen.getByRole("button", { name: "Acompanhar OAB" });
+  expect(action).toBeDisabled();
+  await user.selectOptions(screen.getByLabelText(/Seccional/), "PA");
+  await user.type(screen.getByLabelText("Inscrição da OAB"), "1234A");
+  expect(
+    screen.getByRole("checkbox", { name: /Tenho autorização/ }),
+  ).toBeRequired();
+  expect(action).toBeEnabled();
 });

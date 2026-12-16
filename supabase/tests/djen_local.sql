@@ -45,7 +45,57 @@ reset role;
 set local role authenticated;
 update public.djen_notices set reviewed=true;
 do $$ begin if (select count(*) from public.djen_notices where reviewed)<>1 then raise exception 'review';end if; end $$;
+insert into public.judicial_preferences(organization_id,user_id,email_enabled,whatsapp_enabled)
+values(current_setting('qa.a')::uuid,auth.uid(),true,true)
+on conflict(organization_id,user_id) do update set organization_id=excluded.organization_id,user_id=excluded.user_id,email_enabled=true,whatsapp_enabled=true;
+insert into public.case_movements(organization_id,case_id,summary,movement_day) select organization_id,id,'Juntada',current_date from public.cases;
+insert into public.djen_watches(organization_id,oab,uf) values(current_setting('qa.a')::uuid,'1234','PA');
+reset role;
+update public.djen_watches set due_at=now()+interval '1 hour' where npu is not null;
+update private.djen_gate set available_at=now();
+do $$ declare w record;begin
+ select * into strict w from public.claim_djen();
+ if w.bar_number is distinct from '1234' or w.bar_state is distinct from 'PA' then raise exception 'OAB';end if;
+ perform public.finish_djen(w.watch_id,w.token,w.end_day,jsonb_build_array(
+ jsonb_build_object('source_id','1','process_number','00000011020268140001','available_on',w.end_day,'court','QA','canceled',false),
+ jsonb_build_object('source_id','2','process_number','00000011020268140001','available_on',w.end_day,'court','QA','canceled',false)),0);
+ if (select count(*) from public.djen_notices)<>2 then raise exception 'duplicate by OAB';end if;
+end $$;
+set local role authenticated;
+select public.schedule_djen_task(current_setting('qa.a')::uuid,'2','Conferir documento',(now() at time zone 'America/Sao_Paulo')::date+1);
+do $$ begin
+ if not exists(select from public.tasks where title='Conferir documento' and case_id is not null and priority='high') then raise exception 'not scheduled';end if;
+ begin
+ perform public.schedule_djen_task(current_setting('qa.a')::uuid,'2','Duplicata',current_date);
+ raise exception 'duplicate accepted';
+ exception when others then if sqlerrm <> 'task already scheduled' then raise; end if; end;
+end $$;
+update public.judicial_preferences set whatsapp_enabled=false;
+reset role;
+set local role service_role;
+do $$ declare a record; b record;begin
+ select * into strict a from public.claim_judicial_alert(array['email','whatsapp']);
+ select * into strict b from public.claim_judicial_alert(array['email','whatsapp']);
+ if a.medium<>'email' or b.medium<>'email' or a.topic=b.topic then raise exception 'wrong alert';end if;
+ if exists(select from public.claim_judicial_alert(array['email','whatsapp'])) then raise exception 'unexpected delivery';end if;
+ perform public.close_judicial_alert(a.alert_id,'accepted');
+end $$;
+reset role;
+set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
+do $$ begin
+ if exists(select from public.judicial_preferences) or exists(select from public.case_movements) then raise exception 'tenant leak';end if;
+ begin
+ perform public.schedule_djen_task(current_setting('qa.a')::uuid,'2','Vazamento',current_date);
+ raise exception 'cross tenant scheduling';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+update public.djen_watches set enabled=false where oab is not null;
+update public.djen_watches set due_at=now() where npu is not null;
+update private.djen_gate set available_at=now();
+
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
+set local role authenticated;
 do $$ begin
  if exists(select id from public.djen_watches) or exists(select 1 from public.djen_notices) then raise exception 'tenant leak';end if;
 end $$;

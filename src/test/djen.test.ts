@@ -92,3 +92,36 @@ describe("DJEN público", () => {
     });
   });
 });
+it("confere número e seccional da OAB, mantendo o processo", async () => {
+  const bar = {
+    ...query,
+    number_cnj: null,
+    bar_number: "1234",
+    bar_state: "PA",
+  };
+  const get = vi.fn().mockResolvedValueOnce(
+    response([
+      {
+        ...item,
+        destinatarioadvogados: [
+          { advogado: { numero_oab: "001234", uf_oab: "PA" } },
+        ],
+      },
+    ]),
+  );
+  expect((await lookup(bar, get)).rows[0].process_number).toBe(number_cnj);
+  expect(get.mock.calls[0][0].searchParams.get("numeroOab")).toBe("1234");
+  expect(get.mock.calls[0][0].searchParams.has("numeroProcesso")).toBe(false);
+  await expect(
+    lookup(bar, async () =>
+      response([
+        {
+          ...item,
+          destinatarioadvogados: [
+            { advogado: { numero_oab: "1234", uf_oab: "AM" } },
+          ],
+        },
+      ]),
+    ),
+  ).rejects.toThrow();
+});

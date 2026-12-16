@@ -4,19 +4,26 @@ import { useOrganization } from "../../app/providers/OrganizationContext";
 import { useAuth } from "../../app/providers/useAuth";
 import { formatNpu, normalizeNpu } from "./number";
 import type { Notice } from "../../../supabase/functions/_shared/djen";
+import { BarForm, Deadline, OfficeTools } from "./Tools";
 import "./djen.css";
 
 type Watch = {
   id: string;
-  case_id: string;
-  npu: string;
+  case_id: string | null;
+  npu: string | null;
+  oab: string | null;
+  uf: string | null;
   enabled: boolean;
   created_at: string;
   checked_at: string | null;
   through_day: string | null;
   failed: boolean;
 };
-type Entry = Notice & { watch_id: string; reviewed: boolean };
+type Entry = Notice & {
+  task_id: string | null;
+  watch_id: string;
+  reviewed: boolean;
+};
 type Case = {
   id: string;
   benefit_type: string;
@@ -68,7 +75,7 @@ function Inbox({ org, role }: { org: string; role: string }) {
         const { data, error } = await client!
           .from("djen_watches")
           .select(
-            "id,case_id,npu,enabled,created_at,checked_at,through_day,failed",
+            "id,case_id,npu,oab,uf,enabled,created_at,checked_at,through_day,failed",
           )
           .eq("organization_id", org)
           .order("id")
@@ -105,7 +112,7 @@ function Inbox({ org, role }: { org: string; role: string }) {
       const { data, error } = await client!
         .from("djen_notices")
         .select(
-          "watch_id,source_id,court,unit_name,available_on,certificate,canceled,reviewed",
+          "watch_id,source_id,task_id,process_number,court,unit_name,available_on,certificate,canceled,reviewed",
         )
         .eq("organization_id", org)
         .eq("reviewed", reviewed)
@@ -189,9 +196,10 @@ function Inbox({ org, role }: { org: string; role: string }) {
         </a>
       </header>
       <aside>
-        Somente intimações públicas dos processos acompanhados. Confira os
-        canais oficiais, inclusive o Domicílio Judicial Eletrônico. A data de
-        disponibilização não indica o prazo. A revisão é interna ao escritório.
+        Intimações públicas por processo ou OAB. Confira a quem cada publicação
+        se destina. Confira os canais oficiais, inclusive o Domicílio Judicial
+        Eletrônico. A data de disponibilização não indica o prazo. A revisão é
+        interna ao escritório.
       </aside>
       {trouble && (
         <p role="alert">
@@ -231,19 +239,24 @@ function Inbox({ org, role }: { org: string; role: string }) {
           </p>
         )}
         {inbox.data?.slice(0, 20).map((row) => {
-          const w = watches.data?.find((x) => x.id === row.watch_id);
+          const w =
+            watches.data?.find((x) => x.npu === row.process_number) ??
+            watches.data?.find((x) => x.id === row.watch_id);
           return (
             <article key={row.watch_id + row.source_id}>
               <div>
                 <strong>
                   {row.canceled ? "Cancelamento informado · " : ""}
-                  {row.court} · {w ? formatNpu(w.npu) : "Processo"}
+                  {row.court} ·{" "}
+                  {row.process_number
+                    ? formatNpu(row.process_number)
+                    : "Processo"}
                 </strong>
                 <p>
                   {row.unit_name} · Disponibilização em {date(row.available_on)}{" "}
                   · DJEN #{row.source_id}
                 </p>
-                {w && (
+                {w?.case_id && (
                   <p>{label(cases.data?.find((c) => c.id === w.case_id))}</p>
                 )}
                 {row.certificate && (
@@ -270,6 +283,15 @@ function Inbox({ org, role }: { org: string; role: string }) {
                     : "Marcar como conferida"}
                 </button>
               )}
+              {(manager || role === "lawyer") && !row.canceled && (
+                <Deadline source={row.source_id} task={row.task_id} />
+              )}
+              {row.canceled && row.task_id && (
+                <p role="alert">
+                  Revise a tarefa vinculada. O cancelamento não altera a agenda
+                  automaticamente.
+                </p>
+              )}
             </article>
           );
         })}
@@ -283,15 +305,20 @@ function Inbox({ org, role }: { org: string; role: string }) {
         </div>
       </section>
       <section>
-        <h2>Processos acompanhados</h2>
+        <h2>Processos e inscrições acompanhados</h2>
+        {manager && <BarForm />}
         {watches.data?.length === 0 && (
           <p>O escritório ainda não acompanha processos pelo DJEN.</p>
         )}
         {watches.data?.map((w) => (
           <article key={w.id}>
             <div>
-              <strong>{formatNpu(w.npu)}</strong>
-              <p>{label(cases.data?.find((c) => c.id === w.case_id))}</p>
+              <strong>
+                {w.npu ? formatNpu(w.npu) : "OAB/" + w.uf + " " + w.oab}
+              </strong>
+              {w.case_id && (
+                <p>{label(cases.data?.find((c) => c.id === w.case_id))}</p>
+              )}
               <b>{status(w, watches.dataUpdatedAt)}</b>
               {w.checked_at && (
                 <p>
@@ -390,6 +417,11 @@ function Inbox({ org, role }: { org: string; role: string }) {
           </p>
         )}
       </section>
+      <OfficeTools
+        cases={(cases.data ?? []).map((c) => ({ id: c.id, label: label(c) }))}
+        watches={watches.data ?? []}
+        canEdit={manager || role === "lawyer"}
+      />
     </section>
   );
 }

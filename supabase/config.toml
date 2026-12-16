@@ -445,3 +445,11 @@ verify_jwt = false
 # Scheduled server call. Only a dedicated high-entropy secret is accepted.
 [functions.sync-djen]
 verify_jwt = false
+
+# Dedicated worker token, checked before claiming any delivery.
+[functions.send-judicial-alert]
+verify_jwt = false
+
+# Validates the session through Auth plus organization and AAL through RLS.
+[functions.judicial-center]
+verify_jwt = false

@@ -1,20 +1,9 @@
-import { createClient } from "@supabase/supabase-js";
+import { authorizedWorker } from "../_shared/worker.ts";
 import { lookup, Pause, type Lookup, type Notice } from "../_shared/djen.ts";
 type Claim = Lookup & { watch_id: string; token: string };
 Deno.serve(async (request) => {
-  const secret = Deno.env.get("NEKA_DJEN_WORKER_TOKEN");
-  if (
-    request.method !== "POST" ||
-    !secret ||
-    secret.length < 32 ||
-    request.headers.get("x-neka-djen") !== secret
-  )
-    return new Response(null, { status: 403 });
-  const admin = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    { auth: { persistSession: false, autoRefreshToken: false } },
-  );
+  const admin = await authorizedWorker(request);
+  if (!admin) return new Response(null, { status: 403 });
   const { data, error } = await admin.rpc("claim_djen");
   if (error) return new Response(null, { status: 503 });
   const job: Claim | undefined = data?.[0];

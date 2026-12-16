@@ -17,7 +17,7 @@ export function DjenBadge() {
         .eq("organization_id", org!)
         .eq("reviewed", false);
       if (error) throw error;
-      return count;
+      return count ?? null;
     },
   });
   if (subscriptionStatus !== "active" || !org) return null;
