@@ -1,5 +1,7 @@
 import { it, expect } from "vitest";
 import {
+  cardLink,
+  cardEnvironment,
   annualInvoice,
   cardState,
 } from "../../supabase/functions/_shared/annual-card";
@@ -118,4 +120,39 @@ it("trata a venda à vista como uma única compra sem assinatura", () => {
   expect(() =>
     cardState({ ...bill, payments: [{ ...single, customer: "wrong" }] }),
   ).toThrow();
+});
+
+it("aceita somente a combinação exata de domínio, projeto e ambiente", () => {
+  const stage = "https://ypmyhdozqneuchtvhygm.supabase.co";
+  const app = "https://app.nekajuridico.com.br";
+  const live = "https://hseympfpcqcygdygiafj.supabase.co";
+  const preview = "https://neka-staging.pages.dev";
+  expect(cardEnvironment(live, "production", app)).toBe("production");
+  expect(cardEnvironment(stage, "sandbox", preview)).toBe("sandbox");
+  for (const origin of [
+    null,
+    "http://localhost:5173",
+    app + ".example.org",
+    preview,
+  ])
+    expect(cardEnvironment(live, "production", origin)).toBeNull();
+  expect(cardEnvironment(stage, "production", app)).toBeNull();
+  expect(cardEnvironment(live, "sandbox", preview)).toBeNull();
+  expect(cardEnvironment(live, undefined, app)).toBeNull();
+});
+it("não mistura fatura de teste e produção", () => {
+  const live = "https://www.asaas.com/i/test_012-3";
+  const stage = "https://sandbox.asaas.com/i/test_012-3";
+  expect(cardLink(live, "production")).toBe(live);
+  expect(cardLink(stage, "sandbox")).toBe(stage);
+  expect(cardLink(live, "sandbox")).toBeNull();
+  for (const url of [
+    stage,
+    live + "?next=other",
+    "https://www.asaas.com.evil.test/i/abc",
+    "https://www.asaas.com@evil.test/i/abc",
+    "http://www.asaas.com/i/abc",
+    null,
+  ])
+    expect(cardLink(url, "production")).toBeNull();
 });

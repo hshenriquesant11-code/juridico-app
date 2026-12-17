@@ -65,11 +65,13 @@ function previewParts(plan: BillingPlanCode, count: number) {
 const cardSandbox =
   window.location.hostname === "neka-staging.pages.dev" ||
   import.meta.env.MODE === "test";
+const cardAvailable =
+  cardSandbox || window.location.origin === "https://app.nekajuridico.com.br";
 const methods = [
-  ...(cardSandbox
+  ...(cardAvailable
     ? [{ code: "CREDIT_CARD", name: "Cartão de crédito" } as const]
     : []),
-  { code: "UNDEFINED", name: "Escolher no Asaas" },
+  { code: "UNDEFINED", name: "Retomar cobrança anterior do Asaas" },
   { code: "PIX", name: "Pix" },
   { code: "BOLETO", name: "Boleto bancário" },
 ] as const;
@@ -86,7 +88,8 @@ export function SubscriptionPanel() {
   const [selectedPlan, setSelectedPlan] = useState<BillingPlanCode | null>(
     null,
   );
-  const [billingType, setBillingType] = useState<BillingType>("UNDEFINED");
+  const [billingType, setBillingType] = useState<BillingType>("PIX");
+  const [hasLegacy, setHasLegacy] = useState(false);
   const [parts, setParts] = useState(1);
   const manual =
     billingType === "CREDIT_CARD" &&
@@ -164,7 +167,11 @@ export function SubscriptionPanel() {
           const responseBody = (await context
             .clone()
             .json()
-            .catch(() => null)) as { error?: unknown } | null;
+            .catch(() => null)) as {
+            error?: unknown;
+            legacyCheckout?: boolean;
+          } | null;
+          if (responseBody?.legacyCheckout === true) setHasLegacy(true);
 
           if (typeof responseBody?.error === "string") {
             message = responseBody.error;
@@ -310,6 +317,8 @@ export function SubscriptionPanel() {
               aria-pressed={selected}
               onClick={() => {
                 setSelectedPlan(item.code);
+                if (billingType === "UNDEFINED") setBillingType("PIX");
+                setHasLegacy(false);
                 setParts(1);
               }}
             >
@@ -410,26 +419,29 @@ export function SubscriptionPanel() {
                       role="group"
                       aria-labelledby="payment-method"
                     >
-                      {methods.map((method) => (
-                        <button
-                          key={method.code}
-                          type="button"
-                          className={
-                            "billing-payment-option " +
-                            (method.code === billingType ? "is-selected" : "")
-                          }
-                          aria-pressed={method.code === billingType}
-                          onClick={() => setBillingType(method.code)}
-                        >
-                          {method.name}
-                        </button>
-                      ))}
+                      {methods
+                        .filter((m) => m.code !== "UNDEFINED" || hasLegacy)
+                        .map((method) => (
+                          <button
+                            key={method.code}
+                            type="button"
+                            className={
+                              "billing-payment-option " +
+                              (method.code === billingType ? "is-selected" : "")
+                            }
+                            aria-pressed={method.code === billingType}
+                            onClick={() => setBillingType(method.code)}
+                          >
+                            {method.name}
+                          </button>
+                        ))}
                     </div>
                     {billingType === "CREDIT_CARD" ? (
                       <>
                         <p className="billing-notice">
-                          Ambiente de teste. Use somente dados fictícios na
-                          página do Asaas.
+                          {cardSandbox
+                            ? "Ambiente de teste. Use somente dados fictícios na página do Asaas."
+                            : "Informe os dados do cartão somente na página do Asaas. O preço é o mesmo em todas as formas de pagamento."}
                         </p>
                         {manual ? (
                           <>
@@ -474,7 +486,7 @@ export function SubscriptionPanel() {
                     ) : (
                       <small>
                         Você conclui o pagamento no ambiente do Asaas.
-                        {cardSandbox &&
+                        {cardAvailable &&
                           selectedPlan &&
                           selectedPlan !== "monthly_launch" &&
                           " Esta opção gera uma assinatura recorrente. Para pagar o ano sem renovação automática, escolha Cartão de crédito aqui na NEKA."}
@@ -593,6 +605,12 @@ export function SubscriptionPanel() {
                 Solicitação de assinatura criada.
               </h2>
               <p>{checkoutResult.message}</p>
+              {billingType === "CREDIT_CARD" && !manual && (
+                <p>
+                  R$ 59,90 no primeiro mês. Renovação automática de R$ 115,00
+                  por mês.
+                </p>
+              )}
               {manual && plan && (
                 <p>
                   {plan.name} · {plan.price} ·{" "}
