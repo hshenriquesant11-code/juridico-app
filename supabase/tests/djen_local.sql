@@ -23,6 +23,11 @@ begin
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
 do $$ begin
+ if exists(select 1 from public.cases) then raise exception 'unexpected default section'; end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+ perform public.office_sections(current_setting('qa.a')::uuid,'00000000-0000-4000-8000-000000000003'::uuid,array['casos','intimacoes']);
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
+ if (select count(*) from public.cases) <> 1 then raise exception 'fixture needs visible case'; end if;
  begin insert into public.djen_watches(organization_id,case_id,npu) select organization_id,id,'00000011020268140001' from public.cases;
  raise exception 'collaborator permitted'; exception when insufficient_privilege then null; end;
 end $$;

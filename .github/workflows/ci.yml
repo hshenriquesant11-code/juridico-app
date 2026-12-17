@@ -32,6 +32,8 @@ jobs:
         run: npm run format:check
       - name: Test
         run: npm run test
+      - name: Test database permissions in memory
+        run: npm run test:db
       - name: Audit dependencies
         run: npm audit --audit-level=high
       - name: Production build
