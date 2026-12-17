@@ -1,3 +1,9 @@
+import {
+  cardEnvironment,
+  cardLink,
+  annualInvoice,
+  type CardPayment,
+} from "../_shared/annual-card.ts";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   jsonResponse,
@@ -362,12 +368,41 @@ Deno.serve(async (request) => {
       organizationId?: unknown;
       planCode?: unknown;
       billingType?: unknown;
+      installments?: unknown;
       customerDocument?: unknown;
     } | null;
     const organizationId =
       typeof payload?.organizationId === "string" ? payload.organizationId : "";
     const planCode = payload?.planCode;
     const billingType = payload?.billingType;
+    const card = billingType === "CREDIT_CARD";
+    const cardEnv = cardEnvironment(
+      supabaseUrl,
+      Deno.env.get("ASAAS_ENVIRONMENT")?.trim(),
+      request.headers.get("origin"),
+    );
+    if (card && !cardEnv)
+      return jsonResponse(
+        request,
+        {
+          error:
+            "O cartão está disponível apenas no aplicativo oficial do ambiente configurado.",
+        },
+        403,
+      );
+    const manual = card && planCode !== "monthly_launch";
+    const parts = payload?.installments ?? 1;
+    if (
+      typeof parts !== "number" ||
+      !Number.isSafeInteger(parts) ||
+      parts < 1 ||
+      parts > (manual ? 12 : 1)
+    )
+      return jsonResponse(
+        request,
+        { error: "Número de parcelas inválido." },
+        400,
+      );
 
     if (
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
@@ -386,7 +421,8 @@ Deno.serve(async (request) => {
     if (
       billingType !== "UNDEFINED" &&
       billingType !== "PIX" &&
-      billingType !== "BOLETO"
+      billingType !== "BOLETO" &&
+      !card
     ) {
       return jsonResponse(
         request,
@@ -426,6 +462,89 @@ Deno.serve(async (request) => {
     }
 
     const plan = readPlan(planCode);
+    if (
+      card &&
+      (plan.introPriceMinor !==
+        (planCode === "monthly_launch"
+          ? 5990
+          : planCode === "founder_annual"
+            ? 59700
+            : 99700) ||
+        plan.renewalPriceMinor !==
+          (planCode === "monthly_launch" ? 11500 : 99700))
+    )
+      return jsonResponse(
+        request,
+        {
+          error:
+            "Os valores do plano precisam de conferência. Nenhuma cobrança foi criada.",
+        },
+        409,
+      );
+    const access = await userClient.rpc("office_trial", {
+      p_org: organizationId,
+      p_start: false,
+    });
+    if (access.error || access.data?.state === "internal")
+      return jsonResponse(
+        request,
+        { error: "Este escritório não está disponível para contratação." },
+        403,
+      );
+    const expired = await admin
+      .from("billing_subscriptions")
+      .update({ status: "expired", updated_at: new Date().toISOString() })
+      .eq("organization_id", organizationId)
+      .not("card_parts", "is", null)
+      .eq("status", "active")
+      .lte("current_period_end", new Date().toISOString());
+    if (expired.error) throw Error("Falha ao conferir o período");
+    if (planCode === "founder_annual") {
+      const prior = await admin
+        .from("billing_subscriptions")
+        .select("id")
+        .eq("organization_id", organizationId)
+        .eq("plan_code", "neka_founder_annual")
+        .not("current_period_start", "is", null)
+        .limit(1);
+      if (prior.error || prior.data?.length)
+        return jsonResponse(
+          request,
+          {
+            error:
+              "A oferta já foi utilizada. Escolha o plano Anual para renovar.",
+          },
+          409,
+        );
+    }
+    const cardResponse = (p: CardPayment, order: string, customer: string) => {
+      if (
+        !cardLink(p.invoiceUrl, cardEnv) ||
+        p.externalReference !== order ||
+        p.customer !== customer ||
+        p.subscription ||
+        p.status !== "PENDING" ||
+        p.billingType !== "CREDIT_CARD" ||
+        !!p.installment !== parts > 1 ||
+        p.deleted
+      )
+        throw Error("Confira a fatura no Asaas antes de continuar.");
+      return jsonResponse(request, {
+        success: true,
+        status: "pending",
+        planCode,
+        billingType,
+        installments: parts,
+        cycle: "annual",
+        currency: "BRL",
+        introAmountMinor: plan.introPriceMinor,
+        renewalAmountMinor: plan.renewalPriceMinor,
+        paymentUrl: p.invoiceUrl,
+        message:
+          "Pagamento único do ano, sem renovação automática. Pague na página segura do Asaas.",
+      });
+    };
+
     const introAmount = Number((plan.introPriceMinor / 100).toFixed(2));
     const { data: organization, error: organizationError } = await admin
       .from("organizations")
@@ -464,7 +583,7 @@ Deno.serve(async (request) => {
     const { data: existing, error: existingError } = await admin
       .from("billing_subscriptions")
       .select(
-        "id, status, provider_subscription_id, provider_customer_id, checkout_stage, checkout_billing_type, checkout_lease_until, plan_code, amount_minor, renewal_amount_minor, founder_slot",
+        "id, status, provider_subscription_id, provider_customer_id, checkout_stage, checkout_billing_type, checkout_lease_until, plan_code, amount_minor, renewal_amount_minor, founder_slot,card_parts,card_first_id",
       )
       .eq("organization_id", organizationId)
       .in("status", ["pending", "active", "past_due"])
@@ -472,6 +591,20 @@ Deno.serve(async (request) => {
     if (existingError)
       throw new Error("Não foi possível verificar a assinatura atual.");
 
+    // Legacy orders keep their original payment link. New annual contracts
+    // require an explicit method so the customer cannot start recurring card billing.
+    if (
+      !existing &&
+      billingType === "UNDEFINED" &&
+      planCode !== "monthly_launch"
+    )
+      return jsonResponse(
+        request,
+        {
+          error: "Selecione Pix, boleto ou cartão na NEKA antes de continuar.",
+        },
+        409,
+      );
     if (existing && existing.status !== "pending") {
       return jsonResponse(
         request,
@@ -532,11 +665,13 @@ Deno.serve(async (request) => {
         existing.plan_code === plan.planCode &&
         Number(existing.amount_minor) === plan.introPriceMinor &&
         Number(existing.renewal_amount_minor) === plan.renewalPriceMinor &&
-        existing.checkout_billing_type === billingType;
+        existing.checkout_billing_type === billingType &&
+        existing.card_parts === (manual ? parts : null);
       if (!sameCheckout) {
         return jsonResponse(
           request,
           {
+            legacyCheckout: existing.checkout_billing_type === "UNDEFINED",
             error:
               "Já existe uma tentativa de contratação para este escritório com outro plano ou forma de pagamento. Resolva essa tentativa antes de iniciar outra.",
           },
@@ -544,6 +679,15 @@ Deno.serve(async (request) => {
         );
       }
 
+      if (manual && existing.card_first_id && existing.provider_customer_id) {
+        const first = await asaasRequest<CardPayment>(
+          "/payments/" + encodeURIComponent(existing.card_first_id),
+          "GET",
+        );
+        if (first.id !== existing.card_first_id)
+          throw Error("Fatura divergente");
+        return cardResponse(first, existing.id, existing.provider_customer_id);
+      }
       if (existing.provider_subscription_id) {
         let paymentUrl: string | null = null;
         try {
@@ -571,7 +715,7 @@ Deno.serve(async (request) => {
             introAmountMinor: plan.introPriceMinor,
             renewalAmountMinor: plan.renewalPriceMinor,
             currency: "BRL",
-            paymentUrl,
+            paymentUrl: card ? cardLink(paymentUrl, cardEnv) : paymentUrl,
             founderSlot: existing.founder_slot,
             message: paymentUrl
               ? "A assinatura já foi criada. Conclua o primeiro pagamento para ativar o escritório."
@@ -629,6 +773,7 @@ Deno.serve(async (request) => {
           offer_code: plan.offerCode,
           checkout_stage: "created",
           checkout_billing_type: billingType,
+          card_parts: manual ? parts : null,
           checkout_lease_token: leaseToken,
           checkout_lease_until: new Date(Date.now() + 180_000).toISOString(),
         })
@@ -732,6 +877,44 @@ Deno.serve(async (request) => {
       // A previous subscription POST may also have completed without a response.
       // Search by the stable local subscription UUID; never issue another POST if uncertain.
       if (localSubscription.checkout_stage === "subscription_create_started") {
+        if (manual) {
+          const existingPayments = await asaasRequest<{
+            data: CardPayment[];
+            hasMore: boolean;
+          }>(
+            "/payments?limit=100&externalReference=" +
+              encodeURIComponent(localSubscription.id),
+            "GET",
+          );
+          const first = existingPayments.data.find(
+            (x) => parts === 1 || x.installmentNumber === 1,
+          );
+          if (
+            !first?.id ||
+            !providerCustomerId ||
+            existingPayments.hasMore ||
+            existingPayments.data.length !== parts ||
+            existingPayments.data.some(
+              (x) =>
+                x.installment !== first.installment ||
+                x.externalReference !== localSubscription.id ||
+                x.customer !== providerCustomerId,
+            )
+          )
+            throw Error("Parcelamento pendente de conferência no Asaas.");
+          const response = cardResponse(
+            first,
+            localSubscription.id,
+            providerCustomerId,
+          );
+          await releaseCheckoutLease(admin, localSubscription.id, leaseToken, {
+            card_first_id: first.id,
+            card_group_id: first.installment ?? null,
+            checkout_stage: "provider_linked",
+            checkout_last_error: null,
+          });
+          return response;
+        }
         const matches = await findAsaasSubscriptionsByExternalReference(
           localSubscription.id,
         );
@@ -787,7 +970,7 @@ Deno.serve(async (request) => {
             introAmountMinor: plan.introPriceMinor,
             renewalAmountMinor: plan.renewalPriceMinor,
             currency: "BRL",
-            paymentUrl,
+            paymentUrl: card ? cardLink(paymentUrl, cardEnv) : paymentUrl,
             founderSlot,
             message: paymentUrl
               ? "A assinatura anterior foi localizada e vinculada. Conclua o primeiro pagamento para ativar o escritório."
@@ -820,6 +1003,9 @@ Deno.serve(async (request) => {
             name: customerName,
             email: user.email,
             cpfCnpj: customerDocument,
+            ...(card && cardEnv === "sandbox"
+              ? { notificationDisabled: true }
+              : {}),
             externalReference: organizationId,
           },
         );
@@ -872,6 +1058,33 @@ Deno.serve(async (request) => {
       await updateCheckout(admin, localSubscription.id, leaseToken, {
         checkout_stage: "subscription_create_started",
       });
+      if (manual) {
+        const first = await asaasRequest<CardPayment>(
+          "/payments",
+          "POST",
+          annualInvoice(
+            providerCustomerId,
+            localSubscription.id,
+            plan.introPriceMinor,
+            parts,
+            dateTomorrowBrazil(),
+            plan.description,
+          ),
+        );
+        if (!first.id) throw Error("Fatura não confirmada");
+        const response = cardResponse(
+          first,
+          localSubscription.id,
+          providerCustomerId,
+        );
+        await releaseCheckoutLease(admin, localSubscription.id, leaseToken, {
+          card_first_id: first.id,
+          card_group_id: first.installment ?? null,
+          checkout_stage: "provider_linked",
+          checkout_last_error: null,
+        });
+        return response;
+      }
       const subscription = await asaasRequest<{ id: string; status?: string }>(
         "/subscriptions",
         "POST",
@@ -930,7 +1143,7 @@ Deno.serve(async (request) => {
           introAmountMinor: plan.introPriceMinor,
           renewalAmountMinor: plan.renewalPriceMinor,
           currency: "BRL",
-          paymentUrl,
+          paymentUrl: card ? cardLink(paymentUrl, cardEnv) : paymentUrl,
           founderSlot,
           message: paymentUrl
             ? "Assinatura criada. Conclua o primeiro pagamento para ativar o escritório. O preço recorrente será atualizado após a confirmação."
@@ -969,8 +1182,17 @@ Deno.serve(async (request) => {
   } catch (error) {
     console.error(
       "create-asaas-subscription failed",
-      error instanceof Error ? error.message : "Unknown error",
+      error instanceof AsaasHttpError ? error.status : "checkout_error",
     );
+    if (error instanceof AsaasHttpError)
+      return jsonResponse(
+        request,
+        {
+          error:
+            "O Asaas não confirmou a operação. Peça ao suporte para conferir a tentativa antes de pagar.",
+        },
+        502,
+      );
     const message =
       error instanceof Error
         ? error.message
