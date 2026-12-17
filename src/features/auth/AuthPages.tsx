@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useMemo,
   useState,
   type FormEvent,
@@ -10,9 +11,48 @@ import { z } from "zod";
 import { useAuth } from "../../app/providers/useAuth";
 
 const emailSchema = z.string().trim().email("Informe um e-mail válido.");
+const passwordHint =
+  "Use pelo menos 15 caracteres, com maiúscula, minúscula, número e símbolo.";
 const passwordSchema = z
   .string()
-  .min(10, "A senha deve ter pelo menos 10 caracteres.");
+  .refine(
+    (value) => Array.from(value).length >= 15,
+    "A senha deve ter pelo menos 15 caracteres.",
+  )
+  .regex(/[A-Z]/, "Inclua uma letra maiúscula de A a Z.")
+  .regex(/[a-z]/, "Inclua uma letra minúscula de a a z.")
+  .regex(/[0-9]/, "Inclua um número na senha.")
+  .regex(/[!-/:-@[-\x60{-~]/, "Inclua um símbolo como !, @ ou #.");
+
+function NewPasswordField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="auth-field">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        type="password"
+        autoComplete="new-password"
+        aria-describedby={id + "-hint"}
+        required
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Crie uma senha exclusiva"
+      />
+      <small className="password-hint" id={id + "-hint"}>
+        {passwordHint}
+      </small>
+    </div>
+  );
+}
 
 type ReturnLocation = { pathname?: string; search?: string; hash?: string };
 
@@ -47,8 +87,15 @@ function authErrorMessage(error: unknown, fallback: string) {
   if (message.includes("email not confirmed")) {
     return "Confirme seu e-mail antes de entrar. Verifique também a caixa de spam.";
   }
-  if (message.includes("password should be at least")) {
-    return "A senha não atende aos requisitos mínimos.";
+  if (
+    (error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "weak_password") ||
+    message.includes("password should be at least") ||
+    message.includes("password should contain")
+  ) {
+    return "Escolha outra senha. " + passwordHint;
   }
   if (message.includes("rate limit") || message.includes("too many requests")) {
     return "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.";
@@ -430,17 +477,11 @@ export function RegisterPage() {
             placeholder="nome@escritorio.com.br"
           />
         </label>
-        <label className="auth-field">
-          <span>Senha</span>
-          <input
-            type="password"
-            autoComplete="new-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="Mínimo de 10 caracteres"
-          />
-        </label>
+        <NewPasswordField
+          label="Senha"
+          value={password}
+          onChange={setPassword}
+        />
         <label className="auth-field">
           <span>Confirme sua senha</span>
           <input
@@ -669,17 +710,11 @@ export function ResetPasswordPage() {
           onSubmit={(event) => void submit(event)}
           noValidate
         >
-          <label className="auth-field">
-            <span>Nova senha</span>
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-              placeholder="Mínimo de 10 caracteres"
-            />
-          </label>
+          <NewPasswordField
+            label="Nova senha"
+            value={password}
+            onChange={setPassword}
+          />
           <label className="auth-field">
             <span>Confirme a nova senha</span>
             <input
