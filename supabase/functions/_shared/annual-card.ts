@@ -10,6 +10,7 @@ export interface CardPayment {
   externalReference?: string | null;
   deleted?: boolean;
   chargeback?: { status?: string | null } | null;
+  refunds?: Array<{ status?: string | null }> | null;
   invoiceUrl?: string | null;
 }
 export function annualInvoice(
@@ -39,6 +40,17 @@ export function annualInvoice(
       : { totalValue: cents / 100, installmentCount: count }),
   };
 }
+// A partial refund can coexist with a confirmed charge. Only a cancelled
+// request can be disregarded. An open refund or dispute requires review.
+export function needsCardReview(payment: CardPayment) {
+  return Boolean(
+    payment.deleted ||
+    payment.chargeback?.status ||
+    payment.refunds?.some((refund) => refund.status !== "CANCELLED") ||
+    /REFUND|CHARGEBACK|DELETED|CANCELED|CANCELLED/.test(payment.status),
+  );
+}
+
 export function cardState(input: {
   payments: CardPayment[];
   order: string;
@@ -91,15 +103,7 @@ export function cardState(input: {
     sum += Math.round(p.value * 100);
   }
   if (cents !== sum) throw Error("Total divergente");
-  if (
-    payments.some(
-      (x) =>
-        x.deleted ||
-        x.chargeback?.status ||
-        /REFUND|CHARGEBACK|DELETED|CANCELED/.test(x.status),
-    )
-  )
-    return "review";
+  if (payments.some(needsCardReview)) return "review";
   if (payments.every((x) => ["RECEIVED", "CONFIRMED"].includes(x.status)))
     return "paid";
   return "pending";

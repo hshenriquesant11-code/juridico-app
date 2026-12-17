@@ -80,3 +80,42 @@ it.each([
     }),
   ).toBe(expected);
 });
+
+it("retém estornos parciais em qualquer parcela e distingue pedido cancelado", () => {
+  for (const status of ["DONE", "PENDING", "CANCELLED", "UNRECOGNIZED"]) {
+    const updated = payments.map((p, i) =>
+      i === 7
+        ? {
+            ...p,
+            refunds: [{ status: "CANCELLED" }, { status }],
+          }
+        : p,
+    );
+    expect(cardState({ ...order, payments: updated })).toBe(
+      status === "CANCELLED" ? "paid" : "review",
+    );
+  }
+});
+it("trata a venda à vista como uma única compra sem assinatura", () => {
+  const single = { ...payments[0], installment: null, value: 997 };
+  const bill = {
+    ...order,
+    payments: [single],
+    count: 1,
+    group: null,
+    eventPayment: single.id,
+  };
+  expect(cardState(bill)).toBe("paid");
+  expect(
+    cardState({
+      ...bill,
+      payments: [{ ...single, chargeback: { status: "REQUESTED" } }],
+    }),
+  ).toBe("review");
+  expect(
+    cardState({ ...bill, payments: [{ ...single, status: "REFUNDED" }] }),
+  ).toBe("review");
+  expect(() =>
+    cardState({ ...bill, payments: [{ ...single, customer: "wrong" }] }),
+  ).toThrow();
+});

@@ -196,6 +196,7 @@ it("revisa o ano em 12x sem débito automático e não coleta o cartão", async 
   await user.click(button(/Revisar assinatura/));
   expect(screen.getByText(/Manual após 12 meses/)).toBeInTheDocument();
   expect(screen.getByText("12x sem juros")).toBeInTheDocument();
+  expect(screen.getByText(/12x de R\$ 49,75/)).toBeInTheDocument();
   await user.click(button(/Confirmar e gerar/));
   expect(invoke).toHaveBeenCalledWith(
     "create-asaas-subscription",
@@ -207,4 +208,18 @@ it("revisa o ano em 12x sem débito automático e não coleta o cartão", async 
       }),
     }),
   );
+});
+
+it("mostra os centavos do Anual e separa pagamento mensal da compra parcelada", async () => {
+  const user = userEvent.setup();
+  renderApp(path, { subscriptionActive: false });
+  await user.click(await screen.findByRole("button", { name: /^Anual/ }));
+  await user.click(button(/^Cartão de crédito$/));
+  await user.selectOptions(screen.getByLabelText(/Parcelas sem juros/), "12");
+  expect(
+    screen.getByText(/11x de R\$ 83,08 e a última de R\$ 83,12/),
+  ).toBeInTheDocument();
+  await user.click(button(/^Mensal/));
+  expect(screen.queryByLabelText(/Parcelas sem juros/)).not.toBeInTheDocument();
+  expect(screen.getByText(/mensal é recorrente/)).toBeInTheDocument();
 });
