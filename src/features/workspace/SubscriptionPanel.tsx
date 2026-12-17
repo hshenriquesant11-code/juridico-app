@@ -6,7 +6,7 @@ import { useOrganization } from "../../app/providers/OrganizationContext";
 import { Icon } from "../../components/ui/Icon";
 
 type BillingPlanCode = "monthly_launch" | "annual" | "founder_annual";
-type BillingType = "UNDEFINED" | "PIX" | "BOLETO";
+type BillingType = "UNDEFINED" | "PIX" | "BOLETO" | "CREDIT_CARD";
 
 interface CheckoutResponse {
   success?: boolean;
@@ -47,7 +47,13 @@ const plans = [
     description: "Para quem prefere pagar mês a mês.",
   },
 ] as const;
+const cardSandbox =
+  window.location.hostname === "neka-staging.pages.dev" ||
+  import.meta.env.MODE === "test";
 const methods = [
+  ...(cardSandbox
+    ? [{ code: "CREDIT_CARD", name: "Cartão de crédito" } as const]
+    : []),
   { code: "UNDEFINED", name: "Escolher no Asaas" },
   { code: "PIX", name: "Pix" },
   { code: "BOLETO", name: "Boleto bancário" },
@@ -66,6 +72,11 @@ export function SubscriptionPanel() {
     null,
   );
   const [billingType, setBillingType] = useState<BillingType>("UNDEFINED");
+  const [parts, setParts] = useState(1);
+  const manual =
+    billingType === "CREDIT_CARD" &&
+    selectedPlan !== null &&
+    selectedPlan !== "monthly_launch";
   const [customerDocument, setCustomerDocument] = useState("");
 
   const canManageBilling =
@@ -122,6 +133,7 @@ export function SubscriptionPanel() {
             planCode,
             billingType,
             customerDocument,
+            ...(manual ? { installments: parts } : {}),
           },
           headers: {
             Authorization: `Bearer ${session.access_token}`,
@@ -281,7 +293,10 @@ export function SubscriptionPanel() {
               type="button"
               className={className}
               aria-pressed={selected}
-              onClick={() => setSelectedPlan(item.code)}
+              onClick={() => {
+                setSelectedPlan(item.code);
+                setParts(1);
+              }}
             >
               {details}
             </button>
@@ -395,10 +410,51 @@ export function SubscriptionPanel() {
                         </button>
                       ))}
                     </div>
-                    <small>
-                      O cartão de crédito depende das opções disponíveis no
-                      Asaas.
-                    </small>
+                    {billingType === "CREDIT_CARD" ? (
+                      <>
+                        <p className="billing-notice">
+                          Ambiente de teste. Use somente dados fictícios na
+                          página do Asaas.
+                        </p>
+                        {manual ? (
+                          <>
+                            <label className="billing-document-field">
+                              Parcelas sem juros
+                              <select
+                                className="field-input"
+                                value={parts}
+                                onChange={(e) =>
+                                  setParts(Number(e.target.value))
+                                }
+                              >
+                                {Array.from({ length: 12 }, (_, i) => (
+                                  <option value={i + 1} key={i}>
+                                    {i === 0 ? "À vista" : i + 1 + " parcelas"}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <small>
+                              Total de {plan?.price} sem acréscimo. O Asaas
+                              ajusta os centavos na última parcela. Renovação
+                              manual após 12 meses, sem débito automático.
+                            </small>
+                          </>
+                        ) : selectedPlan === "monthly_launch" ? (
+                          <small>
+                            O plano mensal é recorrente. Sem parcelamento.
+                          </small>
+                        ) : (
+                          <small>
+                            Selecione o plano para conferir as condições.
+                          </small>
+                        )}
+                      </>
+                    ) : (
+                      <small>
+                        Você conclui o pagamento no ambiente do Asaas.
+                      </small>
+                    )}
                   </div>
                   <div className="billing-bottom">
                     <p className="billing-security-note">
@@ -433,7 +489,20 @@ export function SubscriptionPanel() {
                     "Pagamento",
                     methods.find((m) => m.code === billingType)?.name,
                   ],
-                  ["Renovação", plan.renewal],
+                  ...(manual
+                    ? [
+                        [
+                          "Parcelas",
+                          parts === 1 ? "À vista" : parts + "x sem juros",
+                        ],
+                      ]
+                    : []),
+                  [
+                    "Renovação",
+                    manual
+                      ? "Manual após 12 meses, por R$ 997,00. Sem débito automático."
+                      : plan.renewal,
+                  ],
                   [plan.period, plan.price],
                 ].map(([title, value]) => (
                   <div key={title}>
@@ -451,7 +520,9 @@ export function SubscriptionPanel() {
                 <a href="/termos.html" target="_blank" rel="noreferrer">
                   termos de uso
                 </a>{" "}
-                para saber como cancelar a renovação.
+                {manual
+                  ? "para conferir as condições da contratação."
+                  : "para saber como cancelar a renovação."}
               </p>
               <div className="billing-bottom">
                 <button

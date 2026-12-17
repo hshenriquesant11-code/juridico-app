@@ -1,3 +1,4 @@
+import { cardState, type CardPayment } from "../_shared/annual-card.ts";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { jsonResponse } from "../_shared/http.ts";
 import {
@@ -28,6 +29,9 @@ interface QueuedBillingEvent {
 }
 
 interface LocalSubscription {
+  card_parts: number | null;
+  card_first_id: string | null;
+  card_group_id: string | null;
   id: string;
   organization_id: string;
   provider_customer_id: string | null;
@@ -50,7 +54,7 @@ interface AsaasSubscription {
   nextDueDate?: string;
 }
 
-interface AsaasPayment {
+interface AsaasPayment extends CardPayment {
   id: string;
   customer: string;
   subscription?: string | null;
@@ -289,7 +293,7 @@ async function findLocalSubscription(
   externalReference: string | null,
 ): Promise<LocalSubscription | null> {
   const select =
-    "id, organization_id, provider_customer_id, provider_subscription_id, status, plan_code, amount_minor, renewal_amount_minor, offer_code, intro_price_applied_at, intro_payment_id, current_period_start, current_period_end";
+    "id, organization_id, provider_customer_id, provider_subscription_id, status, plan_code, amount_minor, renewal_amount_minor, offer_code, intro_price_applied_at, intro_payment_id, current_period_start, current_period_end,card_parts,card_first_id,card_group_id";
 
   if (providerSubscriptionId) {
     const { data, error } = await admin
@@ -501,6 +505,64 @@ async function processPaymentEvent(
     return "ignored";
   }
 
+  if (localSubscription.card_parts !== null) {
+    const b = localSubscription;
+    if (
+      providerSubscriptionId ||
+      payment.subscription ||
+      !b.card_first_id ||
+      !b.provider_customer_id ||
+      payment.id !== event.provider_payment_id ||
+      payment.externalReference !== b.id ||
+      !b.amount_minor ||
+      (payment.installment ?? null) !== b.card_group_id
+    )
+      throw Error("Vínculo da fatura em conferência.");
+    await verifyCustomerMapping(
+      admin,
+      b,
+      payment.customer,
+      event.provider_customer_id,
+    );
+    const group = b.card_group_id
+      ? await asaasGet<{ data: AsaasPayment[]; hasMore: boolean }>(
+          "/installments/" +
+            encodeURIComponent(b.card_group_id) +
+            "/payments?limit=100",
+        )
+      : { data: [payment], hasMore: false };
+    if (group.hasMore) throw Error("Lote truncado");
+    const state = cardState({
+      payments: group.data,
+      order: b.id,
+      customer: b.provider_customer_id,
+      group: b.card_group_id,
+      first: b.card_first_id,
+      eventPayment: payment.id,
+      count: localSubscription.card_parts,
+      cents: Number(b.amount_minor),
+    });
+    const current = group.data.find((x) => x.id === payment.id)!;
+    if (current.status !== payment.status || current.value !== payment.value)
+      throw Error("Aguarde a sincronização do Asaas");
+    await storePayment(
+      admin,
+      event,
+      {
+        ...b,
+        amount_minor: toMinorUnits(current.value),
+        intro_price_applied_at: null,
+      },
+      current,
+    );
+    const { error } = await admin.rpc("apply_annual_card", {
+      p_id: b.id,
+      p_first: b.card_first_id,
+      p_state: state,
+    });
+    if (error) throw Error("Falha ao conciliar o ano pago.");
+    return "processed";
+  }
   const subscriptionId =
     providerSubscriptionId ?? localSubscription.provider_subscription_id;
   if (!subscriptionId) {
@@ -645,6 +707,7 @@ async function processSubscriptionEvent(
     return "ignored";
   }
 
+  if (localSubscription.card_parts !== null) return "ignored";
   const subscriptionId =
     event.provider_subscription_id ??
     localSubscription.provider_subscription_id;
@@ -696,6 +759,7 @@ async function cleanupExpiredFounderReservations(
     .eq("provider", "asaas")
     .eq("status", "pending")
     .eq("offer_code", "founder_annual")
+    .is("card_parts", null)
     .not("founder_slot", "is", null)
     .lte("founder_slot_reserved_until", now)
     .is("intro_price_applied_at", null)
