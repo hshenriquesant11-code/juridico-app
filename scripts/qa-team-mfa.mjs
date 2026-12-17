@@ -53,6 +53,51 @@ async function openLab() {
 }
 const db = await openLab();
 
+// Revisar a lista antes de expor uma nova operação privilegiada no esquema público.
+const reviewed = [
+  "accept_organization_invitation(text)",
+  "client_identity(uuid,uuid)",
+  "create_organization(text)",
+  "create_organization_invitation(uuid,text,organization_role)",
+  "disconnect_wa(uuid)",
+  "finalize_case_document_deletion(uuid)",
+  "has_active_organization_subscription(uuid)",
+  "list_organization_invitations(uuid)",
+  "list_organization_members(uuid)",
+  "office_sections(uuid,uuid,text[])",
+  "office_trial(uuid,boolean)",
+  "publish_case_document_upload(uuid)",
+  "record_court_alert(uuid,uuid,text,date,text)",
+  "register_case_check(uuid,uuid,text,text,date,date,uuid)",
+  "remove_organization_member(uuid,uuid)",
+  "reserve_judicial_search(uuid)",
+  "revoke_organization_invitation(uuid)",
+  "save_client_profile(uuid,uuid,jsonb,timestamp with time zone)",
+  "schedule_djen_task(uuid,text,text,date)",
+  "start_wa_pair(uuid,text)",
+  "update_organization_member_role(uuid,uuid,organization_role)",
+  "wa_suffix(uuid)",
+];
+const exposed = (
+  await db.query(`
+  select p.oid::regprocedure::text as signature,
+         has_function_privilege('anon',p.oid,'execute') as anonymous,
+         has_function_privilege('authenticated',p.oid,'execute') as signed_in,
+         p.proconfig @> array['search_path=""'] as fixed_path
+  from pg_proc p join pg_namespace n on p.pronamespace=n.oid
+  where n.nspname='public' and p.prosecdef and p.prokind='f'
+    and (has_function_privilege('anon',p.oid,'execute')
+         or has_function_privilege('authenticated',p.oid,'execute'))
+`)
+).rows;
+assert.deepEqual(exposed.map((r) => r.signature).sort(), reviewed);
+for (const fn of exposed) {
+  assert.equal(fn.anonymous, false, fn.signature);
+  assert.equal(fn.signed_in, true, fn.signature);
+  assert.equal(fn.fixed_path, true, fn.signature);
+}
+console.log("PASS — Permissões das funções privilegiadas revisadas.");
+
 const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
 const role = async (name, user = "") => {
   await db.exec("reset role");
@@ -113,7 +158,8 @@ async function requireSecondFactor(run) {
     run(),
     (err) =>
       err.code === "42501" &&
-      err.message === "Conclua a verificação em duas etapas antes de continuar.",
+      err.message ===
+        "Conclua a verificação em duas etapas antes de continuar.",
   );
   await level("aal2");
   assert.equal(
@@ -123,6 +169,27 @@ async function requireSecondFactor(run) {
   return run();
 }
 await role("authenticated", a);
+const { id: createdOffice } = await requireSecondFactor(() =>
+  one("select public.create_organization('Escritório novo') as id"),
+);
+assert.equal(
+  (
+    await one(
+      "select count(*)::int as n from public.organization_members where organization_id=$1 and user_id=$2 and role='owner'",
+      [createdOffice, a],
+    )
+  ).n,
+  1,
+);
+await role("authenticated", b);
+await level("aal1");
+assert.ok(
+  (await one("select public.create_organization('Sem segundo fator') as id"))
+    .id,
+);
+await role("authenticated", a);
+console.log("PASS — Criação de escritório respeita a verificação cadastrada.");
+
 const createInvitation = (email, org = officeA, targetRole = "collaborator") =>
   one("select public.create_organization_invitation($1,$2,$3) as result", [
     org,

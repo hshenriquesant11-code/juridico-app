@@ -26,7 +26,7 @@ describe("páginas de autenticação", () => {
     const user = userEvent.setup();
     const { mock } = renderApp("/entrar", { authenticated: false });
     await user.type(await screen.findByLabelText("E-mail"), "teste@neka.local");
-    await user.type(await screen.findByLabelText("Senha"), "senha-segura-123");
+    await user.type(await screen.findByLabelText("Senha"), "antiga-123");
     await user.click(await screen.findByRole("button", { name: "Entrar" }));
     expect(mock.auth.signInWithPassword).toHaveBeenCalledTimes(1);
     expect(
@@ -34,6 +34,57 @@ describe("páginas de autenticação", () => {
     ).toBeInTheDocument();
   });
 
+  it("barra uma senha curta no cadastro antes de enviar ao provedor", async () => {
+    const user = userEvent.setup();
+    const { mock } = renderApp("/cadastro", { authenticated: false });
+    await user.type(
+      await screen.findByLabelText("Nome completo"),
+      "Pessoa Teste",
+    );
+    await user.type(
+      await screen.findByLabelText("E-mail"),
+      "pessoa@exemplo.com",
+    );
+    const field = await screen.findByLabelText("Senha");
+    expect(field).toHaveAccessibleDescription(/15 caracteres/);
+    await user.type(field, "Sol!2345678901");
+    await user.type(
+      await screen.findByLabelText("Confirme sua senha"),
+      "Sol!2345678901",
+    );
+    await user.click(await screen.findByRole("checkbox"));
+    await user.click(
+      await screen.findByRole("button", { name: "Criar conta" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(/15 caracteres/);
+    expect(mock.auth.signUp).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["Sol!2345678901", "15 caracteres"],
+    ["caderno!vento39", "maiúscula"],
+    ["CADERNO!VENTO39", "minúscula"],
+    ["Caderno!VentoAr", "número"],
+    ["Caderno1Vento39", "símbolo"],
+  ])(
+    "orienta na recuperação sem enviar a senha inválida, cenário %#",
+    async (password, hint) => {
+      const user = userEvent.setup();
+      const { mock } = renderApp("/redefinir-senha", {
+        authenticated: true,
+        passwordRecovery: true,
+      });
+      await user.type(await screen.findByLabelText("Nova senha"), password);
+      await user.type(
+        await screen.findByLabelText("Confirme a nova senha"),
+        password,
+      );
+      await user.click(
+        await screen.findByRole("button", { name: "Redefinir senha" }),
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(hint);
+      expect(mock.auth.updateUser).not.toHaveBeenCalled();
+    },
+  );
   it("exige aceite dos documentos antes de criar a conta", async () => {
     const user = userEvent.setup();
     const { mock } = renderApp("/cadastro", { authenticated: false });
@@ -45,10 +96,10 @@ describe("páginas de autenticação", () => {
       await screen.findByLabelText("E-mail"),
       "pessoa@exemplo.com",
     );
-    await user.type(await screen.findByLabelText("Senha"), "senha-segura-123");
+    await user.type(await screen.findByLabelText("Senha"), "Caderno!Vento39");
     await user.type(
       await screen.findByLabelText("Confirme sua senha"),
-      "senha-segura-123",
+      "Caderno!Vento39",
     );
     await user.click(
       await screen.findByRole("button", { name: "Criar conta" }),
@@ -70,10 +121,10 @@ describe("páginas de autenticação", () => {
       await screen.findByLabelText("E-mail"),
       "pessoa@exemplo.com",
     );
-    await user.type(await screen.findByLabelText("Senha"), "senha-segura-123");
+    await user.type(await screen.findByLabelText("Senha"), "Caderno!Vento39");
     await user.type(
       await screen.findByLabelText("Confirme sua senha"),
-      "senha-segura-123",
+      "Caderno!Vento39",
     );
     await user.click(await screen.findByRole("checkbox"));
     await user.click(
@@ -146,17 +197,17 @@ describe("páginas de autenticação", () => {
     });
     await user.type(
       await screen.findByLabelText("Nova senha"),
-      "senha-nova-123",
+      "Rio!Janeiro.123",
     );
     await user.type(
       await screen.findByLabelText("Confirme a nova senha"),
-      "senha-nova-123",
+      "Rio!Janeiro.123",
     );
     await user.click(
       await screen.findByRole("button", { name: "Redefinir senha" }),
     );
     expect(mock.auth.updateUser).toHaveBeenCalledWith({
-      password: "senha-nova-123",
+      password: "Rio!Janeiro.123",
     });
     expect(await screen.findByRole("status")).toHaveTextContent(
       "senha foi atualizada",
