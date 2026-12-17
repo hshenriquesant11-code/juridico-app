@@ -174,3 +174,37 @@ it("mantém a escolha após erro e não reenvia a cobrança automaticamente", as
   expect(button(/Fundador/)).toHaveAttribute("aria-pressed", "true");
   expect(invoke).toHaveBeenCalledTimes(1);
 });
+
+it("revisa o ano em 12x sem débito automático e não coleta o cartão", async () => {
+  const user = userEvent.setup();
+  const { mock } = renderApp(path, {
+    subscriptionActive: false,
+    founderAvailability: 5,
+  });
+  const invoke = vi.fn(async () => ({
+    data: { success: true, paymentUrl: "https://sandbox.asaas.com/i/qa" },
+    error: null,
+  }));
+  Object.assign(mock.client, { functions: { invoke } });
+  await user.click(await screen.findByRole("button", { name: /Fundador/ }));
+  await user.click(button(/^Cartão de crédito$/));
+  await user.selectOptions(screen.getByLabelText(/Parcelas sem juros/), "12");
+  await user.type(
+    screen.getByPlaceholderText("Digite o CPF ou CNPJ"),
+    "12345678909",
+  );
+  await user.click(button(/Revisar assinatura/));
+  expect(screen.getByText(/Manual após 12 meses/)).toBeInTheDocument();
+  expect(screen.getByText("12x sem juros")).toBeInTheDocument();
+  await user.click(button(/Confirmar e gerar/));
+  expect(invoke).toHaveBeenCalledWith(
+    "create-asaas-subscription",
+    expect.objectContaining({
+      body: expect.objectContaining({
+        billingType: "CREDIT_CARD",
+        planCode: "founder_annual",
+        installments: 12,
+      }),
+    }),
+  );
+});
