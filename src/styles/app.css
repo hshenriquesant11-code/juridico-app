@@ -1606,6 +1606,12 @@ a.add-task-button {
   font-size: 12px;
   font-weight: 650;
 }
+.auth-field .password-hint {
+  color: #5b6072;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+}
 .auth-field input {
   width: 100%;
   min-height: 45px;
