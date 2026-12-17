@@ -1,4 +1,8 @@
-import { cardState, type CardPayment } from "../_shared/annual-card.ts";
+import {
+  cardState,
+  needsCardReview,
+  type CardPayment,
+} from "../_shared/annual-card.ts";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { jsonResponse } from "../_shared/http.ts";
 import {
@@ -524,6 +528,21 @@ async function processPaymentEvent(
       payment.customer,
       event.provider_customer_id,
     );
+    async function reconcile(state: "paid" | "pending" | "review") {
+      const { error } = await admin.rpc("apply_annual_card", {
+        p_id: b.id,
+        p_first: b.card_first_id,
+        p_state: state,
+      });
+      if (error) throw Error("Falha ao conciliar o ano pago.");
+    }
+    // An installment may already have disappeared from the group response.
+    // Only use a verified Asaas payment linked to this order and customer.
+    const held =
+      needsCardReview(payment) &&
+      payment.billingType === "CREDIT_CARD" &&
+      (b.card_group_id !== null || payment.id === b.card_first_id);
+    if (held) await reconcile("review");
     const group = b.card_group_id
       ? await asaasGet<{ data: AsaasPayment[]; hasMore: boolean }>(
           "/installments/" +
@@ -542,6 +561,7 @@ async function processPaymentEvent(
       count: localSubscription.card_parts,
       cents: Number(b.amount_minor),
     });
+    if (!held && state === "review") await reconcile("review");
     const current = group.data.find((x) => x.id === payment.id)!;
     if (current.status !== payment.status || current.value !== payment.value)
       throw Error("Aguarde a sincronização do Asaas");
@@ -555,12 +575,7 @@ async function processPaymentEvent(
       },
       current,
     );
-    const { error } = await admin.rpc("apply_annual_card", {
-      p_id: b.id,
-      p_first: b.card_first_id,
-      p_state: state,
-    });
-    if (error) throw Error("Falha ao conciliar o ano pago.");
+    if (!held && state !== "review") await reconcile(state);
     return "processed";
   }
   const subscriptionId =

@@ -47,6 +47,21 @@ const plans = [
     description: "Para quem prefere pagar mês a mês.",
   },
 ] as const;
+function previewParts(plan: BillingPlanCode, count: number) {
+  const total = plan === "founder_annual" ? 59700 : 99700;
+  const value = Math.floor(total / count);
+  const last = total - value * (count - 1);
+  const format = (cents: number) =>
+    (cents / 100).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    });
+  return count === 1
+    ? "À vista"
+    : value === last
+      ? count + "x de " + format(value)
+      : count - 1 + "x de " + format(value) + " e a última de " + format(last);
+}
 const cardSandbox =
   window.location.hostname === "neka-staging.pages.dev" ||
   import.meta.env.MODE === "test";
@@ -435,9 +450,15 @@ export function SubscriptionPanel() {
                               </select>
                             </label>
                             <small>
-                              Total de {plan?.price} sem acréscimo. O Asaas
-                              ajusta os centavos na última parcela. Renovação
-                              manual após 12 meses, sem débito automático.
+                              {parts > 1 && plan && (
+                                <>
+                                  Estimativa de {previewParts(plan.code, parts)}
+                                  .{" "}
+                                </>
+                              )}
+                              Total de {plan?.price} sem acréscimo. Confira as
+                              parcelas na fatura do Asaas. Renovação manual após
+                              12 meses, sem débito automático.
                             </small>
                           </>
                         ) : selectedPlan === "monthly_launch" ? (
@@ -453,6 +474,10 @@ export function SubscriptionPanel() {
                     ) : (
                       <small>
                         Você conclui o pagamento no ambiente do Asaas.
+                        {cardSandbox &&
+                          selectedPlan &&
+                          selectedPlan !== "monthly_launch" &&
+                          " Esta opção gera uma assinatura recorrente. Para pagar o ano sem renovação automática, escolha Cartão de crédito aqui na NEKA."}
                       </small>
                     )}
                   </div>
@@ -503,6 +528,14 @@ export function SubscriptionPanel() {
                       ? "Manual após 12 meses, por R$ 997,00. Sem débito automático."
                       : plan.renewal,
                   ],
+                  ...(manual && parts > 1
+                    ? [
+                        [
+                          "Valor estimado das parcelas",
+                          previewParts(plan.code, parts),
+                        ],
+                      ]
+                    : []),
                   [plan.period, plan.price],
                 ].map(([title, value]) => (
                   <div key={title}>
@@ -560,6 +593,13 @@ export function SubscriptionPanel() {
                 Solicitação de assinatura criada.
               </h2>
               <p>{checkoutResult.message}</p>
+              {manual && plan && (
+                <p>
+                  {plan.name} · {plan.price} ·{" "}
+                  {parts === 1 ? "À vista" : parts + "x sem juros"}. Renovação
+                  manual após 12 meses.
+                </p>
+              )}
 
               {checkoutResult.paymentUrl ? (
                 <a
