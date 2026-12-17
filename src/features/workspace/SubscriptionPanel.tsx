@@ -300,7 +300,15 @@ export function SubscriptionPanel() {
   );
   return (
     <section className="panel billing-panel" aria-labelledby="billing-title">
-      {active ? (
+      {trial.data?.state === "internal" ? (
+        <div className="billing-heading">
+          <h2 id="billing-title">Acesso interno da NEKA</h2>
+          <p>
+            Este escritório tem acesso permanente sem cobrança, com até cinco
+            membros. As permissões da equipe continuam valendo.
+          </p>
+        </div>
+      ) : active ? (
         <>
           <div className="billing-heading">
             <h2 id="billing-title">Assinatura ativa</h2>

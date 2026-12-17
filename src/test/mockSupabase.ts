@@ -13,6 +13,7 @@ export function createTestSupabaseClient(options?: {
   passwordRecovery?: boolean;
   organizations?: TestOrganization[];
   trialEligible?: boolean;
+  sections?: string[];
   subscriptionActive?: boolean;
   subscriptionError?: boolean;
   founderAvailability?: number;
@@ -190,6 +191,18 @@ export function createTestSupabaseClient(options?: {
           p_organization_id?: string;
         },
       ) => {
+        if (functionName === "office_sections")
+          return {
+            data: options?.sections ?? [
+              "leads",
+              "clientes",
+              "casos",
+              "intimacoes",
+              "tarefas",
+              "documentos",
+            ],
+            error: null,
+          };
         if (functionName === "office_trial") {
           if (options?.trialEligible && args?.p_start) started = true;
           return {

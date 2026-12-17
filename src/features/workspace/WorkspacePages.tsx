@@ -1,3 +1,6 @@
+import { ClientProfile, LinkedClient } from "./ClientProfile";
+import { useSections } from "../../app/providers/useSections";
+import { normalizeNpu } from "../djen/number";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,7 +11,7 @@ import {
   convertLeadToClient,
   createCase,
   createLead,
-  createClientRecord,
+  type ClientRecord,
   createTask,
   deleteCase,
   deleteClient,
@@ -514,27 +517,22 @@ export function ClientsPage() {
   const organizationId = organization?.id ?? "";
   const queryClient = useQueryClient();
   const [queryText, setQueryText] = useState("");
-  const [showForm, setShowForm] = useState(false);
+  const [edit, setEdit] = useState<ClientRecord | "new" | null>(null);
+  const [saved, savedId] = useState("");
+  const { can, manager } = useSections();
+  const next = (id: string) => (
+    <>
+      {can("casos") && <Link to={"/casos?cliente=" + id}>Novo caso</Link>}
+      {can("documentos") && (
+        <Link to={"/documentos?cliente=" + id}>Enviar documento</Link>
+      )}
+    </>
+  );
+
   const clientsQuery = useQuery({
     queryKey: ["clients", organizationId],
     queryFn: () => getClients(organizationId),
     enabled: Boolean(organizationId),
-  });
-  const createMutation = useMutation({
-    mutationFn: (input: {
-      full_name: string;
-      phone: string;
-      email: string;
-      city: string;
-      state: string;
-    }) => createClientRecord(organizationId, input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["clients", organizationId],
-      });
-      invalidateWorkspace(queryClient, organizationId);
-      setShowForm(false);
-    },
   });
   const removeMutation = useMutation({
     mutationFn: (id: string) => deleteClient(organizationId, id),
@@ -578,105 +576,45 @@ export function ClientsPage() {
     [clients, queryText],
   );
 
-  async function handleCreate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    await createMutation.mutateAsync({
-      full_name: String(form.get("full_name") ?? ""),
-      phone: String(form.get("phone") ?? ""),
-      email: String(form.get("email") ?? ""),
-      city: String(form.get("city") ?? ""),
-      state: String(form.get("state") ?? ""),
-    });
-  }
-
   return (
     <section className="feature-page">
       <PageHeading
         title="Clientes"
-        description="Consulte os cadastros e acompanhe o relacionamento com cada pessoa atendida."
+        description="Cadastre a pessoa uma vez. Depois, abra um caso ou envie um documento pela mesma ficha."
         action={
           <button
             className="primary-button"
             type="button"
-            onClick={() => setShowForm((value) => !value)}
+            onClick={() => setEdit(edit ? null : "new")}
           >
-            <Icon name="plus" size={16} />{" "}
-            {showForm ? "Fechar" : "Novo cliente"}
+            <Icon name="plus" size={16} /> {edit ? "Fechar" : "Novo cliente"}
           </button>
         }
       />
-      {showForm && (
-        <form
-          className="panel feature-panel mb-5 grid gap-4 p-5 md:grid-cols-2"
-          onSubmit={(event) => void handleCreate(event)}
-        >
-          <h2 className="text-base font-semibold md:col-span-2">
-            Cadastrar cliente
-          </h2>
-          <label className="text-sm">
-            Nome completo
-            <input
-              className="field-input"
-              name="full_name"
-              required
-              minLength={3}
-              maxLength={120}
-            />
-          </label>
-          <label className="text-sm">
-            Telefone
-            <input
-              className="field-input"
-              name="phone"
-              type="tel"
-              maxLength={24}
-            />
-          </label>
-          <label className="text-sm">
-            E-mail
-            <input
-              className="field-input"
-              name="email"
-              type="email"
-              maxLength={254}
-            />
-          </label>
-          <label className="text-sm">
-            Cidade
-            <input className="field-input" name="city" maxLength={100} />
-          </label>
-          <label className="text-sm">
-            UF
-            <input
-              className="field-input"
-              name="state"
-              maxLength={2}
-              pattern="[A-Za-z]{2}"
-            />
-          </label>
-          <p className="text-xs text-amber-700 md:col-span-2">
-            Não cadastre CPF, NIT/PIS, senha gov.br, informações bancárias,
-            laudos ou dados de saúde nesta versão.
-          </p>
-          <div className="flex gap-3 md:col-span-2">
-            <button
-              className="primary-button"
-              type="submit"
-              disabled={createMutation.isPending}
-            >
-              {createMutation.isPending ? "Salvando…" : "Salvar cliente"}
-            </button>
-            <button
-              className="text-button"
-              type="button"
-              onClick={() => setShowForm(false)}
-            >
-              Cancelar
-            </button>
+      {edit ? (
+        <ClientProfile
+          key={edit === "new" ? "new" : edit.id}
+          org={organizationId}
+          client={edit === "new" ? undefined : edit}
+          finish={(id) => {
+            setEdit(null);
+            savedId(id ?? "");
+            if (id) setQueryText("");
+          }}
+        />
+      ) : (
+        saved &&
+        clients.some((x) => x.id === saved) && (
+          <div className="office-profile" role="status">
+            <strong>Ficha salva. Qual é o próximo passo?</strong>
+            <div className="office-actions">
+              {next(saved)}
+              <button className="text-button" onClick={() => savedId("")}>
+                Fechar
+              </button>
+            </div>
           </div>
-          <ErrorMessage error={createMutation.error} />
-        </form>
+        )
       )}
       <div className="panel feature-panel">
         <div className="feature-toolbar">
@@ -726,38 +664,72 @@ export function ClientsPage() {
                         .join(" / ") || "—"}
                     </td>
                     <td data-label="Status">
-                      <span className="soft-badge">
+                      <span className={"office-state " + client.status}>
                         {client.status === "active" ? "Ativo" : "Inativo"}
                       </span>
                     </td>
                     <td data-label="Ações">
-                      <div className="flex gap-2">
+                      <div className="office-actions">
                         <button
                           className="text-button"
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
+                            setEdit(client);
+                            savedId("");
+                          }}
+                        >
+                          Editar
+                        </button>
+                        {next(client.id)}
+                      </div>
+                      <details className="office-more">
+                        <summary>Gerenciar cadastro</summary>
+                        <button
+                          type="button"
+                          disabled={statusMutation.isPending}
+                          onClick={() => {
+                            if (
+                              client.status === "active" &&
+                              !window.confirm(
+                                "Inativar " +
+                                  client.full_name +
+                                  "? A ficha será mantida e poderá ser reativada.",
+                              )
+                            )
+                              return;
                             statusMutation.mutate({
                               id: client.id,
                               status:
                                 client.status === "active"
                                   ? "inactive"
                                   : "active",
-                            })
-                          }
-                        >
-                          {client.status === "active" ? "Inativar" : "Reativar"}
-                        </button>
-                        <button
-                          className="text-button text-red-700"
-                          type="button"
-                          onClick={() => {
-                            if (window.confirm(`Excluir ${client.full_name}?`))
-                              removeMutation.mutate(client.id);
+                            });
                           }}
                         >
-                          Excluir
+                          {client.status === "active"
+                            ? "Inativar cliente"
+                            : "Reativar cliente"}
                         </button>
-                      </div>
+                        {manager && client.status === "inactive" && (
+                          <button
+                            className="text-red-700"
+                            disabled={removeMutation.isPending}
+                            type="button"
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  "Excluir permanentemente a ficha de " +
+                                    client.full_name +
+                                    " e seus dados de identificação? Esta ação não pode ser desfeita.",
+                                )
+                              )
+                                removeMutation.mutate(client.id);
+                            }}
+                          >
+                            Excluir definitivamente
+                          </button>
+                        )}
+                      </details>
                     </td>
                   </tr>
                 ))}
@@ -778,7 +750,10 @@ export function CasesPage() {
   const queryClient = useQueryClient();
   const [queryText, setQueryText] = useState("");
   const [stageFilter, setStageFilter] = useState("Todos");
-  const [showForm, setShowForm] = useState(false);
+  const [params] = useSearchParams();
+  const { can } = useSections();
+  const [selected, pick] = useState(params.get("cliente") ?? "");
+  const [showForm, setShowForm] = useState(!!selected);
   const casesQuery = useQuery({
     queryKey: ["cases", organizationId],
     queryFn: () => getCases(organizationId),
@@ -900,7 +875,18 @@ export function CasesPage() {
           </button>
         }
       />
-      {showForm && (
+      {!clientsQuery.isPending && !clients.length && (
+        <p className="office-profile">
+          {can("clientes") ? (
+            <Link to="/clientes">
+              Cadastre um cliente antes de abrir o primeiro caso →
+            </Link>
+          ) : (
+            "Peça acesso a Clientes para cadastrar casos."
+          )}
+        </p>
+      )}
+      {showForm && clients.length > 0 && (
         <form
           className="panel feature-panel mb-5 grid gap-4 p-5 md:grid-cols-2"
           onSubmit={(event) => void handleCreate(event)}
@@ -914,7 +900,8 @@ export function CasesPage() {
               className="field-input"
               name="client_id"
               required
-              defaultValue=""
+              value={clientById.has(selected) ? selected : ""}
+              onChange={(e) => pick(e.target.value)}
             >
               {" "}
               <option value="" disabled>
@@ -927,6 +914,7 @@ export function CasesPage() {
               ))}
             </select>
           </label>
+          <LinkedClient key={selected} client={clientById.get(selected)} />
           <label className="text-sm">
             Área jurídica
             <select
@@ -962,6 +950,7 @@ export function CasesPage() {
             <input
               className="field-input"
               name="protocol_reference"
+              placeholder="Número CNJ, protocolo do INSS ou referência interna"
               maxLength={120}
             />
           </label>
@@ -1059,6 +1048,27 @@ export function CasesPage() {
                     <td data-label="Cliente">
                       {clientById.get(item.client_id)?.full_name ??
                         "Cliente indisponível"}
+                      <LinkedClient client={clientById.get(item.client_id)} />
+                      <div className="office-actions">
+                        {can("documentos") && can("clientes") && (
+                          <Link
+                            to={
+                              "/documentos?cliente=" +
+                              item.client_id +
+                              "&caso=" +
+                              item.id
+                            }
+                          >
+                            Anexar documento
+                          </Link>
+                        )}
+                        {can("intimacoes") &&
+                          normalizeNpu(item.protocol_reference ?? "") && (
+                            <Link to={"/intimacoes?caso=" + item.id}>
+                              Consultar processo
+                            </Link>
+                          )}
+                      </div>
                     </td>
                     <td data-label="Área / assunto">
                       <strong className="table-primary-text">
@@ -1628,17 +1638,19 @@ export function HelpPage() {
           <details>
             <summary>Posso cadastrar CPF, NIT ou senha gov.br?</summary>
             <p>
-              Não. Não cadastre CPF, NIT/PIS, senhas, dados bancários, laudos,
-              exames ou informações médicas. O cadastro atual foi projetado para
-              dados administrativos mínimos.
+              Não cadastre CPF em notas ou no assunto de um caso. Use os campos
+              opcionais de CPF, RG e endereço na ficha de Clientes apenas quando
+              necessários. A permissão de identificação é separada. Nunca
+              informe senhas, NIT/PIS, dados bancários ou informações médicas
+              nos campos de texto.
             </p>
           </details>
           <details>
             <summary>Os dados ficam separados por escritório?</summary>
             <p>
-              As tabelas operacionais usam políticas RLS vinculadas à associação
-              do usuário ao escritório. A operação comercial deve aguardar
-              testes de isolamento com contas e organizações diferentes.
+              Sim. Em Configurações, o proprietário pode selecionar Permissões
+              por seção para cada colaborador ou advogado depois que o convite
+              for aceito.
             </p>
           </details>
           <details>

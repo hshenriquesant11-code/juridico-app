@@ -1,3 +1,5 @@
+import { ProcessSearch } from "./ProcessSearch";
+import { useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useOrganization } from "../../app/providers/OrganizationContext";
@@ -59,6 +61,7 @@ export default function DjenPage() {
 }
 function Inbox({ org, role }: { org: string; role: string }) {
   const { authClient: client, user } = useAuth();
+  const [params] = useSearchParams();
   const manager = ["admin", "owner"].includes(role);
   const cache = useQueryClient();
   const key = ["djen", org, user?.id];
@@ -111,6 +114,12 @@ function Inbox({ org, role }: { org: string; role: string }) {
       }
     },
   });
+  const initial = formatNpu(
+    normalizeNpu(
+      cases.data?.find((c) => c.id === params.get("caso"))
+        ?.protocol_reference ?? "",
+    ),
+  );
   const inbox = useQuery({
     queryKey: [...key, "inbox", reviewed, court, processFilter, page],
     refetchInterval: 120000,
@@ -204,6 +213,21 @@ function Inbox({ org, role }: { org: string; role: string }) {
           Consultar DJEN ↗
         </a>
       </header>
+      <ProcessSearch
+        org={org}
+        key={initial}
+        initial={initial}
+        manager={manager}
+        matched={(n) =>
+          cases.data?.find(
+            (c) => normalizeNpu(c.protocol_reference ?? "") === n,
+          )?.id
+        }
+        follow={(n, id) => {
+          choose(id);
+          setNumber(formatNpu(n));
+        }}
+      />
       <aside>
         <strong>Intimações públicas de todo o Brasil</strong>
         <p>
@@ -227,8 +251,12 @@ function Inbox({ org, role }: { org: string; role: string }) {
           número do processo.
         </p>
       )}
-      <section>
+      <section id="caixa-equipe">
         <h2>Caixa do escritório</h2>
+        <p>
+          Estes filtros mostram apenas os registros já recebidos. Para fazer uma
+          nova consulta, use Consultar agora.
+        </p>
         <div className="dj-actions">
           {[false, true].map((v) => (
             <button
@@ -435,12 +463,18 @@ function Inbox({ org, role }: { org: string; role: string }) {
         ))}
         {manager ? (
           <form
+            id="acompanhar-caso"
             onSubmit={(e) => {
               e.preventDefault();
               if (npu && caseId && !duplicate) edit.mutate({ kind: "add" });
             }}
           >
             <h3>Acompanhar processo público</h3>
+            <p>
+              Escolha um caso cadastrado em Casos, confira o número e confirme
+              abaixo. Se o protocolo for um número CNJ, ele será preenchido
+              automaticamente.
+            </p>
             <label>
               Caso do escritório
               <select
@@ -449,14 +483,11 @@ function Inbox({ org, role }: { org: string; role: string }) {
                 disabled={busy}
                 onChange={(e) => {
                   choose(e.target.value);
-                  setNumber(
-                    formatNpu(
-                      normalizeNpu(
-                        cases.data?.find((c) => c.id === e.target.value)
-                          ?.protocol_reference ?? "",
-                      ),
-                    ),
+                  const ref = normalizeNpu(
+                    cases.data?.find((c) => c.id === e.target.value)
+                      ?.protocol_reference ?? "",
                   );
+                  setNumber(ref ? formatNpu(ref) : caseId ? "" : number);
                 }}
               >
                 <option value="">Selecione o caso</option>

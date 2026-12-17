@@ -45,7 +45,7 @@ export function BarForm() {
     },
   });
   return (
-    <details>
+    <details id="acompanhar-oab">
       <summary>Acompanhar pela OAB</summary>
       <form
         onSubmit={(e) => {

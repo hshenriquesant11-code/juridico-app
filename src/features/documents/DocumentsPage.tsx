@@ -1,6 +1,7 @@
+import { LinkedClient } from "../workspace/ClientProfile";
 import { saveDocumentDownload } from "./saveDocumentDownload";
 import { useMemo, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useOrganization } from "../../app/providers/OrganizationContext";
 import { Icon } from "../../components/ui/Icon";
@@ -40,8 +41,9 @@ export function DocumentsPage() {
   const canDelete =
     organization?.role === "owner" || organization?.role === "admin";
   const queryClient = useQueryClient();
-  const [clientId, setClientId] = useState("");
-  const [caseId, setCaseId] = useState("");
+  const [params] = useSearchParams();
+  const [clientId, setClientId] = useState(params.get("cliente") ?? "");
+  const [caseId, setCaseId] = useState(params.get("caso") ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -128,6 +130,13 @@ export function DocumentsPage() {
       setActionError("Selecione um arquivo para enviar.");
       return;
     }
+    if (
+      !clientById.has(clientId) ||
+      (caseId && !clientCases.some((c) => c.id === caseId))
+    ) {
+      setActionError("Confira o vínculo de cliente e processo.");
+      return;
+    }
     uploadMutation.mutate({ clientId, caseId: caseId || null, file });
   };
 
@@ -165,6 +174,7 @@ export function DocumentsPage() {
           <p className="documents-help">
             Escolha o cliente e, opcionalmente, o processo relacionado.
           </p>
+          <LinkedClient key={clientId} client={clientById.get(clientId)} />
         </div>
 
         <label className="text-sm">
@@ -178,7 +188,7 @@ export function DocumentsPage() {
               clients.length === 0 ||
               uploadMutation.isPending
             }
-            value={clientId}
+            value={clientById.has(clientId) ? clientId : ""}
             onChange={(event) => {
               setClientId(event.target.value);
               setCaseId("");
@@ -198,7 +208,7 @@ export function DocumentsPage() {
           <select
             className="field-input"
             aria-label="Processo (opcional)"
-            value={caseId}
+            value={clientCases.some((c) => c.id === caseId) ? caseId : ""}
             disabled={
               !clientId || clientCases.length === 0 || uploadMutation.isPending
             }

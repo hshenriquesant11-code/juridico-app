@@ -34,6 +34,8 @@ export function QuickNavigation({ items }: { items: NavItem[] }) {
   const navigate = useNavigate();
   const words = normalize(query).trim().split(/\s+/);
   const matches = [...items, ...shortcuts].filter((item) => {
+    if (item.path === "/leads/novo" && !items.some((x) => x.path === "/leads"))
+      return false;
     const name = normalize(
       `${item.label} ${"keywords" in item ? (item.keywords ?? "") : ""}`,
     );

@@ -1,3 +1,4 @@
+import { SectionEditor } from "./SectionEditor";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -242,6 +243,11 @@ export function TeamManagementPanel() {
 
       {canManageTeam && (
         <div className="team-invite-box">
+          <p className="team-security-note">
+            Depois que o convite for aceito, o proprietário libera as seções em
+            Permissões por seção. Administradores têm acesso integral, inclusive
+            ao financeiro e aos dados de identificação.
+          </p>
           <div>
             <h3>Convidar colaborador</h3>
             <p>
@@ -369,6 +375,15 @@ export function TeamManagementPanel() {
                   </strong>
                   <span>{member.email}</span>
                   <small>Membro desde {formatDate(member.joined_at)}</small>
+                  {actorRole === "owner" &&
+                    ["collaborator", "lawyer"].includes(member.role) && (
+                      <SectionEditor
+                        key={organizationId + member.user_id}
+                        org={organizationId}
+                        id={member.user_id}
+                        name={displayName}
+                      />
+                    )}
                 </div>
                 <span className={`team-role-badge team-role-${member.role}`}>
                   {roleLabels[member.role]}
