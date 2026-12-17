@@ -73,6 +73,14 @@ begin
  if public.wa_suffix(org) is not null then raise exception 'shared phone';end if;
  if exists(select from public.personal_judicial_alerts) then raise exception 'shared alert';end if;
  begin perform public.register_case_check(org,cid,'SEEU','Decisão',today,null,gen_random_uuid());raise exception 'collaborator';exception when insufficient_privilege then null;end;
+ begin
+  insert into public.judicial_preferences(organization_id,notify_movements) values(org,true);
+  raise exception 'unexpected default section';
+ exception when insufficient_privilege then null; end;
+ perform set_config('request.jwt.claim.sub',current_setting('qa.owner'),true);
+ perform public.office_sections(org,current_setting('qa.member')::uuid,array['intimacoes','tarefas']);
+ perform set_config('request.jwt.claim.sub',current_setting('qa.member'),true);
+ if exists(select from public.personal_judicial_alerts) then raise exception 'another member alerts visible';end if;
  insert into public.judicial_preferences(organization_id,notify_movements) values(org,true);
  perform set_config('request.jwt.claim.sub',current_setting('qa.other'),true);
  if exists(select from public.personal_judicial_alerts) then raise exception 'tenant';end if;
