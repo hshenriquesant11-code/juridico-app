@@ -174,3 +174,52 @@ it("mantém a escolha após erro e não reenvia a cobrança automaticamente", as
   expect(button(/Fundador/)).toHaveAttribute("aria-pressed", "true");
   expect(invoke).toHaveBeenCalledTimes(1);
 });
+
+it("revisa o ano em 12x sem débito automático e não coleta o cartão", async () => {
+  const user = userEvent.setup();
+  const { mock } = renderApp(path, {
+    subscriptionActive: false,
+    founderAvailability: 5,
+  });
+  const invoke = vi.fn(async () => ({
+    data: { success: true, paymentUrl: "https://sandbox.asaas.com/i/qa" },
+    error: null,
+  }));
+  Object.assign(mock.client, { functions: { invoke } });
+  await user.click(await screen.findByRole("button", { name: /Fundador/ }));
+  await user.click(button(/^Cartão de crédito$/));
+  await user.selectOptions(screen.getByLabelText(/Parcelas sem juros/), "12");
+  await user.type(
+    screen.getByPlaceholderText("Digite o CPF ou CNPJ"),
+    "12345678909",
+  );
+  await user.click(button(/Revisar assinatura/));
+  expect(screen.getByText(/Manual após 12 meses/)).toBeInTheDocument();
+  expect(screen.getByText("12x sem juros")).toBeInTheDocument();
+  expect(screen.getByText(/12x de R\$ 49,75/)).toBeInTheDocument();
+  await user.click(button(/Confirmar e gerar/));
+  expect(invoke).toHaveBeenCalledWith(
+    "create-asaas-subscription",
+    expect.objectContaining({
+      body: expect.objectContaining({
+        billingType: "CREDIT_CARD",
+        planCode: "founder_annual",
+        installments: 12,
+      }),
+    }),
+  );
+});
+
+it("mostra os centavos do Anual e separa pagamento mensal da compra parcelada", async () => {
+  const user = userEvent.setup();
+  renderApp(path, { subscriptionActive: false });
+  await user.click(await screen.findByRole("button", { name: /^Anual/ }));
+  await user.click(button(/^Cartão de crédito$/));
+  await user.selectOptions(screen.getByLabelText(/Parcelas sem juros/), "12");
+  expect(
+    screen.getByText(/11x de R\$ 83,08 e a última de R\$ 83,12/),
+  ).toBeInTheDocument();
+  await user.click(button(/^Mensal/));
+  expect(screen.queryByLabelText(/Parcelas sem juros/)).not.toBeInTheDocument();
+  expect(screen.getByText(/mensal é recorrente/)).toBeInTheDocument();
+});

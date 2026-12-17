@@ -6,7 +6,7 @@ import { useOrganization } from "../../app/providers/OrganizationContext";
 import { Icon } from "../../components/ui/Icon";
 
 type BillingPlanCode = "monthly_launch" | "annual" | "founder_annual";
-type BillingType = "UNDEFINED" | "PIX" | "BOLETO";
+type BillingType = "UNDEFINED" | "PIX" | "BOLETO" | "CREDIT_CARD";
 
 interface CheckoutResponse {
   success?: boolean;
@@ -47,8 +47,31 @@ const plans = [
     description: "Para quem prefere pagar mês a mês.",
   },
 ] as const;
+function previewParts(plan: BillingPlanCode, count: number) {
+  const total = plan === "founder_annual" ? 59700 : 99700;
+  const value = Math.floor(total / count);
+  const last = total - value * (count - 1);
+  const format = (cents: number) =>
+    (cents / 100).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    });
+  return count === 1
+    ? "À vista"
+    : value === last
+      ? count + "x de " + format(value)
+      : count - 1 + "x de " + format(value) + " e a última de " + format(last);
+}
+const cardSandbox =
+  window.location.hostname === "neka-staging.pages.dev" ||
+  import.meta.env.MODE === "test";
+const cardAvailable =
+  cardSandbox || window.location.origin === "https://app.nekajuridico.com.br";
 const methods = [
-  { code: "UNDEFINED", name: "Escolher no Asaas" },
+  ...(cardAvailable
+    ? [{ code: "CREDIT_CARD", name: "Cartão de crédito" } as const]
+    : []),
+  { code: "UNDEFINED", name: "Retomar cobrança anterior do Asaas" },
   { code: "PIX", name: "Pix" },
   { code: "BOLETO", name: "Boleto bancário" },
 ] as const;
@@ -65,7 +88,13 @@ export function SubscriptionPanel() {
   const [selectedPlan, setSelectedPlan] = useState<BillingPlanCode | null>(
     null,
   );
-  const [billingType, setBillingType] = useState<BillingType>("UNDEFINED");
+  const [billingType, setBillingType] = useState<BillingType>("PIX");
+  const [hasLegacy, setHasLegacy] = useState(false);
+  const [parts, setParts] = useState(1);
+  const manual =
+    billingType === "CREDIT_CARD" &&
+    selectedPlan !== null &&
+    selectedPlan !== "monthly_launch";
   const [customerDocument, setCustomerDocument] = useState("");
 
   const canManageBilling =
@@ -122,6 +151,7 @@ export function SubscriptionPanel() {
             planCode,
             billingType,
             customerDocument,
+            ...(manual ? { installments: parts } : {}),
           },
           headers: {
             Authorization: `Bearer ${session.access_token}`,
@@ -137,7 +167,11 @@ export function SubscriptionPanel() {
           const responseBody = (await context
             .clone()
             .json()
-            .catch(() => null)) as { error?: unknown } | null;
+            .catch(() => null)) as {
+            error?: unknown;
+            legacyCheckout?: boolean;
+          } | null;
+          if (responseBody?.legacyCheckout === true) setHasLegacy(true);
 
           if (typeof responseBody?.error === "string") {
             message = responseBody.error;
@@ -281,7 +315,12 @@ export function SubscriptionPanel() {
               type="button"
               className={className}
               aria-pressed={selected}
-              onClick={() => setSelectedPlan(item.code)}
+              onClick={() => {
+                setSelectedPlan(item.code);
+                if (billingType === "UNDEFINED") setBillingType("PIX");
+                setHasLegacy(false);
+                setParts(1);
+              }}
             >
               {details}
             </button>
@@ -380,25 +419,79 @@ export function SubscriptionPanel() {
                       role="group"
                       aria-labelledby="payment-method"
                     >
-                      {methods.map((method) => (
-                        <button
-                          key={method.code}
-                          type="button"
-                          className={
-                            "billing-payment-option " +
-                            (method.code === billingType ? "is-selected" : "")
-                          }
-                          aria-pressed={method.code === billingType}
-                          onClick={() => setBillingType(method.code)}
-                        >
-                          {method.name}
-                        </button>
-                      ))}
+                      {methods
+                        .filter((m) => m.code !== "UNDEFINED" || hasLegacy)
+                        .map((method) => (
+                          <button
+                            key={method.code}
+                            type="button"
+                            className={
+                              "billing-payment-option " +
+                              (method.code === billingType ? "is-selected" : "")
+                            }
+                            aria-pressed={method.code === billingType}
+                            onClick={() => setBillingType(method.code)}
+                          >
+                            {method.name}
+                          </button>
+                        ))}
                     </div>
-                    <small>
-                      O cartão de crédito depende das opções disponíveis no
-                      Asaas.
-                    </small>
+                    {billingType === "CREDIT_CARD" ? (
+                      <>
+                        <p className="billing-notice">
+                          {cardSandbox
+                            ? "Ambiente de teste. Use somente dados fictícios na página do Asaas."
+                            : "Informe os dados do cartão somente na página do Asaas. O preço é o mesmo em todas as formas de pagamento."}
+                        </p>
+                        {manual ? (
+                          <>
+                            <label className="billing-document-field">
+                              Parcelas sem juros
+                              <select
+                                className="field-input"
+                                value={parts}
+                                onChange={(e) =>
+                                  setParts(Number(e.target.value))
+                                }
+                              >
+                                {Array.from({ length: 12 }, (_, i) => (
+                                  <option value={i + 1} key={i}>
+                                    {i === 0 ? "À vista" : i + 1 + " parcelas"}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <small>
+                              {parts > 1 && plan && (
+                                <>
+                                  Estimativa de {previewParts(plan.code, parts)}
+                                  .{" "}
+                                </>
+                              )}
+                              Total de {plan?.price} sem acréscimo. Confira as
+                              parcelas na fatura do Asaas. Renovação manual após
+                              12 meses, sem débito automático.
+                            </small>
+                          </>
+                        ) : selectedPlan === "monthly_launch" ? (
+                          <small>
+                            O plano mensal é recorrente. Sem parcelamento.
+                          </small>
+                        ) : (
+                          <small>
+                            Selecione o plano para conferir as condições.
+                          </small>
+                        )}
+                      </>
+                    ) : (
+                      <small>
+                        Você conclui o pagamento no ambiente do Asaas.
+                        {cardAvailable &&
+                          selectedPlan &&
+                          selectedPlan !== "monthly_launch" &&
+                          " Esta opção gera uma assinatura recorrente. Para pagar o ano sem renovação automática, escolha Cartão de crédito aqui na NEKA."}
+                      </small>
+                    )}
                   </div>
                   <div className="billing-bottom">
                     <p className="billing-security-note">
@@ -433,7 +526,28 @@ export function SubscriptionPanel() {
                     "Pagamento",
                     methods.find((m) => m.code === billingType)?.name,
                   ],
-                  ["Renovação", plan.renewal],
+                  ...(manual
+                    ? [
+                        [
+                          "Parcelas",
+                          parts === 1 ? "À vista" : parts + "x sem juros",
+                        ],
+                      ]
+                    : []),
+                  [
+                    "Renovação",
+                    manual
+                      ? "Manual após 12 meses, por R$ 997,00. Sem débito automático."
+                      : plan.renewal,
+                  ],
+                  ...(manual && parts > 1
+                    ? [
+                        [
+                          "Valor estimado das parcelas",
+                          previewParts(plan.code, parts),
+                        ],
+                      ]
+                    : []),
                   [plan.period, plan.price],
                 ].map(([title, value]) => (
                   <div key={title}>
@@ -451,7 +565,9 @@ export function SubscriptionPanel() {
                 <a href="/termos.html" target="_blank" rel="noreferrer">
                   termos de uso
                 </a>{" "}
-                para saber como cancelar a renovação.
+                {manual
+                  ? "para conferir as condições da contratação."
+                  : "para saber como cancelar a renovação."}
               </p>
               <div className="billing-bottom">
                 <button
@@ -489,6 +605,19 @@ export function SubscriptionPanel() {
                 Solicitação de assinatura criada.
               </h2>
               <p>{checkoutResult.message}</p>
+              {billingType === "CREDIT_CARD" && !manual && (
+                <p>
+                  R$ 59,90 no primeiro mês. Renovação automática de R$ 115,00
+                  por mês.
+                </p>
+              )}
+              {manual && plan && (
+                <p>
+                  {plan.name} · {plan.price} ·{" "}
+                  {parts === 1 ? "À vista" : parts + "x sem juros"}. Renovação
+                  manual após 12 meses.
+                </p>
+              )}
 
               {checkoutResult.paymentUrl ? (
                 <a
