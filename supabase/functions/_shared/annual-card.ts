@@ -108,3 +108,35 @@ export function cardState(input: {
     return "paid";
   return "pending";
 }
+
+export function cardEnvironment(
+  project: string,
+  environment: string | undefined,
+  origin: string | null,
+) {
+  if (
+    environment === "sandbox" &&
+    project === "https://ypmyhdozqneuchtvhygm.supabase.co" &&
+    origin === "https://neka-staging.pages.dev"
+  )
+    return "sandbox";
+  if (
+    environment === "production" &&
+    project === "https://hseympfpcqcygdygiafj.supabase.co" &&
+    origin === "https://app.nekajuridico.com.br"
+  )
+    return "production";
+  return null;
+}
+
+export function cardLink(
+  url: string | null | undefined,
+  env: "sandbox" | "production" | null,
+) {
+  if (!env || !url) return null;
+  const valid =
+    env === "sandbox"
+      ? /^https:\/\/sandbox[.]asaas[.]com\/i\/[a-zA-Z0-9_-]+$/
+      : /^https:\/\/(?:www[.])?asaas[.]com\/i\/[a-zA-Z0-9_-]+$/;
+  return valid.test(url) ? url : null;
+}

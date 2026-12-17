@@ -2,7 +2,7 @@
 
 ## Escopo em 17 de dezembro de 2026
 
-A opção de cartão aparece em staging e nos testes automatizados. A função de contratação exige o ambiente Sandbox para o pedido explícito de cartão. Os dados do cartão ficam na página do Asaas. A opção “Escolher no Asaas” mantém o fluxo recorrente anterior.
+A função exige correspondência entre projeto, provedor e origem do aplicativo. Somente os domínios oficiais de staging e produção oferecem o cartão. Os dados do cartão ficam na página do Asaas. Uma assinatura antiga com forma de pagamento livre mantém a opção de retomada. Novas compras anuais exigem a escolha explícita da forma de pagamento.
 
 | Escolha na NEKA | Valor da contratação | Próximo período |
 | --- | --- | --- |
@@ -20,11 +20,13 @@ O teste começou com um escritório fictício sem cobertura ativa. A repetição
 - Execute `supabase/tests/qa_annual_card.sql` em homologação. A transação faz rollback de todos os registros. Ela verifica as permissões, a reserva do Fundador, o bloqueio antes do pagamento, os eventos repetidos, a revisão e o fim do ano sem nova cobrança.
 - Valide cada parcela pelo provedor. Confira titular, identificação do pedido, lote, valor total e estado das parcelas. Estornos parciais podem aparecer na lista de devoluções de uma cobrança ainda confirmada. A revisão restringe o acesso até a conferência. Mensagens antigas de pagamento não restauram um pedido suspenso.
 
-## Antes de abrir a modalidade aos clientes
+## Resultado do teste do provedor em 17 de dezembro
 
-- No Sandbox, estorne a compra fictícia, confira as notificações de estorno e valide a suspensão somente no escritório de teste.
-- Complete os cenários de recusa, Fundador e Mensal com dados fictícios. Confira a renovação mensal e o tratamento de uma contestação.
-- Para reservas vencidas do Fundador com cartão, confira se o provedor ainda aceita pagamentos. Mantenha a vaga enquanto houver dúvida. A limpeza automática de assinaturas recorrentes não processa parcelamentos.
-- Confira a habilitação da modalidade na conta comercial e as URLs de fatura. Alinhe os termos e o seletor de planos antes de habilitar os canais validados em produção.
+- Anual. Os doze avisos de estorno integral foram processados, o escritório ficou suspenso e o controle de acesso negou a entrada.
+- Fundador. O cartão de recusa não liberou o acesso. A mesma fatura foi paga em 12 parcelas de R$ 49,75 com o cartão fictício de aprovação. O provedor confirmou o total de R$ 597,00 e a NEKA ativou um único ano com a reserva preservada.
+- Mensal. A primeira cobrança foi de R$ 59,90. O painel do provedor confirmou a próxima mensalidade de R$ 115,00. A simulação de disputa gerou PAYMENT_CHARGEBACK_DISPUTE e suspendeu o acesso da conta fictícia.
+- No webhook ativo do Sandbox foram marcados os três eventos de chargeback, recusa de captura, solicitação e negativa de estorno. Manter o mesmo conjunto de eventos em produção. Verificar a configuração em cada ambiente separadamente.
+- Para reservas vencidas do Fundador com cartão, conferir se o provedor ainda aceita pagamentos. Manter a vaga enquanto houver dúvida. A limpeza automática de assinaturas recorrentes não processa parcelamentos. Em caso de estorno parcial ou disputa a reativação do anual exige análise humana.
+- Para reverter, retirar a opção do checkout antes de reverter a interface. Manter a conciliação da fila e as colunas de identificação de lotes até encerrar todos os pedidos. Não descartar histórico financeiro.
 
 [Guia de testes do Asaas](https://docs.asaas.com/docs/testando-pagamento-com-cart%C3%A3o-de-cr%C3%A9dito) · [Estornos](https://docs.asaas.com/docs/estornos)
