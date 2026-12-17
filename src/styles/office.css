@@ -1,0 +1,208 @@
+.office-guide,
+.section-editor fieldset,
+.office-profile {
+  padding: clamp(16px, 2.2vw, 28px);
+  border: 1px solid #e3dfef;
+  border-radius: 16px;
+  background: #fff;
+  display: grid;
+  gap: 14px;
+  color: #27243c;
+  font-size: 14px;
+  line-height: 1.55;
+  min-width: 0;
+}
+.office-guide h2,
+.office-profile h2 {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.office-guide p,
+.office-profile p,
+.section-editor p {
+  color: #615e76;
+  font-size: 13px;
+}
+.section-editor {
+  white-space: normal;
+  min-width: 0;
+}
+.section-editor fieldset {
+  margin: 12px 0;
+  background: #faf9ff;
+  gap: 9px;
+  padding: 16px;
+}
+.section-editor legend {
+  font-weight: 600;
+}
+.section-editor label,
+.office-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+}
+.section-editor input,
+.office-profile input[type="checkbox"] {
+  accent-color: #674bcc;
+  width: 16px;
+  height: 16px;
+}
+.office-actions {
+  gap: 6px 15px;
+}
+.office-actions a,
+.office-guide a,
+.office-profile a {
+  color: #5643ad;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.office-actions button:disabled {
+  opacity: 0.55;
+}
+.office-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  white-space: nowrap;
+  font-weight: 650;
+  background: #f2f1f5;
+  color: #57526a;
+}
+.office-state.active {
+  background: #e0f6ec;
+  color: #146040;
+}
+.office-state:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.office-profile {
+  margin: 0 0 20px;
+  box-shadow: 0 8px 32px #28234708;
+}
+.office-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
+  gap: 16px;
+}
+.office-fields label {
+  font-weight: 550;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.office-profile fieldset {
+  min-width: 0;
+  border-top: 1px solid #edeaf5;
+  padding-top: 12px;
+}
+.office-profile legend {
+  font-weight: 650;
+  padding-right: 8px;
+}
+.office-profile fieldset p {
+  margin-bottom: 12px;
+}
+.office-linked {
+  position: relative;
+  white-space: normal;
+  font-size: 13px;
+  max-width: 380px;
+  color: #51418c;
+}
+.office-linked summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.office-linked p {
+  margin: 5px 0;
+  color: #36314b;
+  overflow-wrap: anywhere;
+}
+.office-linked[open] {
+  padding: 10px;
+  background: #f6f5fc;
+  border-radius: 10px;
+}
+.office-more {
+  margin-top: 4px;
+  cursor: pointer;
+  white-space: normal;
+}
+.office-more summary {
+  font-size: 12px;
+  color: #58546a;
+}
+.office-more button {
+  margin-right: 12px;
+  padding: 7px 0;
+}
+.judicial-start nav {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  margin-bottom: 24px;
+}
+.djen .judicial-start nav button {
+  text-align: left;
+  background: #f8f7fe;
+  color: #453987;
+  padding: 15px;
+  line-height: 1.4;
+}
+.judicial-start small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 450;
+  color: #605b73;
+}
+.judicial-start .judicial-result {
+  margin-top: 20px;
+  padding: 18px;
+  background: #f7f6fc;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.judicial-result ol {
+  padding: 0 0 0 16px;
+  margin: 18px 0;
+}
+.judicial-result li {
+  border-left: 2px solid #ccc3fc;
+  padding: 0 0 14px 18px;
+  position: relative;
+  font-size: 14px;
+}
+.judicial-result li:before {
+  position: absolute;
+  left: -6px;
+  top: 5px;
+  width: 10px;
+  height: 10px;
+  background: #6552be;
+  content: "";
+  border-radius: 50%;
+}
+.judicial-result time {
+  font-weight: 650;
+  color: #50408a;
+}
+.judicial-result .office-actions {
+  margin-top: 18px;
+}
+.djen [id] {
+  scroll-margin-top: 100px;
+}

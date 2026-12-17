@@ -133,7 +133,7 @@ export function PersonalAlerts({
     (!data.case_ids.length ||
       data.case_ids.some((id) => !cases.find((c) => c.id === id)));
   return (
-    <section className="dj-personal">
+    <section id="avisos-pessoais" className="dj-personal">
       <h2>
         Meus avisos {count > 0 && <span>{count > 20 ? "20+" : count}</span>}
       </h2>
