@@ -1,3 +1,5 @@
+import { useSections } from "../../app/providers/useSections";
+import "../../styles/office.css";
 import { TrialBanner } from "../../app/providers/Trial";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -63,11 +65,14 @@ export function AppShell() {
     closeMenu();
   };
 
+  const { can, manager, keys, loading, failed, retry } = useSections();
   const visibleItems = navItems.filter(
-    (item) =>
-      item.path !== "/financeiro" ||
-      ["admin", "owner"].includes(organization?.role ?? ""),
+    (item) => item.path === "/" || can(item.path.slice(1)),
   );
+  const section = pathname.split("/")[1]?.toLowerCase();
+  const restricted =
+    navItems.some((item) => item.path === "/" + section && item.path !== "/") &&
+    !can(section);
   const handleSignOut = async () => {
     if (signingOut) return;
     setSigningOut(true);
@@ -288,7 +293,43 @@ export function AppShell() {
 
         <div className="page-content" id="main-content" tabIndex={-1}>
           <TrialBanner key={organization?.id} />
-          <Outlet />
+          {loading ? (
+            <p role="status">Verificando permissões…</p>
+          ) : failed ? (
+            <div role="alert">
+              Não foi possível consultar seu acesso.{" "}
+              <button className="text-button" onClick={() => void retry()}>
+                Tentar de novo
+              </button>
+            </div>
+          ) : restricted ? (
+            <section className="panel office-guide">
+              <h1>Seção restrita</h1>
+              <p>
+                Peça ao proprietário do escritório para liberar esta seção em
+                Configurações → Equipe.
+              </p>
+              <NavLink to="/">Ver minhas seções</NavLink>
+            </section>
+          ) : pathname === "/" &&
+            !manager &&
+            ["leads", "clientes", "tarefas", "casos"].some((k) => !can(k)) ? (
+            <section className="panel office-guide">
+              <h1>Visão geral</h1>
+              <p>
+                {visibleItems.length === 1
+                  ? "Aguarde o proprietário liberar as seções em Configurações → Equipe."
+                  : "Escolha uma das seções liberadas pelo proprietário."}
+              </p>
+              {visibleItems.slice(1).map((x) => (
+                <NavLink className="text-button" key={x.path} to={x.path}>
+                  {x.label}
+                </NavLink>
+              ))}
+            </section>
+          ) : (
+            <Outlet key={organization?.id + ":" + keys.join(",")} />
+          )}
           <footer className="page-footer">
             <span>
               © {new Date().getFullYear()} NEKA. Tecnologia para a advocacia.
