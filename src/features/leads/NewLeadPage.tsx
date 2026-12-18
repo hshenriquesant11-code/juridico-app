@@ -149,7 +149,7 @@ export function NewLeadPage() {
               className={fieldClass}
               aria-invalid={Boolean(errors.email)}
               aria-describedby={describe("email")}
-              {...register("email")}
+              {...register("email", { deps: "phone" })}
             />
           </Field>
         </div>
