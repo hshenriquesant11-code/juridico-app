@@ -215,3 +215,112 @@ document.querySelector("#tryNotice").addEventListener("click", (event) => {
   updateSample();
   showView("intimacoes");
 });
+
+// Count each stage once per visible page load. No cookies, storage or free-form URLs.
+// Only publishable browser keys. A preview must never write to production.
+function campaign(search, referrer) {
+  const params = new URLSearchParams(search);
+  const source = params.get("utm_source")?.trim().toLowerCase();
+  const placement = params.get("utm_content")?.trim().toLowerCase();
+  if (source === "instagram" || source === "ig") {
+    if (["bio", "stories", "direct"].includes(placement))
+      return "instagram_" + placement;
+    return "instagram";
+  }
+  if (["whatsapp", "facebook", "google"].includes(source)) return source;
+  if (source) return "outros";
+  if (!referrer) return "direto";
+  try {
+    const host = new URL(referrer).hostname;
+    if (/(^|\.)instagram\.com$/i.test(host)) return "instagram";
+    if (/(^|\.)(whatsapp\.com|wa\.me)$/i.test(host)) return "whatsapp";
+    if (/(^|\.)facebook\.com$/i.test(host)) return "facebook";
+    if (/(^|\.)google\.com(\.br)?$/i.test(host)) return "google";
+  } catch {
+    return "outros";
+  }
+  return "outros";
+}
+
+function measureSite() {
+  const production =
+    location.origin === "https://nekajuridico.com.br" &&
+    location.pathname === "/";
+  const preview =
+    location.origin === "https://neka-staging.pages.dev" &&
+    /^\/conheca(?:\.html)?$/.test(location.pathname);
+  if (
+    (!production && !preview) ||
+    navigator.globalPrivacyControl ||
+    navigator.doNotTrack === "1" ||
+    !window.crypto?.randomUUID
+  )
+    return;
+  const endpoint = production
+    ? "https://hseympfpcqcygdygiafj.supabase.co"
+    : "https://ypmyhdozqneuchtvhygm.supabase.co";
+  const apikey = production
+    ? "sb_publishable_3fDEcUFbP_hLc-i-TKYmcQ_w3j8N0-T"
+    : "sb_publishable_ImGLwIvFAPev8lDcW8YyGw_BAUCHc6w";
+  const source = campaign(location.search, document.referrer);
+  const visit = crypto.randomUUID();
+  const sent = new Set();
+  function record(step) {
+    if (sent.has(step)) return;
+    sent.add(step);
+    void fetch(endpoint + "/rest/v1/rpc/record_site_event", {
+      method: "POST",
+      mode: "cors",
+      credentials: "omit",
+      keepalive: true,
+      referrerPolicy: "strict-origin",
+      headers: { apikey, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_visit: visit, p_source: source, p_step: step }),
+    })
+      .then((response) => {
+        if (!response.ok) sent.delete(step);
+      })
+      .catch(() => sent.delete(step));
+  }
+  function visible() {
+    if (document.visibilityState !== "visible") return;
+    document.removeEventListener("visibilitychange", visible);
+    record("visit");
+  }
+  document.addEventListener("visibilitychange", visible);
+  visible();
+  for (const link of document.querySelectorAll("a[href]")) {
+    const to = new URL(link.href);
+    if (
+      to.pathname !== "/cadastro" ||
+      to.origin !==
+        (production ? "https://app.nekajuridico.com.br" : location.origin)
+    )
+      continue;
+    // Fragment stays out of HTTP requests. It never grants account access.
+    to.hash = "neka_visit=" + visit;
+    link.href = to.href;
+    link.addEventListener("click", () => record("signup_click"));
+    link.addEventListener("auxclick", (event) => {
+      if (event.button === 1) record("signup_click");
+    });
+  }
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest(
+          '.demo button, .demo input, #tryNotice, .ctas a[href="#plataforma"]',
+        )
+      )
+        record("demo");
+    },
+    true,
+  );
+}
+try {
+  measureSite();
+} catch {
+  // Analytics is optional. Navigation and the demonstration stay available.
+}

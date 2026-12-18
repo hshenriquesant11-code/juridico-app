@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { z } from "zod";
+import { readVisit, rememberVisit } from "./attribution";
 import { useAuth } from "../../app/providers/useAuth";
 
 const emailSchema = z.string().trim().email("Informe um e-mail válido.");
@@ -198,7 +199,7 @@ function AuthInitializationFailure() {
   );
 }
 
-function OAuthButtons() {
+function OAuthButtons({ visit = null }: { visit?: string | null }) {
   const { signInWithOAuth } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -225,8 +226,10 @@ function OAuthButtons() {
     setBusy(provider);
     setError(null);
     try {
+      rememberVisit(visit, null);
       await signInWithOAuth(provider);
     } catch {
+      rememberVisit(null, null);
       setError(
         "Não foi possível iniciar esse acesso. Verifique a configuração do provedor no Supabase.",
       );
@@ -385,6 +388,12 @@ export function RegisterPage() {
     useAuth();
   const navigate = useNavigate();
   const { returnPath, invitationState } = useAuthReturn();
+  const { hash, pathname, search, state } = useLocation();
+  const [visit] = useState(() => (invitationState ? null : readVisit(hash)));
+  const [linkVisit, setLinkVisit] = useState(false);
+  useEffect(() => {
+    if (readVisit(hash)) navigate(pathname + search, { replace: true, state });
+  }, [hash, navigate, pathname, search, state]);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -439,6 +448,7 @@ export function RegisterPage() {
         parsed.data.fullName,
         parsed.data.email,
         parsed.data.password,
+        linkVisit && visit ? visit : undefined,
       );
       if (result.needsEmailConfirmation) setSuccess(true);
       else
@@ -559,6 +569,19 @@ export function RegisterPage() {
             .
           </span>
         </label>
+        {visit && (
+          <label className="auth-consent">
+            <input
+              type="checkbox"
+              checked={linkVisit}
+              onChange={(e) => setLinkVisit(e.target.checked)}
+            />
+            <span>
+              Permito associar a origem da visita ao cadastro, teste, primeiro
+              uso e assinatura para medir campanhas. Opcional.
+            </span>
+          </label>
+        )}
         {error && (
           <p className="auth-form-error" role="alert">
             {error}
@@ -568,7 +591,7 @@ export function RegisterPage() {
           {busy ? "Criando conta…" : "Criar conta"}
         </button>
       </form>
-      <OAuthButtons />
+      <OAuthButtons visit={linkVisit ? visit : null} />
       <p className="auth-switch">
         Já tem uma conta?{" "}
         <Link

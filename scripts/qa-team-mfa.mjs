@@ -13,7 +13,7 @@ async function openLab() {
   create role service_role bypassrls;
   create schema auth;
   create schema storage;
-  create table auth.users (id uuid primary key, aud text, role text, email varchar(255), email_confirmed_at timestamptz, raw_user_meta_data jsonb);
+  create table auth.users (id uuid primary key, created_at timestamptz default now(), deleted_at timestamptz, aud text, role text, email varchar(255), email_confirmed_at timestamptz, raw_user_meta_data jsonb);
   create function auth.uid() returns uuid stable language sql as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create table auth.mfa_factors(user_id uuid, status text);
