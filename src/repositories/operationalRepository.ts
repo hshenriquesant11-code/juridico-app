@@ -130,16 +130,22 @@ function toneForIndex(index: number): "lavender" | "mint" | "peach" | "blue" {
   return (["lavender", "mint", "peach", "blue"] as const)[index % 4];
 }
 
-function formatDueDate(value: string | null): string {
+function localDateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatDueDate(
+  value: string | null,
+  todayKey: string,
+  tomorrowKey: string,
+): string {
   if (!value) return "Sem vencimento";
+  if (value === todayKey) return "Hoje";
+  if (value === tomorrowKey) return "Amanhã";
   const date = new Date(`${value}T12:00:00`);
-  const today = new Date();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-  const key = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  if (key(date) === key(today)) return "Hoje";
-  if (key(date) === key(tomorrow)) return "Amanhã";
   return new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
     month: "short",
@@ -418,14 +424,21 @@ export async function deleteCase(
 }
 
 export async function getTasks(organizationId: string): Promise<TaskRecord[]> {
-  const { data, error } = await getClient()
-    .from("tasks")
-    .select("*")
-    .eq("organization_id", organizationId)
-    .order("due_date", { ascending: true, nullsFirst: false })
-    .order("created_at", { ascending: false });
-  throwIfError(error);
-  return (data ?? []) as TaskRecord[];
+  const pageSize = 500;
+  const tasks: TaskRecord[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await getClient()
+      .from("tasks")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .order("due_date", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, from + pageSize - 1);
+    throwIfError(error);
+    tasks.push(...((data ?? []) as TaskRecord[]));
+    if (!data || data.length < pageSize) return tasks;
+  }
 }
 
 export async function createTask(
@@ -478,11 +491,25 @@ export async function getDashboardData(
   organizationId: string,
 ): Promise<DashboardData> {
   const db = getClient();
+  const today = new Date();
+  const todayKey = localDateKey(today);
+  const tomorrowKey = localDateKey(
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1),
+  );
+  const openStatuses: TaskStatusDb[] = ["pending", "in_progress"];
+  const countOpenTasks = () =>
+    db
+      .from("tasks")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", organizationId)
+      .in("status", openStatuses);
+
   const [
     leadsCount,
     clientsCount,
     casesCount,
     tasksCount,
+    todayTasksCount,
     leadsResult,
     tasksResult,
   ] = await Promise.all([
@@ -501,11 +528,8 @@ export async function getDashboardData(
       .select("id", { count: "exact", head: true })
       .eq("organization_id", organizationId)
       .eq("status", "active"),
-    db
-      .from("tasks")
-      .select("id", { count: "exact", head: true })
-      .eq("organization_id", organizationId)
-      .in("status", ["pending", "in_progress"]),
+    countOpenTasks(),
+    countOpenTasks().eq("due_date", todayKey),
     db
       .from("leads")
       .select("id, name, origin, benefit_interest, status")
@@ -516,7 +540,7 @@ export async function getDashboardData(
       .from("tasks")
       .select("id, title, due_date, priority, status")
       .eq("organization_id", organizationId)
-      .in("status", ["pending", "in_progress"])
+      .in("status", openStatuses)
       .order("due_date", { ascending: true, nullsFirst: false })
       .limit(4),
   ]);
@@ -526,6 +550,7 @@ export async function getDashboardData(
     clientsCount,
     casesCount,
     tasksCount,
+    todayTasksCount,
     leadsResult,
     tasksResult,
   ]) {
@@ -547,8 +572,6 @@ export async function getDashboardData(
     status: TaskStatusDb;
   }>;
   const pendingTaskCount = tasksCount.count ?? 0;
-  const today = new Date();
-  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
   return {
     stats: [
@@ -585,7 +608,7 @@ export async function getDashboardData(
         foot: [
           {
             className: "urgent-note",
-            text: `${tasks.filter((task) => task.due_date === todayKey).length} para hoje`,
+            text: `${todayTasksCount.count ?? 0} para hoje`,
           },
         ],
       },
@@ -594,7 +617,7 @@ export async function getDashboardData(
       id: task.id,
       title: task.title,
       person: "Tarefa do escritório",
-      time: formatDueDate(task.due_date),
+      time: formatDueDate(task.due_date, todayKey, tomorrowKey),
       tone: toneForIndex(index),
       initials: "NE",
     })),

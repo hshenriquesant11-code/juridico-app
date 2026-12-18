@@ -26,9 +26,7 @@ export function splitEntry(
 ) {
   const match = /^(\d{1,8})(?:[,.](\d{1,2}))?$/.exec(amount.trim());
   if (!match)
-    throw new Error(
-      "Informe o valor total, por exemplo 1.250,50 sem o ponto de milhar.",
-    );
+    throw new Error("Digite o total sem o ponto de milhar, como 1250,50.");
   const cents =
     Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
   if (

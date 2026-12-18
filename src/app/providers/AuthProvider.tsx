@@ -102,10 +102,12 @@ export function AuthProvider({
     if (!authClient) return;
 
     let mounted = true;
+    let receivedAuthEvent = false;
     const {
       data: { subscription },
     } = authClient.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
+      receivedAuthEvent = true;
       setSession(nextSession);
       if (event === "PASSWORD_RECOVERY") {
         setIsPasswordRecovery(true);
@@ -121,7 +123,7 @@ export function AuthProvider({
     void authClient.auth
       .getSession()
       .then(({ data, error }) => {
-        if (!mounted) return;
+        if (!mounted || receivedAuthEvent) return;
         if (error) {
           setInitializationError("Não foi possível verificar sua sessão.");
         } else {
@@ -130,7 +132,7 @@ export function AuthProvider({
         setLoading(false);
       })
       .catch(() => {
-        if (!mounted) return;
+        if (!mounted || receivedAuthEvent) return;
         setSession(null);
         setInitializationError("Não foi possível inicializar a autenticação.");
         setLoading(false);

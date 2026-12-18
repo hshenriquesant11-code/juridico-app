@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../app/providers/useAuth";
+import { ProtectedRoute } from "../../app/providers/ProtectedRoute";
 import { useOrganization } from "../../app/providers/OrganizationContext";
 import { supabase } from "../../lib/supabase/client";
 
@@ -78,6 +79,8 @@ export function TeamManagementPanel() {
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<EditableTeamRole>("lawyer");
   const [createdInvite, setCreatedInvite] = useState<{
+    id: string;
+    organizationId: string;
     url: string;
     expiresAt: string;
   } | null>(null);
@@ -133,7 +136,12 @@ export function TeamManagementPanel() {
     onSuccess: (result) => {
       const url = new URL("/convite/aceitar", window.location.origin);
       url.searchParams.set("token", result.token);
-      setCreatedInvite({ url: url.toString(), expiresAt: result.expires_at });
+      setCreatedInvite({
+        id: result.invitation_id,
+        organizationId,
+        url: url.toString(),
+        expiresAt: result.expires_at,
+      });
       setEmail("");
       setFeedback("Convite criado. Copie o link e envie ao colaborador.");
       void queryClient.invalidateQueries({
@@ -189,7 +197,10 @@ export function TeamManagementPanel() {
       );
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_, invitationId) => {
+      setCreatedInvite((current) =>
+        current?.id === invitationId ? null : current,
+      );
       setFeedback("Convite revogado.");
       void queryClient.invalidateQueries({
         queryKey: ["organization-team-invitations", organizationId],
@@ -219,6 +230,9 @@ export function TeamManagementPanel() {
 
   if (!organizationId) return null;
 
+  const inviteStatus = invitationsQuery.data?.find(
+    (invitation) => invitation.id === createdInvite?.id,
+  )?.status;
   const mutationError =
     createInvitationMutation.error ??
     updateRoleMutation.error ??
@@ -298,31 +312,32 @@ export function TeamManagementPanel() {
             revogado. O colaborador precisa entrar ou criar uma conta usando
             exatamente o e-mail convidado.
           </p>
-          {createdInvite && (
-            <div className="team-created-invite" role="status">
-              <strong>Convite pronto para compartilhar</strong>
-              <input
-                aria-label="Link do convite"
-                readOnly
-                value={createdInvite.url}
-                onFocus={(event) => event.currentTarget.select()}
-              />
-              <div className="team-created-invite-footer">
-                <span>Expira em {formatDate(createdInvite.expiresAt)}</span>
-                <button
-                  className="team-button team-button-secondary"
-                  type="button"
-                  onClick={() => void copyInvitation()}
-                >
-                  Copiar link
-                </button>
+          {createdInvite?.organizationId === organizationId &&
+            (!inviteStatus || inviteStatus === "pending") && (
+              <div className="team-created-invite" role="status">
+                <strong>Convite pronto para compartilhar</strong>
+                <input
+                  aria-label="Link do convite"
+                  readOnly
+                  value={createdInvite.url}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+                <div className="team-created-invite-footer">
+                  <span>Expira em {formatDate(createdInvite.expiresAt)}</span>
+                  <button
+                    className="team-button team-button-secondary"
+                    type="button"
+                    onClick={() => void copyInvitation()}
+                  >
+                    Copiar link
+                  </button>
+                </div>
+                <small>
+                  O envio automático de e-mail ainda não está conectado. Copie o
+                  link e envie por e-mail ou outro canal seguro.
+                </small>
               </div>
-              <small>
-                O envio automático de e-mail ainda não está conectado. Copie o
-                link e envie por e-mail ou outro canal seguro.
-              </small>
-            </div>
-          )}
+            )}
         </div>
       )}
 
@@ -524,14 +539,24 @@ export function TeamManagementPanel() {
 }
 
 export function AcceptOrganizationInvitationPage() {
+  const { user } = useAuth();
+  const location = useLocation();
+  const page = <InvitationPage key={location.key} />;
+  return user ? <ProtectedRoute key={user.id}>{page}</ProtectedRoute> : page;
+}
+
+function InvitationPage() {
   const { user, loading, isConfigured, initializationError } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const token = new URLSearchParams(location.search).get("token")?.trim() ?? "";
-  const [accepted, setAccepted] = useState(false);
-  const [acceptedOrganizationId, setAcceptedOrganizationId] = useState<
-    string | null
-  >(null);
+  const inviteState = {
+    from: {
+      pathname: "/convite/aceitar",
+      search: "?" + new URLSearchParams({ token }).toString(),
+    },
+  };
 
   const acceptMutation = useMutation({
     mutationFn: async () => {
@@ -543,7 +568,7 @@ export function AcceptOrganizationInvitationPage() {
         },
       );
       if (error) throw error;
-      if (typeof data !== "string")
+      if (typeof data !== "string" || !data.trim())
         throw new Error("Não foi possível confirmar o escritório do convite.");
       return data;
     },
@@ -557,9 +582,14 @@ export function AcceptOrganizationInvitationPage() {
         } catch {
           // O aceite continua válido mesmo se o armazenamento local estiver indisponível.
         }
+        // A rota de convite está fora do OrganizationProvider. Na volta,
+        // carregue os vínculos novos antes de renderizar qualquer escritório.
+        queryClient.removeQueries({
+          queryKey: ["organization-context", user.id],
+          exact: true,
+          type: "inactive",
+        });
       }
-      setAcceptedOrganizationId(organizationId);
-      setAccepted(true);
     },
   });
 
@@ -605,7 +635,7 @@ export function AcceptOrganizationInvitationPage() {
           <p className="team-error" role="alert">
             O link está incompleto. Solicite um novo convite ao escritório.
           </p>
-        ) : accepted ? (
+        ) : acceptMutation.isSuccess && user ? (
           <div className="team-accepted-state" role="status">
             <strong>Convite aceito!</strong>
             <p>
@@ -618,7 +648,10 @@ export function AcceptOrganizationInvitationPage() {
               onClick={() =>
                 navigate("/", {
                   replace: true,
-                  state: { acceptedOrganizationId },
+                  state: {
+                    acceptedOrganizationId: acceptMutation.data,
+                    acceptedUserId: user.id,
+                  },
                 })
               }
             >
@@ -629,26 +662,24 @@ export function AcceptOrganizationInvitationPage() {
           <div className="team-accept-actions">
             <p>
               Entre com a conta que utiliza o e-mail convidado. Se ainda não
-              possui uma conta, crie-a com esse mesmo endereço e depois volte a
-              esta página.
+              possui uma conta, crie-a com esse mesmo endereço.
             </p>
             <Link
               className="auth-button auth-button-link"
               to="/entrar"
-              state={{
-                from: { pathname: location.pathname, search: location.search },
-              }}
+              state={inviteState}
+              replace
             >
               Entrar para aceitar convite
             </Link>
-            <a
+            <Link
               className="team-register-link"
-              href="/cadastro"
-              target="_blank"
-              rel="noreferrer"
+              to="/cadastro"
+              state={inviteState}
+              replace
             >
-              Criar uma conta em outra aba
-            </a>
+              Criar uma conta
+            </Link>
           </div>
         ) : (
           <div className="team-accept-actions">

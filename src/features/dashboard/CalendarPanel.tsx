@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useOrganization } from "../../app/providers/OrganizationContext";
@@ -8,6 +8,8 @@ import {
 } from "../../repositories/operationalRepository";
 
 const weekDays = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"];
+const previewSize = 3;
+const priorityOrder = { high: 0, medium: 1, low: 2 };
 
 const priorityLabels: Record<TaskRecord["priority"], string> = {
   low: "Baixa prioridade",
@@ -37,14 +39,60 @@ function formatSelectedDate(date: Date) {
   }).format(date);
 }
 
-export function CalendarPanel() {
+function taskCount(count: number) {
+  return `${count} ${count === 1 ? "tarefa" : "tarefas"}`;
+}
+
+function DayTasks({ tasks }: { tasks: TaskRecord[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
+  const ordered = [...tasks].sort(
+    (a, b) =>
+      Number(a.status === "completed") - Number(b.status === "completed") ||
+      priorityOrder[a.priority] - priorityOrder[b.priority],
+  );
+  const remaining = ordered.length - previewSize;
+  const visible = expanded ? ordered : ordered.slice(0, previewSize);
+
+  return (
+    <>
+      <div id={listId}>
+        {visible.map((task) => (
+          <div className="calendar-task-item" key={task.id}>
+            <span
+              className={`calendar-task-marker priority-${task.priority}`}
+            />
+            <div className="calendar-task-copy">
+              <strong>{task.title}</strong>
+              <span>
+                {priorityLabels[task.priority]} · {statusLabels[task.status]}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+      {remaining > 0 && (
+        <button
+          type="button"
+          className="text-button calendar-task-overflow"
+          aria-expanded={expanded}
+          aria-controls={listId}
+          onClick={() => setExpanded((current) => !current)}
+        >
+          {expanded ? "Mostrar menos" : `Ver mais ${taskCount(remaining)}`}
+        </button>
+      )}
+    </>
+  );
+}
+
+export function CalendarPanel({ today = new Date() }: { today?: Date }) {
   const { organization } = useOrganization();
   const organizationId = organization?.id ?? "";
-  const [visibleMonth, setVisibleMonth] = useState(() => {
-    const today = new Date();
-    return new Date(today.getFullYear(), today.getMonth(), 1);
-  });
-  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const [pickedDate, setPickedDate] = useState<Date | null>(null);
+  const selectedDate = pickedDate ?? today;
+  const selectedKey = dateKey(selectedDate);
+  const todayKey = dateKey(today);
 
   const tasksQuery = useQuery({
     queryKey: ["tasks", organizationId],
@@ -64,9 +112,8 @@ export function CalendarPanel() {
     return grouped;
   }, [tasks]);
 
-  const year = visibleMonth.getFullYear();
-  const month = visibleMonth.getMonth();
-  const today = new Date();
+  const year = selectedDate.getFullYear();
+  const month = selectedDate.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
   const previousMonthDays = new Date(year, month, 0).getDate();
@@ -91,14 +138,12 @@ export function CalendarPanel() {
   const monthLabel = new Intl.DateTimeFormat("pt-BR", {
     month: "long",
     year: "numeric",
-  }).format(visibleMonth);
+  }).format(selectedDate);
   const selectedLabel = formatSelectedDate(selectedDate);
-  const selectedTasks = tasksByDate.get(dateKey(selectedDate)) ?? [];
+  const selectedTasks = tasksByDate.get(selectedKey) ?? [];
 
   const changeMonth = (amount: number) => {
-    const next = new Date(year, month + amount, 1);
-    setVisibleMonth(next);
-    setSelectedDate(next);
+    setPickedDate(new Date(year, month + amount, 1));
   };
 
   return (
@@ -143,8 +188,8 @@ export function CalendarPanel() {
         {cells.map(({ date, inMonth }, index) => {
           const key = dateKey(date);
           const dayTasks = tasksByDate.get(key) ?? [];
-          const isSelected = key === dateKey(selectedDate);
-          const isToday = key === dateKey(today);
+          const isSelected = key === selectedKey;
+          const isToday = key === todayKey;
           const hasEvent = dayTasks.length > 0;
 
           return (
@@ -156,16 +201,10 @@ export function CalendarPanel() {
                 dateStyle: "full",
               }).format(
                 date,
-              )}${dayTasks.length ? `, ${dayTasks.length} tarefas` : ""}`}
+              )}${dayTasks.length ? `, ${taskCount(dayTasks.length)}` : ""}`}
+              aria-current={isToday ? "date" : undefined}
               aria-pressed={isSelected}
-              onClick={() => {
-                setSelectedDate(date);
-                if (!inMonth) {
-                  setVisibleMonth(
-                    new Date(date.getFullYear(), date.getMonth(), 1),
-                  );
-                }
-              }}
+              onClick={() => setPickedDate(date)}
             >
               {date.getDate()}
             </button>
@@ -180,8 +219,7 @@ export function CalendarPanel() {
             <strong>{selectedLabel}</strong>
           </span>
           <span className="calendar-event-count">
-            {selectedTasks.length}{" "}
-            {selectedTasks.length === 1 ? "tarefa" : "tarefas"}
+            {taskCount(selectedTasks.length)}
           </span>
         </div>
 
@@ -216,23 +254,11 @@ export function CalendarPanel() {
             </p>
           )}
 
-        {selectedTasks.slice(0, 3).map((task) => (
-          <div className="calendar-task-item" key={task.id}>
-            <span
-              className={`calendar-task-marker priority-${task.priority}`}
-            />
-            <div className="calendar-task-copy">
-              <strong>{task.title}</strong>
-              <span>
-                {priorityLabels[task.priority]} · {statusLabels[task.status]}
-              </span>
-            </div>
-          </div>
-        ))}
-        {selectedTasks.length > 3 && (
-          <Link className="text-button calendar-task-overflow" to="/tarefas">
-            Ver mais {selectedTasks.length - 3} tarefas
-          </Link>
+        {selectedTasks.length > 0 && (
+          <DayTasks
+            key={`${organizationId}-${selectedKey}`}
+            tasks={selectedTasks}
+          />
         )}
       </div>
     </article>

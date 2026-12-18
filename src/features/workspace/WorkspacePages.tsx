@@ -1,16 +1,21 @@
 import { ClientProfile, LinkedClient } from "./ClientProfile";
 import { useSections } from "../../app/providers/useSections";
 import { normalizeNpu } from "../djen/number";
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "../../components/ui/Icon";
 import { useOrganization } from "../../app/providers/OrganizationContext";
-import { benefitTypes } from "../../types/benefits";
 import {
   convertLeadToClient,
   createCase,
-  createLead,
   type ClientRecord,
   createTask,
   deleteCase,
@@ -171,6 +176,38 @@ function tone(index: number): Tone {
   return (["lavender", "mint", "peach", "blue"] as const)[index % 4];
 }
 
+function normalizeSearch(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("pt-BR");
+}
+
+function recordMatcher(query: string) {
+  const text = normalizeSearch(query.trim());
+  const digits = /^[\d\s()+.-]+$/.test(text) ? text.replace(/\D/g, "") : "";
+  return (fields: (string | null | undefined)[], phone?: string | null) =>
+    !text ||
+    fields.some((field) => field && normalizeSearch(field).includes(text)) ||
+    Boolean(digits && phone?.replace(/\D/g, "").includes(digits));
+}
+
+function caseReference(id: string) {
+  return `NEK-${id.slice(0, 8).toUpperCase()}`;
+}
+
+function clientActions(id: string, can: ReturnType<typeof useSections>["can"]) {
+  const search = new URLSearchParams({ cliente: id }).toString();
+  return (
+    <>
+      {can("casos") && <Link to={`/casos?${search}`}>Novo caso</Link>}
+      {can("documentos") && (
+        <Link to={`/documentos?${search}`}>Enviar documento</Link>
+      )}
+    </>
+  );
+}
+
 function invalidateWorkspace(
   queryClient: ReturnType<typeof useQueryClient>,
   organizationId: string,
@@ -183,31 +220,16 @@ function invalidateWorkspace(
 export function LeadsPage() {
   const { organization } = useOrganization();
   const organizationId = organization?.id ?? "";
+  const { can, manager } = useSections();
+  const canConvert = can("clientes");
+  const conversionNotice = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const [queryText, setQueryText] = useState("");
   const [status, setStatus] = useState("Todos");
-  const [showForm, setShowForm] = useState(false);
   const leadsQuery = useQuery({
     queryKey: ["leads", organizationId],
     queryFn: () => getLeads(organizationId),
     enabled: Boolean(organizationId),
-  });
-  const createMutation = useMutation({
-    mutationFn: (input: {
-      name: string;
-      phone: string;
-      email: string;
-      benefit_interest: string;
-      origin: string;
-      notes: string;
-    }) => createLead(organizationId, input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["leads", organizationId],
-      });
-      invalidateWorkspace(queryClient, organizationId);
-      setShowForm(false);
-    },
   });
   const statusMutation = useMutation({
     mutationFn: ({
@@ -228,14 +250,17 @@ export function LeadsPage() {
     mutationFn: (id: string) => convertLeadToClient(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({
-        queryKey: ["leads", organizationId],
-      });
-      void queryClient.invalidateQueries({
         queryKey: ["clients", organizationId],
       });
       invalidateWorkspace(queryClient, organizationId);
+      return queryClient.invalidateQueries({
+        queryKey: ["leads", organizationId],
+      });
     },
   });
+  useEffect(() => {
+    if (convertMutation.isSuccess) conversionNotice.current?.focus();
+  }, [convertMutation.isSuccess]);
   const removeMutation = useMutation({
     mutationFn: (id: string) => deleteLead(organizationId, id),
     onSuccess: () => {
@@ -247,36 +272,26 @@ export function LeadsPage() {
   });
 
   const leads = useMemo(() => leadsQuery.data ?? [], [leadsQuery.data]);
+  const convertedLead = convertMutation.isSuccess
+    ? leads.find((lead) => lead.id === convertMutation.variables)
+    : undefined;
   const rows = useMemo(() => {
-    const normalized = queryText.trim().toLocaleLowerCase("pt-BR");
-    return leads.filter((lead) => {
-      const matches =
-        !normalized ||
-        [
-          lead.name,
-          lead.origin,
-          lead.benefit_interest ?? "",
-          lead.email ?? "",
-          lead.phone ?? "",
-        ].some((value) =>
-          value.toLocaleLowerCase("pt-BR").includes(normalized),
-        );
-      return matches && (status === "Todos" || lead.status === status);
-    });
+    const matches = recordMatcher(queryText);
+    return leads.filter(
+      (lead) =>
+        (status === "Todos" || lead.status === status) &&
+        matches(
+          [
+            lead.name,
+            lead.origin,
+            lead.benefit_interest,
+            lead.email,
+            lead.notes,
+          ],
+          lead.phone,
+        ),
+    );
   }, [leads, queryText, status]);
-
-  async function handleCreate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    await createMutation.mutateAsync({
-      name: String(form.get("name") ?? ""),
-      phone: String(form.get("phone") ?? ""),
-      email: String(form.get("email") ?? ""),
-      benefit_interest: String(form.get("benefit_interest") ?? ""),
-      origin: String(form.get("origin") ?? "Outro"),
-      notes: String(form.get("notes") ?? ""),
-    });
-  }
 
   return (
     <section className="feature-page">
@@ -284,107 +299,49 @@ export function LeadsPage() {
         title="Leads"
         description="Organize novos contatos e acompanhe cada oportunidade de atendimento."
         action={
-          <button
+          <Link
             className="primary-button"
-            type="button"
-            onClick={() => setShowForm((value) => !value)}
+            to="/leads/novo"
+            state={{ source: "leads" }}
           >
-            <Icon name="plus" size={16} /> {showForm ? "Fechar" : "Novo lead"}
-          </button>
+            <Icon name="plus" size={16} /> Novo lead
+          </Link>
         }
       />
-      {showForm && (
-        <form
-          className="panel feature-panel mb-5 grid gap-4 p-5 md:grid-cols-2"
-          onSubmit={(event) => void handleCreate(event)}
+      {canConvert && convertMutation.isSuccess && (
+        <div
+          className="office-profile"
+          role="status"
+          ref={conversionNotice}
+          tabIndex={-1}
         >
-          <h2 className="text-base font-semibold md:col-span-2">
-            Cadastrar lead
-          </h2>
-          <label className="text-sm">
-            Nome completo
-            <input
-              className="field-input"
-              name="name"
-              required
-              minLength={3}
-              maxLength={120}
-            />
-          </label>
-          <label className="text-sm">
-            Telefone
-            <input
-              className="field-input"
-              name="phone"
-              type="tel"
-              maxLength={24}
-            />
-          </label>
-          <label className="text-sm">
-            E-mail
-            <input
-              className="field-input"
-              name="email"
-              type="email"
-              maxLength={254}
-            />
-          </label>
-          <label className="text-sm">
-            Benefício de interesse
-            <select className="field-input" name="benefit_interest">
-              <option value="">Não informado</option>
-              {benefitTypes.map((benefit) => (
-                <option key={benefit}>{benefit}</option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm">
-            Origem
-            <select className="field-input" name="origin">
-              <option>Indicação</option>
-              <option>Site</option>
-              <option>Instagram</option>
-              <option>Outro</option>
-            </select>
-          </label>
-          <label className="text-sm md:col-span-2">
-            Observações administrativas
-            <textarea
-              className="field-input"
-              name="notes"
-              rows={2}
-              maxLength={500}
-            />
-            <span className="block text-xs text-amber-700">
-              Não inclua CPF, dados de saúde, laudos, dados bancários ou
-              informações sensíveis.
-            </span>
-          </label>
-          <div className="flex gap-3 md:col-span-2">
-            <button
-              className="primary-button"
-              type="submit"
-              disabled={createMutation.isPending}
+          <strong>
+            Lead convertido em cliente
+            {convertedLead && ` · ${convertedLead.name}`}
+          </strong>
+          <div className="office-actions">
+            <Link
+              to={`/clientes?cliente=${encodeURIComponent(convertMutation.data)}`}
             >
-              {createMutation.isPending ? "Salvando…" : "Salvar lead"}
-            </button>
+              Ver cliente
+            </Link>
+            {clientActions(convertMutation.data, can)}
             <button
-              className="text-button"
               type="button"
-              onClick={() => setShowForm(false)}
+              className="text-button"
+              onClick={() => convertMutation.reset()}
             >
-              Cancelar
+              Fechar
             </button>
           </div>
-          <ErrorMessage error={createMutation.error} />
-        </form>
+        </div>
       )}
       <div className="panel feature-panel">
         <div className="feature-toolbar">
           <SearchField
             value={queryText}
             onChange={setQueryText}
-            placeholder="Buscar por nome, origem ou benefício..."
+            placeholder="Buscar por nome, telefone, e-mail, origem ou assunto..."
           />
           <label className="filter-select-label">
             <span>Status</span>
@@ -418,9 +375,9 @@ export function LeadsPage() {
                 <tr>
                   <th>CONTATO</th>
                   <th>ORIGEM</th>
-                  <th>BENEFÍCIO</th>
+                  <th>ASSUNTO</th>
                   <th>STATUS</th>
-                  <th>AÇÕES</th>
+                  {(canConvert || manager) && <th>AÇÕES</th>}
                 </tr>
               </thead>
               <tbody>
@@ -431,73 +388,145 @@ export function LeadsPage() {
                         <span className={`person-avatar avatar-${tone(index)}`}>
                           {initials(lead.name)}
                         </span>
-                        <div>
+                        <div className="max-w-xs whitespace-normal [overflow-wrap:anywhere]">
                           <strong>{lead.name}</strong>
-                          <small className="block text-xs text-slate-500">
-                            {lead.phone ||
-                              lead.email ||
-                              "Sem contato informado"}
-                          </small>
+                          {lead.phone && (
+                            <small className="block text-xs text-slate-600">
+                              {lead.phone}
+                            </small>
+                          )}
+                          {lead.email && (
+                            <small className="block text-xs text-slate-600">
+                              {lead.email}
+                            </small>
+                          )}
+                          {!lead.phone && !lead.email && (
+                            <small className="block text-xs text-slate-600">
+                              Sem contato informado
+                            </small>
+                          )}
+                          {lead.notes?.trim() && (
+                            <details className="office-linked">
+                              <summary>Observações administrativas</summary>
+                              <p className="whitespace-pre-wrap">
+                                {lead.notes}
+                              </p>
+                            </details>
+                          )}
                         </div>
                       </div>
                     </td>
                     <td data-label="Origem">{lead.origin}</td>
-                    <td data-label="Benefício">
+                    <td data-label="Assunto">
                       {lead.benefit_interest || "Não informado"}
                     </td>
                     <td data-label="Status">
-                      <select
-                        className="status-select"
-                        aria-label={`Status de ${lead.name}`}
-                        value={lead.status}
-                        disabled={lead.status === "converted"}
-                        onChange={(event) =>
-                          statusMutation.mutate({
-                            id: lead.id,
-                            nextStatus: event.target.value as LeadStatusDb,
-                          })
-                        }
-                      >
-                        {Object.entries(leadStatusLabels)
-                          .filter(([value]) => value !== "converted")
-                          .map(([value, label]) => (
-                            <option key={value} value={value}>
-                              {label}
-                            </option>
-                          ))}
-                      </select>
+                      {lead.status === "converted" ? (
+                        <span className="office-state active">
+                          {leadStatusLabels.converted}
+                        </span>
+                      ) : (
+                        <select
+                          className="status-select"
+                          aria-label={`Status de ${lead.name}`}
+                          value={lead.status}
+                          disabled={
+                            statusMutation.isPending ||
+                            (convertMutation.isPending &&
+                              convertMutation.variables === lead.id)
+                          }
+                          onChange={(event) =>
+                            statusMutation.mutate({
+                              id: lead.id,
+                              nextStatus: event.target.value as LeadStatusDb,
+                            })
+                          }
+                        >
+                          {Object.entries(leadStatusLabels)
+                            .filter(([value]) => value !== "converted")
+                            .map(([value, label]) => (
+                              <option key={value} value={value}>
+                                {label}
+                              </option>
+                            ))}
+                        </select>
+                      )}
                     </td>
-                    <td data-label="Ações">
-                      <div className="flex flex-wrap gap-2">
-                        {lead.status !== "converted" &&
-                          lead.status !== "lost" && (
+                    {(canConvert || manager) && (
+                      <td data-label="Ações">
+                        <div className="office-actions">
+                          {canConvert &&
+                            lead.status === "converted" &&
+                            lead.converted_client_id && (
+                              <Link
+                                to={`/clientes?cliente=${encodeURIComponent(lead.converted_client_id)}`}
+                              >
+                                Ver cliente
+                              </Link>
+                            )}
+                          {canConvert &&
+                            lead.status !== "converted" &&
+                            lead.status !== "lost" && (
+                              <button
+                                className="text-button"
+                                type="button"
+                                disabled={
+                                  convertMutation.isPending ||
+                                  statusMutation.isPending ||
+                                  removeMutation.isPending
+                                }
+                                onClick={() => convertMutation.mutate(lead.id)}
+                              >
+                                {convertMutation.isPending &&
+                                convertMutation.variables === lead.id
+                                  ? "Convertendo…"
+                                  : "Converter"}
+                              </button>
+                            )}
+                          {manager && (
                             <button
-                              className="text-button"
+                              className="text-button text-red-700"
                               type="button"
-                              disabled={convertMutation.isPending}
-                              onClick={() => convertMutation.mutate(lead.id)}
+                              disabled={
+                                removeMutation.isPending ||
+                                (convertMutation.isPending &&
+                                  convertMutation.variables === lead.id)
+                              }
+                              onClick={() => {
+                                if (
+                                  window.confirm(`Excluir o lead ${lead.name}?`)
+                                )
+                                  removeMutation.mutate(lead.id);
+                              }}
                             >
-                              Converter
+                              Excluir
                             </button>
                           )}
-                        <button
-                          className="text-button text-red-700"
-                          type="button"
-                          disabled={removeMutation.isPending}
-                          onClick={() => {
-                            if (window.confirm(`Excluir o lead ${lead.name}?`))
-                              removeMutation.mutate(lead.id);
-                          }}
-                        >
-                          Excluir
-                        </button>
-                      </div>
-                    </td>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
             </table>
-            {rows.length === 0 && <EmptyResults noun="lead" />}
+            {rows.length === 0 &&
+              (leads.length ? (
+                <div className="empty-state">
+                  <strong>Nenhum lead com estes filtros</strong>
+                  <button
+                    className="text-button"
+                    type="button"
+                    onClick={() => {
+                      setQueryText("");
+                      setStatus("Todos");
+                    }}
+                  >
+                    Limpar filtros
+                  </button>
+                </div>
+              ) : (
+                <EmptyResults noun="lead" />
+              ))}
           </div>
         )}
         <ErrorMessage
@@ -517,17 +546,11 @@ export function ClientsPage() {
   const organizationId = organization?.id ?? "";
   const queryClient = useQueryClient();
   const [queryText, setQueryText] = useState("");
+  const [params, setParams] = useSearchParams();
+  const selectedId = params.get("cliente");
   const [edit, setEdit] = useState<ClientRecord | "new" | null>(null);
   const [saved, savedId] = useState("");
   const { can, manager } = useSections();
-  const next = (id: string) => (
-    <>
-      {can("casos") && <Link to={"/casos?cliente=" + id}>Novo caso</Link>}
-      {can("documentos") && (
-        <Link to={"/documentos?cliente=" + id}>Enviar documento</Link>
-      )}
-    </>
-  );
 
   const clientsQuery = useQuery({
     queryKey: ["clients", organizationId],
@@ -559,22 +582,16 @@ export function ClientsPage() {
     },
   });
   const clients = useMemo(() => clientsQuery.data ?? [], [clientsQuery.data]);
-  const rows = useMemo(
-    () =>
-      clients.filter((client) =>
-        [
-          client.full_name,
-          client.phone ?? "",
-          client.email ?? "",
-          client.city ?? "",
-        ].some((value) =>
-          value
-            .toLocaleLowerCase("pt-BR")
-            .includes(queryText.trim().toLocaleLowerCase("pt-BR")),
-        ),
+  const rows = useMemo(() => {
+    if (selectedId) return clients.filter((client) => client.id === selectedId);
+    const matches = recordMatcher(queryText);
+    return clients.filter((client) =>
+      matches(
+        [client.full_name, client.email, client.city, client.state],
+        client.phone,
       ),
-    [clients, queryText],
-  );
+    );
+  }, [clients, queryText, selectedId]);
 
   return (
     <section className="feature-page">
@@ -599,7 +616,11 @@ export function ClientsPage() {
           finish={(id) => {
             setEdit(null);
             savedId(id ?? "");
-            if (id) setQueryText("");
+            if (id) {
+              setQueryText("");
+              if (selectedId && selectedId !== id)
+                setParams({}, { replace: true });
+            }
           }}
         />
       ) : (
@@ -608,7 +629,7 @@ export function ClientsPage() {
           <div className="office-profile" role="status">
             <strong>Ficha salva. Qual é o próximo passo?</strong>
             <div className="office-actions">
-              {next(saved)}
+              {clientActions(saved, can)}
               <button className="text-button" onClick={() => savedId("")}>
                 Fechar
               </button>
@@ -618,12 +639,23 @@ export function ClientsPage() {
       )}
       <div className="panel feature-panel">
         <div className="feature-toolbar">
-          <SearchField
-            value={queryText}
-            onChange={setQueryText}
-            placeholder="Buscar cliente por nome, telefone ou e-mail..."
-          />
-          <span className="result-count">{rows.length} clientes</span>
+          {selectedId ? (
+            <div className="office-actions">
+              <strong>Cliente selecionado</strong>
+              <Link to="/clientes" replace>
+                Ver todos os clientes
+              </Link>
+            </div>
+          ) : (
+            <SearchField
+              value={queryText}
+              onChange={setQueryText}
+              placeholder="Buscar por nome, telefone, e-mail ou localidade..."
+            />
+          )}
+          <span className="result-count">
+            {rows.length} {rows.length === 1 ? "cliente" : "clientes"}
+          </span>
         </div>
         {clientsQuery.isPending ? (
           <LoadingState noun="clientes" />
@@ -680,7 +712,7 @@ export function ClientsPage() {
                         >
                           Editar
                         </button>
-                        {next(client.id)}
+                        {clientActions(client.id, can)}
                       </div>
                       <details className="office-more">
                         <summary>Gerenciar cadastro</summary>
@@ -735,7 +767,14 @@ export function ClientsPage() {
                 ))}
               </tbody>
             </table>
-            {rows.length === 0 && <EmptyResults noun="cliente" />}
+            {rows.length === 0 &&
+              (selectedId ? (
+                <p role="status" className="empty-state">
+                  Cliente indisponível neste escritório.
+                </p>
+              ) : (
+                <EmptyResults noun="cliente" />
+              ))}
           </div>
         )}
         <ErrorMessage error={removeMutation.error ?? statusMutation.error} />
@@ -751,8 +790,11 @@ export function CasesPage() {
   const [queryText, setQueryText] = useState("");
   const [stageFilter, setStageFilter] = useState("Todos");
   const [params] = useSearchParams();
-  const { can } = useSections();
-  const [selected, pick] = useState(params.get("cliente") ?? "");
+  const { can, manager } = useSections();
+  const canViewClients = can("clientes");
+  const [selected, pick] = useState(
+    canViewClients ? (params.get("cliente") ?? "") : "",
+  );
   const [showForm, setShowForm] = useState(!!selected);
   const casesQuery = useQuery({
     queryKey: ["cases", organizationId],
@@ -762,7 +804,7 @@ export function CasesPage() {
   const clientsQuery = useQuery({
     queryKey: ["clients", organizationId],
     queryFn: () => getClients(organizationId),
-    enabled: Boolean(organizationId),
+    enabled: Boolean(organizationId) && canViewClients,
   });
   const practiceAreasQuery = useQuery({
     queryKey: ["practice-area-settings", organizationId],
@@ -804,7 +846,10 @@ export function CasesPage() {
     },
   });
   const cases = useMemo(() => casesQuery.data ?? [], [casesQuery.data]);
-  const clients = useMemo(() => clientsQuery.data ?? [], [clientsQuery.data]);
+  const clients = useMemo(
+    () => (canViewClients ? (clientsQuery.data ?? []) : []),
+    [canViewClients, clientsQuery.data],
+  );
   const practiceAreas = useMemo<PracticeAreaRecord[]>(
     () => (practiceAreasQuery.data ?? []).filter((area) => area.is_enabled),
     [practiceAreasQuery.data],
@@ -822,29 +867,26 @@ export function CasesPage() {
     () => new Map(clients.map((client) => [client.id, client])),
     [clients],
   );
-  const rows = useMemo(
-    () =>
-      cases.filter((item) => {
-        const clientName = clientById.get(item.client_id)?.full_name ?? "";
-        const normalized = queryText.trim().toLocaleLowerCase("pt-BR");
-        const matches =
-          !normalized ||
-          [
-            item.id,
-            item.benefit_type,
-            practiceAreaByCode.get(item.practice_area_code)?.name ??
-              item.practice_area_code,
-            item.protocol_reference ?? "",
-            clientName,
-          ].some((value) =>
-            value.toLocaleLowerCase("pt-BR").includes(normalized),
-          );
-        return (
-          matches && (stageFilter === "Todos" || item.stage === stageFilter)
-        );
-      }),
-    [cases, clientById, practiceAreaByCode, queryText, stageFilter],
-  );
+  const rows = useMemo(() => {
+    const matches = recordMatcher(queryText);
+    return cases.filter((item) => {
+      if (stageFilter !== "Todos" && item.stage !== stageFilter) return false;
+      const client = clientById.get(item.client_id);
+      return matches(
+        [
+          item.id,
+          caseReference(item.id),
+          item.benefit_type,
+          practiceAreaByCode.get(item.practice_area_code)?.name ??
+            item.practice_area_code,
+          item.protocol_reference,
+          client?.full_name,
+          client?.email,
+        ],
+        client?.phone,
+      );
+    });
+  }, [cases, clientById, practiceAreaByCode, queryText, stageFilter]);
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -861,23 +903,25 @@ export function CasesPage() {
         title="Casos"
         description="Organize casos de todas as áreas jurídicas habilitadas no escritório."
         action={
-          <button
-            className="primary-button"
-            type="button"
-            onClick={() => setShowForm((value) => !value)}
-            disabled={
-              clients.length === 0 ||
-              practiceAreasQuery.isPending ||
-              practiceAreas.length === 0
-            }
-          >
-            <Icon name="plus" size={16} /> {showForm ? "Fechar" : "Novo caso"}
-          </button>
+          canViewClients && (
+            <button
+              className="primary-button"
+              type="button"
+              onClick={() => setShowForm((value) => !value)}
+              disabled={
+                clients.length === 0 ||
+                practiceAreasQuery.isPending ||
+                practiceAreas.length === 0
+              }
+            >
+              <Icon name="plus" size={16} /> {showForm ? "Fechar" : "Novo caso"}
+            </button>
+          )
         }
       />
-      {!clientsQuery.isPending && !clients.length && (
+      {(!canViewClients || (clientsQuery.isSuccess && !clients.length)) && (
         <p className="office-profile">
-          {can("clientes") ? (
+          {canViewClients ? (
             <Link to="/clientes">
               Cadastre um cliente antes de abrir o primeiro caso →
             </Link>
@@ -885,6 +929,12 @@ export function CasesPage() {
             "Peça acesso a Clientes para cadastrar casos."
           )}
         </p>
+      )}
+      {canViewClients && clientsQuery.isError && (
+        <ErrorState
+          message="Não foi possível atualizar a lista de clientes."
+          onRetry={() => void clientsQuery.refetch()}
+        />
       )}
       {showForm && clients.length > 0 && (
         <form
@@ -988,7 +1038,11 @@ export function CasesPage() {
           <SearchField
             value={queryText}
             onChange={setQueryText}
-            placeholder="Buscar por referência, cliente ou assunto..."
+            placeholder={
+              canViewClients
+                ? "Buscar por referência, cliente, telefone ou assunto..."
+                : "Buscar por referência, área ou assunto..."
+            }
           />
           <label className="filter-select-label">
             <span>Etapa</span>
@@ -1004,10 +1058,12 @@ export function CasesPage() {
               ))}
             </select>
           </label>
-          <span className="result-count">{rows.length} casos</span>
+          <span className="result-count">
+            {rows.length} {rows.length === 1 ? "caso" : "casos"}
+          </span>
         </div>
         {casesQuery.isPending ||
-        clientsQuery.isPending ||
+        (canViewClients && clientsQuery.isPending) ||
         practiceAreasQuery.isPending ? (
           <LoadingState noun="casos" />
         ) : casesQuery.isError || practiceAreasQuery.isError ? (
@@ -1017,7 +1073,10 @@ export function CasesPage() {
               practiceAreasQuery.error?.message ??
               "Não foi possível carregar os casos."
             }
-            onRetry={() => void casesQuery.refetch()}
+            onRetry={() => {
+              if (casesQuery.isError) void casesQuery.refetch();
+              if (practiceAreasQuery.isError) void practiceAreasQuery.refetch();
+            }}
           />
         ) : (
           <div className="table-wrap">
@@ -1029,7 +1088,7 @@ export function CasesPage() {
                   <th>ÁREA / ASSUNTO</th>
                   <th>ETAPA</th>
                   <th>ATUALIZADO</th>
-                  <th>AÇÕES</th>
+                  {manager && <th>AÇÕES</th>}
                 </tr>
               </thead>
               <tbody>
@@ -1037,7 +1096,7 @@ export function CasesPage() {
                   <tr key={item.id}>
                     <td data-label="Referência">
                       <strong className="table-primary-text">
-                        NEK-{item.id.slice(0, 8).toUpperCase()}
+                        {caseReference(item.id)}
                       </strong>
                       {item.protocol_reference && (
                         <small className="block text-xs text-slate-500">
@@ -1050,7 +1109,7 @@ export function CasesPage() {
                         "Cliente indisponível"}
                       <LinkedClient client={clientById.get(item.client_id)} />
                       <div className="office-actions">
-                        {can("documentos") && can("clientes") && (
+                        {can("documentos") && canViewClients && (
                           <Link
                             to={
                               "/documentos?cliente=" +
@@ -1103,22 +1162,25 @@ export function CasesPage() {
                     <td data-label="Atualizado">
                       {formatDate(item.updated_at)}
                     </td>
-                    <td data-label="Ações">
-                      <button
-                        className="text-button text-red-700"
-                        type="button"
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              "Excluir este caso? Tarefas vinculadas precisam ser removidas antes.",
+                    {manager && (
+                      <td data-label="Ações">
+                        <button
+                          className="text-button text-red-700"
+                          type="button"
+                          disabled={removeMutation.isPending}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                "Excluir este caso? Tarefas vinculadas precisam ser removidas antes.",
+                              )
                             )
-                          )
-                            removeMutation.mutate(item.id);
-                        }}
-                      >
-                        Excluir
-                      </button>
-                    </td>
+                              removeMutation.mutate(item.id);
+                          }}
+                        >
+                          Excluir
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -1136,6 +1198,14 @@ export function TasksPage() {
   const { organization } = useOrganization();
   const organizationId = organization?.id ?? "";
   const queryClient = useQueryClient();
+  const { can, manager } = useSections();
+  const [clientId, chooseClient] = useState("");
+  const [caseId, chooseCase] = useState("");
+  function resetForm() {
+    chooseClient("");
+    chooseCase("");
+    setShowForm(false);
+  }
   const [filter, setFilter] = useState<"all" | "open" | "completed">("all");
   const [showForm, setShowForm] = useState(false);
   const tasksQuery = useQuery({
@@ -1146,12 +1216,12 @@ export function TasksPage() {
   const clientsQuery = useQuery({
     queryKey: ["clients", organizationId],
     queryFn: () => getClients(organizationId),
-    enabled: Boolean(organizationId),
+    enabled: Boolean(organizationId) && can("clientes"),
   });
   const casesQuery = useQuery({
     queryKey: ["cases", organizationId],
     queryFn: () => getCases(organizationId),
-    enabled: Boolean(organizationId),
+    enabled: Boolean(organizationId) && can("casos"),
   });
   const createMutation = useMutation({
     mutationFn: (input: {
@@ -1166,7 +1236,7 @@ export function TasksPage() {
         queryKey: ["tasks", organizationId],
       });
       invalidateWorkspace(queryClient, organizationId);
-      setShowForm(false);
+      resetForm();
     },
   });
   const statusMutation = useMutation({
@@ -1189,8 +1259,18 @@ export function TasksPage() {
     },
   });
   const tasks = tasksQuery.data ?? [];
-  const clients = clientsQuery.data ?? [];
-  const cases = casesQuery.data ?? [];
+  const clients = can("clientes") ? (clientsQuery.data ?? []) : [];
+  const cases = can("casos") ? (casesQuery.data ?? []) : [];
+  const clientNames = new Map(
+    clients.map((client) => [client.id, client.full_name]),
+  );
+  const casesById = new Map(cases.map((item) => [item.id, item]));
+  const options = clientId
+    ? cases.filter((item) => item.client_id === clientId)
+    : cases;
+  const invalidLink =
+    (clientId && !clientNames.has(clientId)) ||
+    (caseId && !options.some((item) => item.id === caseId));
   const rows = tasks.filter(
     (task) =>
       filter === "all" ||
@@ -1198,16 +1278,17 @@ export function TasksPage() {
         ? task.status === "completed"
         : task.status === "pending" || task.status === "in_progress"),
   );
-  async function handleCreate(event: FormEvent<HTMLFormElement>) {
+  function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    await createMutation.mutateAsync({
+    if (invalidLink || createMutation.isPending) return;
+    createMutation.mutate({
       title: String(form.get("title") ?? ""),
       due_date: String(form.get("due_date") ?? ""),
       priority: String(form.get("priority") ?? "medium") as
         "low" | "medium" | "high",
-      client_id: String(form.get("client_id") ?? ""),
-      case_id: String(form.get("case_id") ?? ""),
+      client_id: clientId,
+      case_id: caseId,
     });
   }
   return (
@@ -1219,7 +1300,8 @@ export function TasksPage() {
           <button
             className="primary-button"
             type="button"
-            onClick={() => setShowForm((value) => !value)}
+            disabled={createMutation.isPending}
+            onClick={() => (showForm ? resetForm() : setShowForm(true))}
           >
             <Icon name="plus" size={16} /> {showForm ? "Fechar" : "Nova tarefa"}
           </button>
@@ -1259,40 +1341,68 @@ export function TasksPage() {
               <option value="high">Alta</option>
             </select>
           </label>
-          <label className="text-sm">
-            Cliente (opcional)
-            <select className="field-input" name="client_id">
-              <option value="">Nenhum</option>
-              {clients.map((client) => (
-                <option key={client.id} value={client.id}>
-                  {client.full_name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm">
-            Caso (opcional)
-            <select className="field-input" name="case_id">
-              <option value="">Nenhum</option>
-              {cases.map((item) => (
-                <option key={item.id} value={item.id}>
-                  NEK-{item.id.slice(0, 8).toUpperCase()} · {item.benefit_type}
-                </option>
-              ))}
-            </select>
-          </label>
+          {can("clientes") && (
+            <label className="text-sm">
+              Cliente (opcional)
+              <select
+                className="field-input"
+                name="client_id"
+                value={clientId}
+                onChange={(e) => {
+                  chooseClient(e.target.value);
+                  chooseCase("");
+                }}
+              >
+                <option value="">Nenhum</option>
+                {clients.map((client) => (
+                  <option key={client.id} value={client.id}>
+                    {client.full_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {can("casos") && (
+            <label className="text-sm">
+              Caso (opcional)
+              <select
+                className="field-input"
+                name="case_id"
+                value={caseId}
+                onChange={(e) => {
+                  const selected = casesById.get(e.target.value);
+                  chooseCase(e.target.value);
+                  if (selected && clientNames.has(selected.client_id))
+                    chooseClient(selected.client_id);
+                }}
+              >
+                <option value="">Nenhum</option>
+                {options.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {caseReference(item.id)} · {item.benefit_type}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {invalidLink && (
+            <p role="alert">
+              O vínculo mudou. Selecione o cliente e o caso novamente.
+            </p>
+          )}
           <div className="flex gap-3 md:col-span-2">
             <button
               className="primary-button"
               type="submit"
-              disabled={createMutation.isPending}
+              disabled={createMutation.isPending || Boolean(invalidLink)}
             >
               {createMutation.isPending ? "Salvando…" : "Salvar tarefa"}
             </button>
             <button
               className="text-button"
               type="button"
-              onClick={() => setShowForm(false)}
+              disabled={createMutation.isPending}
+              onClick={resetForm}
             >
               Cancelar
             </button>
@@ -1333,8 +1443,8 @@ export function TasksPage() {
       </div>
       <div className="panel feature-panel task-page-list">
         {tasksQuery.isPending ||
-        clientsQuery.isPending ||
-        casesQuery.isPending ? (
+        (can("clientes") && clientsQuery.isPending) ||
+        (can("casos") && casesQuery.isPending) ? (
           <LoadingState noun="tarefas" />
         ) : tasksQuery.isError ? (
           <ErrorState
@@ -1344,6 +1454,12 @@ export function TasksPage() {
         ) : (
           rows.map((task) => {
             const completed = task.status === "completed";
+            const linked = task.case_id
+              ? casesById.get(task.case_id)
+              : undefined;
+            const clientName = clientNames.get(
+              linked?.client_id ?? task.client_id ?? "",
+            );
             return (
               <div
                 className={`task-page-row ${completed ? "task-done" : ""}`}
@@ -1364,10 +1480,12 @@ export function TasksPage() {
                 <div className="task-page-copy">
                   <strong>{task.title}</strong>
                   <span>
-                    {task.client_id
-                      ? (clients.find((client) => client.id === task.client_id)
-                          ?.full_name ?? "Cliente")
-                      : "Tarefa do escritório"}
+                    {[clientName, linked && caseReference(linked.id)]
+                      .filter(Boolean)
+                      .join(" · ") ||
+                      (task.client_id || task.case_id
+                        ? "Vínculo indisponível"
+                        : "Tarefa do escritório")}
                   </span>
                 </div>
                 <span className={`priority-label priority-${task.priority}`}>
@@ -1379,16 +1497,18 @@ export function TasksPage() {
                     ? formatDate(`${task.due_date}T12:00:00`)
                     : "Sem vencimento"}
                 </span>
-                <button
-                  className="text-button text-red-700"
-                  type="button"
-                  onClick={() => {
-                    if (window.confirm(`Excluir a tarefa ${task.title}?`))
-                      removeMutation.mutate(task.id);
-                  }}
-                >
-                  Excluir
-                </button>
+                {manager && (
+                  <button
+                    className="text-button text-red-700"
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(`Excluir a tarefa ${task.title}?`))
+                        removeMutation.mutate(task.id);
+                    }}
+                  >
+                    Excluir
+                  </button>
+                )}
               </div>
             );
           })

@@ -58,7 +58,7 @@ type ReturnLocation = { pathname?: string; search?: string; hash?: string };
 
 function getSafeReturnPath(from?: ReturnLocation): string {
   if (
-    !from?.pathname ||
+    typeof from?.pathname !== "string" ||
     !from.pathname.startsWith("/") ||
     from.pathname.startsWith("//") ||
     from.pathname.includes("\\")
@@ -71,12 +71,23 @@ function getSafeReturnPath(from?: ReturnLocation): string {
       `${from.pathname}${from.search ?? ""}${from.hash ?? ""}`,
       window.location.origin,
     );
-    return target.origin === window.location.origin
+    return target.origin === window.location.origin &&
+      !target.pathname.startsWith("//")
       ? `${target.pathname}${target.search}${target.hash}`
       : "/";
   } catch {
     return "/";
   }
+}
+
+function useAuthReturn() {
+  const location = useLocation();
+  const from = (location.state as { from?: ReturnLocation } | null)?.from;
+  const returnPath = getSafeReturnPath(from);
+  const invitationState = returnPath.startsWith("/convite/aceitar?")
+    ? { from }
+    : undefined;
+  return { returnPath, invitationState };
 }
 
 function authErrorMessage(error: unknown, fallback: string) {
@@ -257,13 +268,11 @@ export function LoginPage() {
     initializationError,
   } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
+  const { returnPath, invitationState } = useAuthReturn();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const from = (location.state as { from?: ReturnLocation } | null)?.from;
-  const returnPath = getSafeReturnPath(from);
 
   if (loading) return <AuthLoading />;
   if (user) return <Navigate to={returnPath} replace />;
@@ -305,7 +314,11 @@ export function LoginPage() {
     <AuthLayout
       eyebrow="ACESSO À PLATAFORMA"
       title="Entre na sua conta"
-      description="Acesse o ambiente do seu escritório com segurança."
+      description={
+        invitationState
+          ? "Use o e-mail que recebeu o convite. Se o acesso abrir em outra aba, volte aqui ou reabra o convite."
+          : "Acesse o ambiente do seu escritório com segurança."
+      }
     >
       <form
         className="auth-form"
@@ -335,7 +348,13 @@ export function LoginPage() {
           />
         </label>
         <div className="auth-form-meta">
-          <Link to="/recuperar-senha">Esqueceu sua senha?</Link>
+          <Link
+            to="/recuperar-senha"
+            state={invitationState}
+            replace={Boolean(invitationState)}
+          >
+            Esqueceu sua senha?
+          </Link>
         </div>
         {error && (
           <p className="auth-form-error" role="alert">
@@ -348,7 +367,14 @@ export function LoginPage() {
       </form>
       <OAuthButtons />
       <p className="auth-switch">
-        Ainda não tem uma conta? <Link to="/cadastro">Criar conta</Link>
+        Ainda não tem uma conta?{" "}
+        <Link
+          to="/cadastro"
+          state={invitationState}
+          replace={Boolean(invitationState)}
+        >
+          Criar conta
+        </Link>
       </p>
     </AuthLayout>
   );
@@ -358,6 +384,7 @@ export function RegisterPage() {
   const { signUp, user, loading, isConfigured, initializationError } =
     useAuth();
   const navigate = useNavigate();
+  const { returnPath, invitationState } = useAuthReturn();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -368,7 +395,7 @@ export function RegisterPage() {
   const [success, setSuccess] = useState(false);
 
   if (loading) return <AuthLoading />;
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={invitationState ? returnPath : "/"} replace />;
   if (!isConfigured) return <AuthNotConfigured />;
   if (initializationError) return <AuthInitializationFailure />;
 
@@ -414,7 +441,10 @@ export function RegisterPage() {
         parsed.data.password,
       );
       if (result.needsEmailConfirmation) setSuccess(true);
-      else navigate("/onboarding", { replace: true });
+      else
+        navigate(invitationState ? returnPath : "/onboarding", {
+          replace: true,
+        });
     } catch (cause) {
       setError(
         authErrorMessage(
@@ -435,10 +465,16 @@ export function RegisterPage() {
         description="Enviamos uma mensagem para o endereço informado. Confirme seu e-mail para liberar o acesso ao NEKA."
       >
         <div className="auth-notice" role="status">
-          Verifique também as pastas de spam e promoções. Depois da confirmação,
-          entre na sua conta para configurar o escritório.
+          {invitationState
+            ? "Depois de confirmar seu e-mail, volte a esta aba para aceitar o convite. Se precisar, abra novamente o link enviado pelo escritório."
+            : "Verifique também as pastas de spam e promoções. Depois da confirmação, entre na sua conta para configurar o escritório."}
         </div>
-        <Link className="auth-button auth-button-link" to="/entrar">
+        <Link
+          className="auth-button auth-button-link"
+          to="/entrar"
+          state={invitationState}
+          replace={Boolean(invitationState)}
+        >
           Voltar para o login
         </Link>
       </AuthLayout>
@@ -449,7 +485,11 @@ export function RegisterPage() {
     <AuthLayout
       eyebrow="COMECE A USAR O NEKA"
       title="Crie sua conta"
-      description="Confirme seu e-mail e crie seu escritório para ativar 7 dias grátis, sem cartão. Um teste por titular e escritório elegível."
+      description={
+        invitationState
+          ? "Cadastre o e-mail que recebeu o convite para entrar na equipe do escritório."
+          : "Confirme seu e-mail e crie seu escritório para ativar 7 dias grátis, sem cartão. Um teste por titular e escritório elegível."
+      }
     >
       <form
         className="auth-form"
@@ -530,7 +570,14 @@ export function RegisterPage() {
       </form>
       <OAuthButtons />
       <p className="auth-switch">
-        Já tem uma conta? <Link to="/entrar">Entrar</Link>
+        Já tem uma conta?{" "}
+        <Link
+          to="/entrar"
+          state={invitationState}
+          replace={Boolean(invitationState)}
+        >
+          Entrar
+        </Link>
       </p>
     </AuthLayout>
   );
@@ -544,6 +591,7 @@ export function ForgotPasswordPage() {
     isConfigured,
     initializationError,
   } = useAuth();
+  const { invitationState } = useAuthReturn();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -614,7 +662,13 @@ export function ForgotPasswordPage() {
         </form>
       )}
       <p className="auth-switch">
-        <Link to="/entrar">Voltar para o login</Link>
+        <Link
+          to="/entrar"
+          state={invitationState}
+          replace={Boolean(invitationState)}
+        >
+          Voltar para o login
+        </Link>
       </p>
     </AuthLayout>
   );
