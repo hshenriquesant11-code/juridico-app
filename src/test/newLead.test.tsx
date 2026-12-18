@@ -104,3 +104,24 @@ it("permite registrar um atendimento trabalhista só por e-mail pelo mesmo formu
   expect(await screen.findByText("Contato de teste")).toBeVisible();
   expect(screen.getByText("Trabalhista")).toBeVisible();
 });
+
+it("retira o aviso de contato ao corrigir o e-mail e o devolve se o contato for apagado", async () => {
+  const user = userEvent.setup();
+  renderApp("/leads/novo");
+  const email = await screen.findByLabelText("E-mail");
+  const phone = screen.getByLabelText("Telefone");
+  const missing = /Informe um telefone com DDD ou um e-mail/;
+
+  await user.click(screen.getByRole("button", { name: "Salvar lead" }));
+  expect(await screen.findByText(missing)).toBeVisible();
+  await user.type(email, "retorno@example.test");
+  expect(screen.queryByText(missing)).not.toBeInTheDocument();
+  expect(phone).toHaveAttribute("aria-invalid", "false");
+  await user.clear(email);
+  expect(await screen.findByText(missing)).toBeVisible();
+  await user.type(phone, "123");
+  await user.type(email, "retorno@example.test");
+  expect(
+    screen.getByText("Informe um telefone com DDD (10 ou 11 dígitos)."),
+  ).toBeVisible();
+});
