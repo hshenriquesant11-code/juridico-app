@@ -5,6 +5,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import {
+  attributeSignup,
+  rememberVisit,
+} from "../../features/auth/attribution";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import {
   AuthContext,
@@ -144,6 +148,11 @@ export function AuthProvider({
     };
   }, [authClient]);
 
+  useEffect(() => {
+    if (authClient && session?.user && !isPasswordRecovery)
+      void attributeSignup(authClient, session.user);
+  }, [authClient, session, isPasswordRecovery]);
+
   const requireClient = useCallback((): AuthClient => {
     if (!authClient) {
       throw new Error(
@@ -176,7 +185,12 @@ export function AuthProvider({
   );
 
   const signUp = useCallback(
-    async (fullName: string, email: string, password: string) => {
+    async (
+      fullName: string,
+      email: string,
+      password: string,
+      visit?: string,
+    ) => {
       const { data, error } = await requireClient().auth.signUp({
         email: email.trim().toLowerCase(),
         password,
@@ -189,6 +203,10 @@ export function AuthProvider({
         },
       });
       if (error) throw error;
+      if (visit && data.user?.id) {
+        rememberVisit(visit, data.user.id);
+        if (data.session) void attributeSignup(requireClient(), data.user);
+      }
       return { needsEmailConfirmation: !data.session };
     },
     [requireClient],
