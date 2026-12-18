@@ -75,6 +75,10 @@
         <circle cx="12" cy="12" r="3.2" />
         <path d="M5 12h.3m13.4 0h.3" />
       </symbol>
+      <symbol id="credit-card" viewBox="0 0 24 24">
+        <rect x="2" y="4.5" width="20" height="15" rx="3" />
+        <path d="M2 10h20M6 15h4" />
+      </symbol>
       <symbol id="check" viewBox="0 0 24 24">
         <path d="M20 12v7q0 2-2 2H5q-2 0-2-2V6q0-2 2-2h10M8 11l4 4L22 4" />
       </symbol>
@@ -133,8 +137,9 @@
           ></a>
           <h1>Sua rotina jurídica,<br /><em>em um só lugar.</em></h1>
           <p>
-            Acompanhe intimações públicas do DJEN e organize os casos,
-            documentos, tarefas e honorários da sua equipe.
+            Organize casos, documentos, tarefas e honorários. Acompanhe
+            intimações públicas do DJEN, sozinho ou com sua equipe de até
+            cinco pessoas.
           </p>
           <div class="ctas">
             <a class="btn" href="/cadastro"
@@ -144,8 +149,8 @@
             >
           </div>
           <small class="trial-terms"
-            >Sem cartão e sem cobrança automática. Um teste por titular e
-            escritório elegível.</small
+            >Sem cartão para testar e sem cobrança automática. Um teste por
+            titular e escritório elegível.</small
           >
         </div>
         <div class="preview wrap" id="plataforma">
@@ -440,20 +445,13 @@
       <section class="pricing section" id="planos">
         <div class="wrap">
           <span class="eyeline">Planos e valores</span>
-          <h2>Escolha como <em>começar.</em></h2>
+          <h2>Escolha como <em>pagar.</em></h2>
           <p>
-            Todos os planos incluem os mesmos módulos e até cinco pessoas por
-            escritório.
+            Os mesmos recursos para até cinco pessoas por escritório.
+            <br />Teste por 7 dias sem cartão. Para assinar, escolha o plano e a
+            forma de pagamento em <strong>Configurações → Assinatura</strong>.
           </p>
           <div class="plans">
-            <article>
-              <h3>Mensal</h3>
-              <div class="price"><strong>R$ 59,90</strong> no primeiro mês</div>
-              <p>Depois, R$ 115,00 por mês.</p>
-              <a class="btn outline" href="/cadastro"
-                >Começar no mensal <svg><use href="#arrow" /></svg
-              ></a>
-            </article>
             <article id="fundador">
               <h3>
                 Fundador
@@ -464,27 +462,58 @@
               <div class="price">
                 <strong>R$ 597,00</strong> no primeiro ano
               </div>
-              <p>Renovação de R$ 997,00 por ano.</p>
-              <p class="savings">
-                Economize R$ 400 no primeiro ano em relação ao plano anual.
+              <p class="payment">
+                <svg aria-hidden="true"><use href="#credit-card" /></svg>
+                <span>
+                  <strong>Até 12x de R$ 49,75 sem juros no cartão de crédito</strong>
+                  À vista no cartão, Pix ou boleto.
+                </span>
               </p>
+              <p class="savings">
+                Economize R$ 400 no primeiro ano em relação ao Anual.
+              </p>
+              <p>Renovação por R$ 997,00 ao ano. No cartão, a renovação é manual.</p>
               <a class="btn" href="/cadastro"
-                >Quero ser fundador <svg><use href="#arrow" /></svg
+                >Criar conta para o Fundador
+                <svg aria-hidden="true"><use href="#arrow" /></svg
               ></a>
             </article>
             <article>
               <h3>Anual</h3>
               <div class="price"><strong>R$ 997,00</strong> por ano</div>
-              <p>Renovação anual pelo mesmo valor.</p>
+              <p class="payment">
+                <svg aria-hidden="true"><use href="#credit-card" /></svg>
+                <span>
+                  <strong>Até 12x sem juros no cartão de crédito</strong>
+                  À vista no cartão, Pix ou boleto.
+                </span>
+              </p>
+              <p>Renovação pelo mesmo valor. No cartão, a renovação é manual.</p>
               <a class="btn outline" href="/cadastro"
-                >Começar no anual <svg><use href="#arrow" /></svg
+                >Criar conta para o Anual
+                <svg aria-hidden="true"><use href="#arrow" /></svg
+              ></a>
+            </article>
+            <article>
+              <h3>Mensal</h3>
+              <div class="price"><strong>R$ 59,90</strong> no primeiro mês</div>
+              <p class="payment">
+                <svg aria-hidden="true"><use href="#credit-card" /></svg>
+                <span>
+                  <strong>Cartão de crédito, Pix ou boleto</strong>
+                  Cobrança mensal, sem parcelamento.
+                </span>
+              </p>
+              <p>Depois, R$ 115,00 por mês. No cartão, a renovação é automática.</p>
+              <a class="btn outline" href="/cadastro"
+                >Criar conta para o Mensal
+                <svg aria-hidden="true"><use href="#arrow" /></svg
               ></a>
             </article>
           </div>
           <p class="note">
-            Após o cadastro, confira a disponibilidade e escolha seu plano em
-            <strong>Configurações → Assinatura</strong>. O cadastro por si só
-            não gera cobrança nem reserva uma vaga.
+            O cadastro e o teste não geram cobrança nem reservam a oferta
+            Fundador. Já tem conta? <a href="/entrar">Entre para assinar</a>.
           </p>
         </div>
       </section>
@@ -501,10 +530,25 @@
           <details open>
             <summary>Como funciona a oferta Fundador?</summary>
             <p>
-              A oferta é limitada a 20 escritórios. O primeiro ano custa R$
-              597,00 em uma cobrança anual, equivalente a R$ 49,75 por mês. A
-              partir do segundo ano, a renovação é de R$ 997,00 anuais. Confira
-              as vagas disponíveis na tela de assinatura.
+              Os primeiros 20 escritórios podem contratar o primeiro ano por
+              R$ 597,00. No cartão de crédito, pague à vista ou em até 12x de
+              R$ 49,75 sem juros. A partir do segundo ano, o valor é de R$ 997,00
+              por ano. Confira a disponibilidade em Configurações → Assinatura.
+            </p>
+          </details>
+          <details>
+            <summary>Como pago com cartão de crédito, Pix ou boleto?</summary>
+            <p>
+              Após criar o escritório, abra Configurações → Assinatura e escolha
+              o plano e a forma de pagamento. Para usar o cartão, selecione
+              “Cartão de crédito” na NEKA e informe os dados somente na página
+              do Asaas.
+            </p>
+            <p>
+              No Fundador e no Anual, o cartão permite pagar os 12 meses à vista
+              ou em até 12 parcelas sem juros. As parcelas correspondem ao ano
+              inteiro. Confira o total e o eventual ajuste de centavos na última
+              parcela. O Mensal não tem parcelamento.
             </p>
           </details>
           <details>
@@ -516,7 +560,7 @@
               usaram o teste e escritórios sem histórico de assinatura. Sem
               cartão, sem cobrança automática e sem reserva da oferta Fundador.
               Para continuar, abra Configurações → Assinatura. O plano começa
-              quando o pagamento for confirmado.
+              quando o pagamento for confirmado, mesmo durante o teste.
             </p>
           </details>
           <details>
@@ -575,7 +619,13 @@
             </p>
           </details>
           <details>
-            <summary>Como cancelo a renovação?</summary>
+            <summary>Como funciona a renovação e como posso cancelar?</summary>
+            <p>
+              No Fundador e no Anual pagos com cartão, a renovação é manual
+              após 12 meses, sem débito automático. O Mensal no cartão tem
+              renovação automática. No Pix ou boleto, a NEKA gera uma nova
+              cobrança a cada período.
+            </p>
             <p>
               Envie uma solicitação ao
               <a href="mailto:prismaa.agency@gmail.com">suporte</a> com o e-mail
@@ -590,7 +640,7 @@
         <div>
           <h2>Seu próximo caso<br /><em>começa aqui.</em></h2>
           <a class="btn" href="/cadastro"
-            >Criar minha conta <svg><use href="#arrow" /></svg
+            >Testar grátis por 7 dias <svg><use href="#arrow" /></svg
           ></a>
         </div>
         <img
