@@ -1548,3 +1548,15 @@ footer small {
   color: #534b69;
   line-height: 1.5;
 }
+
+@media (max-width: 600px) {
+  .lead h1 {
+    font-size: 8.1vw;
+  }
+  .lead .ctas svg {
+    display: none;
+  }
+  .lead .ctas .btn {
+    padding-inline: 10px;
+  }
+}

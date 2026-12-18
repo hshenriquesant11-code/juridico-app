@@ -29,6 +29,7 @@ export interface AuthContextValue {
     fullName: string,
     email: string,
     password: string,
+    visit?: string,
   ) => Promise<{ needsEmailConfirmation: boolean }>;
   sendPasswordReset: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
