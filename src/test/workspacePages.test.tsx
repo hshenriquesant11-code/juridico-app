@@ -1,7 +1,11 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetOperationalFixtures } from "./operationalRepositoryMock";
+import {
+  getCases,
+  getLeads,
+  resetOperationalFixtures,
+} from "./operationalRepositoryMock";
 
 vi.mock(
   "../repositories/operationalRepository",
@@ -52,6 +56,56 @@ describe("Módulos operacionais", () => {
 
     expect(screen.getByText("João Pedro Santos")).toBeInTheDocument();
     expect(screen.queryByText("Fernanda Costa")).not.toBeInTheDocument();
+  });
+
+  it.each(["/leads", "/clientes", "/casos"])(
+    "busca sem acentos e sem máscara de telefone em %s",
+    async (path) => {
+      const user = userEvent.setup();
+      renderApp(path);
+      await screen.findByText("Mariana Oliveira");
+      const input = screen.getByLabelText("Buscar registros");
+      for (const query of ["JOAO PEDRO", "91900000002"]) {
+        await user.clear(input);
+        await user.type(input, query);
+        expect(screen.getByText("João Pedro Santos")).toBeVisible();
+        expect(screen.queryByText("Mariana Oliveira")).not.toBeInTheDocument();
+      }
+    },
+  );
+
+  it("encontra a referência visível do caso e respeita a etapa selecionada", async () => {
+    const user = userEvent.setup();
+    const cases = await getCases();
+    cases[1].id = "d3a249bc-0000-4000-8000-000000000002";
+    getCases.mockResolvedValueOnce(cases);
+    renderApp("/casos");
+    const reference = await screen.findByText("NEK-D3A249BC");
+    await user.type(
+      screen.getByLabelText("Buscar registros"),
+      reference.textContent!,
+    );
+    expect(screen.getByText("João Pedro Santos")).toBeVisible();
+    expect(screen.queryByText("Mariana Oliveira")).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Etapa"), "triage");
+    expect(screen.queryByText("João Pedro Santos")).not.toBeInTheDocument();
+  });
+
+  it("exibe os dois canais do lead e permite consultar a observação sob demanda", async () => {
+    const user = userEvent.setup();
+    const leads = await getLeads();
+    leads[0].notes = "Retornar após as 15h.";
+    getLeads.mockResolvedValueOnce(leads);
+    renderApp("/leads");
+    const row = within(
+      (await screen.findByText("Mariana Oliveira")).closest("tr")!,
+    );
+    expect(row.getByText("(91) 90000-0001")).toBeVisible();
+    expect(row.getByText("mariana@example.com")).toBeVisible();
+    const notes = row.getByText("Retornar após as 15h.");
+    expect(notes).not.toBeVisible();
+    await user.click(row.getByText("Observações administrativas"));
+    expect(notes).toBeVisible();
   });
 
   it("salva a conclusão de uma tarefa e filtra tarefas concluídas", async () => {

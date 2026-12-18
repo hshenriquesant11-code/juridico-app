@@ -44,6 +44,7 @@ export function QuickNavigation({ items }: { items: NavItem[] }) {
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
+      if (container.current?.closest("[inert]")) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setOpen(true);

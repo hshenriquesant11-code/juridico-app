@@ -241,7 +241,7 @@ export async function uploadCaseDocument(
   clientId: string,
   caseId: string | null,
   file: File,
-): Promise<CaseDocumentRecord> {
+): Promise<void> {
   if (!organizationId || !clientId) {
     throw new Error("Selecione um cliente antes de enviar o documento.");
   }
@@ -279,6 +279,8 @@ export async function uploadCaseDocument(
         p_document_id: documentId,
       },
     );
+    // Publication commits the upload. The page refreshes the list separately
+    // so a failed read can never turn a confirmed upload into a failed write.
     throwIfError(publishError);
   } catch (operationError) {
     const cleanupError = await cleanupPendingUpload(documentId, storagePath);
@@ -290,18 +292,6 @@ export async function uploadCaseDocument(
     }
     throw operationError;
   }
-
-  // Fetch after publication. If this read fails, keep the valid available
-  // document; deleting it here could cause data loss after a successful upload.
-  const { data, error } = await db
-    .from("case_documents")
-    .select("*")
-    .eq("id", documentId)
-    .eq("organization_id", organizationId)
-    .eq("status", "available")
-    .single();
-  throwIfError(error);
-  return data as CaseDocumentRecord;
 }
 
 export async function getCaseDocumentSignedUrl(

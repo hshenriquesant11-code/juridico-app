@@ -84,6 +84,9 @@ export function SubscriptionPanel() {
     useOrganization();
   const { session, authClient: supabase } = useAuth();
   const [review, setReview] = useState(false);
+  const [check, setCheck] = useState<"idle" | "checking" | "checked" | "error">(
+    "idle",
+  );
   const inFlight = useRef(false);
   const [selectedPlan, setSelectedPlan] = useState<BillingPlanCode | null>(
     null,
@@ -191,6 +194,7 @@ export function SubscriptionPanel() {
     },
     onSuccess: () => {
       setCustomerDocument("");
+      setCheck("idle");
     },
     onSettled: () => {
       inFlight.current = false;
@@ -202,11 +206,38 @@ export function SubscriptionPanel() {
   const slots = availability.isError ? null : availability.data;
   const plan = plans.find((item) => item.code === selectedPlan);
   const checkoutResult = checkoutMutation.data;
+  const paymentUrl = checkoutResult?.paymentUrl?.trim();
   const busy = checkoutMutation.isPending;
   const documentId = customerDocument.toUpperCase().replace(/[.\s/-]/g, "");
   const validShape = /^(?:[0-9]{11}|[A-Z0-9]{12}[0-9]{2})$/.test(documentId);
   const trial = useTrial();
-  const testing = trial.data?.state === "trial" && !trial.isError;
+  // O acesso também pode vir de um teste ou de uma conta interna.
+  const trialState = trial.isSuccess ? trial.data?.state : undefined;
+  const testing = trialState === "trial";
+  const checking = check === "checking";
+  const checkingAccess =
+    checking ||
+    (subscriptionStatus === "active" && (trial.isPending || trial.isFetching));
+  const active =
+    subscriptionStatus === "active" &&
+    !checkingAccess &&
+    (trialState === "unavailable" || trialState === "ended");
+  async function verifySubscription() {
+    if (checking) return;
+    setCheck("checking");
+    // A consulta não reenvia o checkout nem inicia um teste.
+    const checks = await Promise.allSettled([
+      refreshSubscription(),
+      ...(subscriptionStatus === "active"
+        ? [trial.refetch({ cancelRefetch: false, throwOnError: true })]
+        : []),
+    ]);
+    setCheck(
+      checks.some((result) => result.status === "rejected")
+        ? "error"
+        : "checked",
+    );
+  }
   const eligible =
     canManageBilling &&
     !!organization?.id &&
@@ -220,7 +251,13 @@ export function SubscriptionPanel() {
     inFlight.current = true;
     checkoutMutation.mutate({ planCode: selectedPlan, billingType });
   }
-  const active = subscriptionStatus === "active" && !testing;
+  const missingLinkNotice = checkoutResult && !paymentUrl && (
+    <p>
+      O link da cobrança ainda não está disponível. Não inicie outra
+      contratação. Para obter o link,{" "}
+      <a href="mailto:prismaa.agency@gmail.com">fale com o suporte</a>.
+    </p>
+  );
   const catalog = (
     <>
       <div className="billing-heading">
@@ -339,7 +376,7 @@ export function SubscriptionPanel() {
   );
   return (
     <section className="panel billing-panel" aria-labelledby="billing-title">
-      {trial.data?.state === "internal" ? (
+      {trialState === "internal" ? (
         <div className="billing-heading">
           <h2 id="billing-title">Acesso interno da NEKA</h2>
           <p>
@@ -362,16 +399,26 @@ export function SubscriptionPanel() {
       ) : subscriptionStatus !== "inactive" && !testing ? (
         <div className="billing-heading">
           <h2 id="billing-title">Verificação da assinatura</h2>
-          {subscriptionStatus === "error" ? (
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => void refreshSubscription().catch(() => undefined)}
-            >
-              Tentar novamente
-            </button>
-          ) : (
+          {subscriptionStatus === "loading" ? (
             <p role="status">Consultando acesso…</p>
+          ) : checkingAccess ? (
+            <p role="status">Consultando tipo de acesso…</p>
+          ) : (
+            <>
+              <p role="alert">
+                {subscriptionStatus === "error"
+                  ? "Não foi possível verificar a assinatura."
+                  : "Não foi possível identificar o tipo de acesso do escritório."}
+              </p>
+              {missingLinkNotice}
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => void verifySubscription()}
+              >
+                Tentar novamente
+              </button>
+            </>
           )}
         </div>
       ) : (
@@ -600,11 +647,18 @@ export function SubscriptionPanel() {
           )}
 
           {checkoutResult && (
-            <div className="billing-feedback billing-success" role="status">
+            <div
+              className={
+                paymentUrl
+                  ? "billing-feedback billing-success"
+                  : "billing-feedback billing-notice"
+              }
+              role="status"
+            >
               <h2 id="billing-title" tabIndex={-1} ref={focusHeading}>
                 Solicitação de assinatura criada.
               </h2>
-              <p>{checkoutResult.message}</p>
+              {paymentUrl && <p>{checkoutResult.message}</p>}
               {billingType === "CREDIT_CARD" && !manual && (
                 <p>
                   R$ 59,90 no primeiro mês. Renovação automática de R$ 115,00
@@ -619,21 +673,39 @@ export function SubscriptionPanel() {
                 </p>
               )}
 
-              {checkoutResult.paymentUrl ? (
+              {paymentUrl ? (
                 <a
                   className="billing-payment-link"
-                  href={checkoutResult.paymentUrl}
+                  href={paymentUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   Abrir cobrança no Asaas
                 </a>
               ) : (
-                <p>
-                  A primeira cobrança ainda está sendo preparada. Aguarde a
-                  atualização e consulte novamente antes de iniciar outra
-                  contratação.
-                </p>
+                <>
+                  {missingLinkNotice}
+                  <p>
+                    Se já pagou, consulte a ativação da assinatura sem gerar
+                    outra cobrança.
+                  </p>
+                  <button
+                    type="button"
+                    className="text-button"
+                    disabled={checking}
+                    onClick={() => void verifySubscription()}
+                  >
+                    {checking ? "Verificando ativação…" : "Verificar ativação"}
+                  </button>
+                  {check === "checked" && (
+                    <p>Ainda não identificamos a ativação da assinatura.</p>
+                  )}
+                  {check === "error" && (
+                    <p role="alert">
+                      Não foi possível verificar a ativação. Tente novamente.
+                    </p>
+                  )}
+                </>
               )}
             </div>
           )}
