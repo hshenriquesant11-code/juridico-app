@@ -1,11 +1,16 @@
 import { LinkedClient } from "../workspace/ClientProfile";
 import { saveDocumentDownload } from "./saveDocumentDownload";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useOrganization } from "../../app/providers/OrganizationContext";
+import { useSections } from "../../app/providers/useSections";
 import { Icon } from "../../components/ui/Icon";
-import { getCases, getClients } from "../../repositories/operationalRepository";
+import {
+  getCases,
+  getClients,
+  type CaseRecord,
+} from "../../repositories/operationalRepository";
 import {
   deleteCaseDocument,
   getCaseDocumentSignedUrl,
@@ -26,7 +31,26 @@ function formatDate(value: string) {
     day: "2-digit",
     month: "short",
     year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   }).format(new Date(value));
+}
+
+function caseLabel(item: CaseRecord) {
+  return [
+    `NEK-${item.id.slice(0, 8).toUpperCase()}`,
+    item.protocol_reference,
+    item.benefit_type,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function normalize(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("pt-BR");
 }
 
 function errorMessage(error: unknown) {
@@ -37,26 +61,35 @@ function errorMessage(error: unknown) {
 
 export function DocumentsPage() {
   const { organization } = useOrganization();
+  const { can } = useSections();
+  const canViewClients = can("clientes");
+  const canViewCases = can("casos");
   const organizationId = organization?.id ?? "";
   const canDelete =
     organization?.role === "owner" || organization?.role === "admin";
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
-  const [clientId, setClientId] = useState(params.get("cliente") ?? "");
-  const [caseId, setCaseId] = useState(params.get("caso") ?? "");
+  const [clientId, setClientId] = useState(
+    canViewClients ? (params.get("cliente") ?? "") : "",
+  );
+  const [caseId, setCaseId] = useState(
+    canViewClients && canViewCases ? (params.get("caso") ?? "") : "",
+  );
   const [file, setFile] = useState<File | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [search, setSearch] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const clientsQuery = useQuery({
     queryKey: ["clients", organizationId],
     queryFn: () => getClients(organizationId),
-    enabled: Boolean(organizationId),
+    enabled: Boolean(organizationId) && canViewClients,
   });
   const casesQuery = useQuery({
     queryKey: ["cases", organizationId],
     queryFn: () => getCases(organizationId),
-    enabled: Boolean(organizationId),
+    enabled: Boolean(organizationId) && canViewCases,
   });
   const documentsQuery = useQuery({
     queryKey: ["case-documents", organizationId],
@@ -64,8 +97,14 @@ export function DocumentsPage() {
     enabled: Boolean(organizationId),
   });
 
-  const clients = useMemo(() => clientsQuery.data ?? [], [clientsQuery.data]);
-  const cases = useMemo(() => casesQuery.data ?? [], [casesQuery.data]);
+  const clients = useMemo(
+    () => (canViewClients ? (clientsQuery.data ?? []) : []),
+    [canViewClients, clientsQuery.data],
+  );
+  const cases = useMemo(
+    () => (canViewCases ? (casesQuery.data ?? []) : []),
+    [canViewCases, casesQuery.data],
+  );
   const clientById = useMemo(
     () => new Map(clients.map((client) => [client.id, client] as const)),
     [clients],
@@ -78,6 +117,26 @@ export function DocumentsPage() {
     () => cases.filter((item) => item.client_id === clientId),
     [cases, clientId],
   );
+
+  const documents = documentsQuery.data ?? [];
+  const term = normalize(search.trim());
+  const visibleDocuments = term
+    ? documents.filter((record) => {
+        const linkedCase = record.case_id && caseById.get(record.case_id);
+        return normalize(
+          [
+            record.original_name,
+            clientById.get(record.client_id)?.full_name,
+            linkedCase && caseLabel(linkedCase),
+          ].join(" "),
+        ).includes(term);
+      })
+    : documents;
+
+  function clearFile() {
+    setFile(null);
+    if (fileInput.current) fileInput.current.value = "";
+  }
 
   const uploadMutation = useMutation({
     mutationFn: (input: {
@@ -92,16 +151,11 @@ export function DocumentsPage() {
         input.file,
       ),
     onSuccess: async () => {
+      clearFile();
+      setActionError(null);
       await queryClient.invalidateQueries({
         queryKey: ["case-documents", organizationId],
       });
-      setFile(null);
-      setCaseId("");
-      setActionError(null);
-      const input = document.getElementById(
-        "case-document-file",
-      ) as HTMLInputElement | null;
-      if (input) input.value = "";
     },
     onError: (error) => setActionError(errorMessage(error)),
   });
@@ -109,6 +163,9 @@ export function DocumentsPage() {
   const deleteMutation = useMutation({
     mutationFn: (record: CaseDocumentRecord) =>
       deleteCaseDocument(organizationId, record.id, record.storage_path),
+    onMutate: () => {
+      if (uploadMutation.isSuccess) uploadMutation.reset();
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["case-documents", organizationId],
@@ -121,6 +178,7 @@ export function DocumentsPage() {
 
   const handleUpload = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!canViewClients || uploadMutation.isPending) return;
     setActionError(null);
     if (!clientId) {
       setActionError("Selecione o cliente relacionado ao documento.");
@@ -165,122 +223,169 @@ export function DocumentsPage() {
         </div>
       </section>
 
-      <form
-        className="panel feature-panel documents-upload-panel mb-5 grid gap-4 p-5 md:grid-cols-2"
-        onSubmit={handleUpload}
-      >
-        <div className="md:col-span-2">
-          <h2 className="text-base font-semibold">Enviar documento</h2>
-          <p className="documents-help">
-            Escolha o cliente e, opcionalmente, o processo relacionado.
-          </p>
-          <LinkedClient key={clientId} client={clientById.get(clientId)} />
-        </div>
-
-        <label className="text-sm">
-          Cliente
-          <select
-            className="field-input"
-            aria-label="Cliente"
-            required
-            disabled={
-              clientsQuery.isPending ||
-              clients.length === 0 ||
-              uploadMutation.isPending
-            }
-            value={clientById.has(clientId) ? clientId : ""}
-            onChange={(event) => {
-              setClientId(event.target.value);
-              setCaseId("");
-            }}
-          >
-            <option value="">Selecione um cliente</option>
-            {clients.map((client) => (
-              <option key={client.id} value={client.id}>
-                {client.full_name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="text-sm">
-          Processo (opcional)
-          <select
-            className="field-input"
-            aria-label="Processo (opcional)"
-            value={clientCases.some((c) => c.id === caseId) ? caseId : ""}
-            disabled={
-              !clientId || clientCases.length === 0 || uploadMutation.isPending
-            }
-            onChange={(event) => setCaseId(event.target.value)}
-          >
-            <option value="">Sem processo vinculado</option>
-            {clientCases.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.benefit_type}
-                {item.protocol_reference ? ` · ${item.protocol_reference}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="text-sm md:col-span-2">
-          Arquivo
-          <input
-            id="case-document-file"
-            className="field-input documents-file-input"
-            type="file"
-            accept={acceptedFileTypes}
-            aria-label="Arquivo"
-            required
-            disabled={clients.length === 0 || uploadMutation.isPending}
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-          />
-          <span className="documents-help">
-            PDF, Word, Excel, JPG ou PNG. Tamanho máximo: 20 MB. O formato
-            também é conferido antes do envio.
-          </span>
-        </label>
-
-        {!clientsQuery.isPending &&
-          clients.length === 0 &&
-          !clientsQuery.isError && (
-            <p className="documents-empty md:col-span-2" role="status">
-              Cadastre um cliente antes de enviar documentos.{" "}
-              <Link to="/clientes">Ir para Clientes</Link>
+      {!canViewClients ? (
+        <p className="mb-5 text-sm" role="status">
+          Para enviar documentos, solicite acesso à seção Clientes.
+        </p>
+      ) : (
+        <form
+          className="panel feature-panel documents-upload-panel mb-5 grid gap-4 p-5 md:grid-cols-2"
+          onSubmit={handleUpload}
+        >
+          <div className="md:col-span-2">
+            <h2 className="text-base font-semibold">Enviar documento</h2>
+            <p className="documents-help">
+              {canViewCases
+                ? "Escolha o cliente e, opcionalmente, o processo relacionado."
+                : "Sem acesso a Casos, o documento será vinculado apenas ao cliente."}
             </p>
+            <LinkedClient key={clientId} client={clientById.get(clientId)} />
+          </div>
+
+          <label className={canViewCases ? "text-sm" : "text-sm md:col-span-2"}>
+            Cliente
+            <select
+              className="field-input"
+              aria-label="Cliente"
+              required
+              disabled={
+                clientsQuery.isPending ||
+                clients.length === 0 ||
+                uploadMutation.isPending
+              }
+              value={clientById.has(clientId) ? clientId : ""}
+              onChange={(event) => {
+                clearFile();
+                setActionError(null);
+                uploadMutation.reset();
+                setClientId(event.target.value);
+                setCaseId("");
+              }}
+            >
+              <option value="">Selecione um cliente</option>
+              {clients.map((client) => (
+                <option key={client.id} value={client.id}>
+                  {client.full_name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {canViewCases && (
+            <label className="text-sm">
+              Processo (opcional)
+              <select
+                className="field-input"
+                aria-label="Processo (opcional)"
+                value={clientCases.some((c) => c.id === caseId) ? caseId : ""}
+                disabled={
+                  !clientId ||
+                  clientCases.length === 0 ||
+                  uploadMutation.isPending
+                }
+                onChange={(event) => {
+                  setActionError(null);
+                  uploadMutation.reset();
+                  setCaseId(event.target.value);
+                }}
+              >
+                <option value="">Sem processo vinculado</option>
+                {clientCases.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {caseLabel(item)}
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
 
-        <div className="documents-upload-footer md:col-span-2">
-          <p className="documents-help">
-            Os arquivos ficam em armazenamento privado. Links de download
-            expiram em 60 segundos.
-          </p>
-          <button
-            className="primary-button"
-            type="submit"
-            disabled={
-              uploadMutation.isPending ||
-              clients.length === 0 ||
-              !clientId ||
-              !file
-            }
-          >
-            <Icon name="plus" size={16} />
-            {uploadMutation.isPending ? "Enviando…" : "Enviar documento"}
-          </button>
-        </div>
-      </form>
+          <label className="text-sm md:col-span-2">
+            Arquivo
+            <input
+              ref={fileInput}
+              id="case-document-file"
+              className="field-input documents-file-input"
+              type="file"
+              accept={acceptedFileTypes}
+              aria-label="Arquivo"
+              required
+              disabled={!clientById.has(clientId) || uploadMutation.isPending}
+              onChange={(event) => {
+                setActionError(null);
+                uploadMutation.reset();
+                setFile(event.target.files?.[0] ?? null);
+              }}
+            />
+            <span className="documents-help">
+              PDF, Word, Excel, JPG ou PNG. Tamanho máximo: 20 MB. O formato
+              também é conferido antes do envio.
+            </span>
+          </label>
+
+          {!clientsQuery.isPending &&
+            clients.length === 0 &&
+            !clientsQuery.isError && (
+              <p className="documents-empty md:col-span-2" role="status">
+                Cadastre um cliente antes de enviar documentos.{" "}
+                <Link to="/clientes">Ir para Clientes</Link>
+              </p>
+            )}
+
+          <div className="documents-upload-footer md:col-span-2">
+            <p className="documents-help">
+              Os arquivos ficam em armazenamento privado. Links de download
+              expiram em 60 segundos.
+            </p>
+            <button
+              className="primary-button"
+              type="submit"
+              disabled={
+                uploadMutation.isPending ||
+                clients.length === 0 ||
+                !clientId ||
+                !file
+              }
+            >
+              <Icon name="plus" size={16} />
+              {uploadMutation.isPending
+                ? file
+                  ? "Enviando…"
+                  : "Atualizando lista…"
+                : "Enviar documento"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {actionError && (
         <p className="documents-alert" role="alert">
           {actionError}
         </p>
       )}
-      {clientsQuery.isError || casesQuery.isError || documentsQuery.isError ? (
+      {(canViewClients && clientsQuery.isError) ||
+      (canViewCases && casesQuery.isError) ? (
         <p className="documents-alert" role="alert">
-          Não foi possível carregar os dados de documentos. Atualize a página ou
-          tente novamente.
+          Não foi possível carregar os dados vinculados aos documentos. Atualize
+          a página.
+        </p>
+      ) : null}
+      {documentsQuery.isError ? (
+        <div className="documents-alert" role="alert">
+          {uploadMutation.isSuccess
+            ? "Documento enviado. Não foi possível atualizar a lista. Não reenvie o arquivo."
+            : "Não foi possível carregar a lista de documentos."}{" "}
+          <button
+            className="text-button"
+            type="button"
+            disabled={documentsQuery.isFetching}
+            onClick={() => void documentsQuery.refetch()}
+          >
+            {documentsQuery.isFetching ? "Atualizando…" : "Atualizar lista"}
+          </button>
+        </div>
+      ) : uploadMutation.isSuccess ? (
+        <p className="mb-3 text-sm" role="status">
+          Documento enviado.
         </p>
       ) : null}
 
@@ -292,28 +397,55 @@ export function DocumentsPage() {
               Somente documentos disponíveis para este escritório.
             </p>
           </div>
-          <span className="soft-badge">
-            {documentsQuery.data?.length === 1
-              ? "1 documento"
-              : (documentsQuery.data?.length ?? 0) + " documentos"}
-          </span>
+          {documentsQuery.data && (
+            <span className="soft-badge">
+              {visibleDocuments.length === 1
+                ? "1 documento"
+                : visibleDocuments.length + " documentos"}
+            </span>
+          )}
         </div>
+        {documents.length > 0 && (
+          <input
+            className="field-input mt-3"
+            type="search"
+            aria-label="Buscar documentos"
+            placeholder={[
+              "Nome do arquivo",
+              canViewClients && "cliente",
+              canViewCases && "processo ou protocolo",
+            ]
+              .filter(Boolean)
+              .join(", ")}
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setConfirmDeleteId(null);
+            }}
+          />
+        )}
 
         {documentsQuery.isPending ? (
           <p className="documents-empty" role="status">
             Carregando documentos…
           </p>
-        ) : (documentsQuery.data?.length ?? 0) === 0 ? (
-          <div className="empty-state">
-            <Icon name="documents" size={28} />
-            <strong>Nenhum documento enviado</strong>
-            <span>
-              Os arquivos enviados aparecerão aqui, vinculados aos clientes.
-            </span>
-          </div>
+        ) : documents.length === 0 ? (
+          !documentsQuery.isError && (
+            <div className="empty-state">
+              <Icon name="documents" size={28} />
+              <strong>Nenhum documento enviado</strong>
+              <span>
+                Os arquivos enviados aparecerão aqui, vinculados aos clientes.
+              </span>
+            </div>
+          )
+        ) : visibleDocuments.length === 0 ? (
+          <p className="documents-empty" role="status">
+            Nenhum documento corresponde à busca.
+          </p>
         ) : (
           <div className="documents-list">
-            {documentsQuery.data?.map((record) => {
+            {visibleDocuments.map((record) => {
               const client = clientById.get(record.client_id);
               const linkedCase = record.case_id
                 ? caseById.get(record.case_id)
@@ -327,10 +459,16 @@ export function DocumentsPage() {
                     <strong title={record.original_name}>
                       {record.original_name}
                     </strong>
-                    <span>
-                      {client?.full_name ?? "Cliente não encontrado"}
-                      {linkedCase ? ` · ${linkedCase.benefit_type}` : ""}
-                    </span>
+                    {canViewClients && (
+                      <span>
+                        {client?.full_name ?? "Cliente não encontrado"}
+                      </span>
+                    )}
+                    {linkedCase && (
+                      <div className="wrap-anywhere text-xs text-slate-600">
+                        {caseLabel(linkedCase)}
+                      </div>
+                    )}
                     <small>
                       {formatBytes(record.size_bytes)} · Enviado em{" "}
                       {formatDate(record.created_at)}

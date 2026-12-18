@@ -156,6 +156,26 @@ describe("Menu responsivo", () => {
     expect(getSidebar()).not.toHaveClass("sidebar-open");
   });
 
+  it("mantém a navegação por teclado no menu aberto e devolve o foco ao fechar", async () => {
+    const user = userEvent.setup();
+    renderApp("/ajuda");
+    const opener = await screen.findByRole("button", { name: "Abrir menu" });
+    await user.click(opener);
+    const menu = within(
+      screen.getByRole("dialog", { name: "Menu do escritório" }),
+    );
+    const close = menu.getByRole("button", { name: "Fechar menu" });
+    expect(close).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(menu.getByRole("button", { name: "Sair da conta" })).toHaveFocus();
+    await user.tab();
+    expect(close).toHaveFocus();
+    await user.keyboard("{Control>}k{/Control}");
+    expect(screen.queryByRole("search")).toBeNull();
+    await user.keyboard("{Escape}");
+    expect(opener).toHaveFocus();
+  });
+
   it("fecha o menu aberto ao pressionar Escape", async () => {
     const user = userEvent.setup();
     renderApp("/clientes");

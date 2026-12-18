@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./useAuth";
 import { OrganizationContext } from "./OrganizationContext";
 import type { OrganizationSummary } from "./auth-context";
@@ -53,19 +53,29 @@ export function OrganizationProvider({ children }: { children?: ReactNode }) {
   } = useAuth();
   const queryClient = useQueryClient();
   const userId = user?.id ?? null;
+  const { state } = useLocation();
 
   const query = useQuery({
     queryKey: ["organization-context", userId],
     queryFn: loadOrganizationContext,
     enabled: Boolean(userId),
     staleTime: 30_000,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: "always",
     retry: 1,
   });
 
   const organizations = query.data?.organizations ?? EMPTY_ORGANIZATIONS;
   const [selection, setSelection] = useState<OrganizationSelection>(() => ({
     userId,
-    organizationId: userId ? readStoredOrganization(userId) : null,
+    organizationId:
+      userId &&
+      state?.acceptedUserId === userId &&
+      typeof state.acceptedOrganizationId === "string"
+        ? state.acceptedOrganizationId
+        : userId
+          ? readStoredOrganization(userId)
+          : null,
   }));
 
   // A seleção pertence ao usuário autenticado. Quando a conta muda, a preferência
@@ -173,7 +183,8 @@ export function OrganizationProvider({ children }: { children?: ReactNode }) {
     profileName: query.data?.profileName ?? null,
     organizations,
     organization,
-    loading: query.isLoading || query.isFetching,
+    // Uma atualização em segundo plano não deve apagar formulários abertos.
+    loading: query.isPending,
     error: query.isError
       ? "Não foi possível carregar os dados dos escritórios. Tente novamente."
       : null,

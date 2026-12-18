@@ -1,12 +1,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useOrganization } from "../../app/providers/OrganizationContext";
 import { benefitTypes } from "../../types/benefits";
 import { createLead } from "../../repositories/operationalRepository";
-import { leadOrigins, leadSchema, type LeadFormValues } from "./leadSchema";
+import {
+  leadOrigins,
+  leadSubjects,
+  leadSchema,
+  type LeadFormValues,
+} from "./leadSchema";
 
 const fieldClass =
   "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 aria-[invalid=true]:border-red-500";
@@ -43,6 +48,7 @@ function Field({
 
 export function NewLeadPage() {
   const { organization } = useOrganization();
+  const fromList = useLocation().state?.source === "leads";
   const organizationId = organization?.id ?? "";
   const queryClient = useQueryClient();
   const [savedName, setSavedName] = useState<string | null>(null);
@@ -79,9 +85,8 @@ export function NewLeadPage() {
   const describe = (field: keyof LeadFormValues) =>
     errors[field] ? `${field}-error` : undefined;
 
-  const onSubmit = async (values: LeadFormValues) => {
-    await createMutation.mutateAsync(values);
-    reset();
+  const onSubmit = (values: LeadFormValues) => {
+    createMutation.mutate(values, { onSuccess: () => reset() });
   };
 
   if (savedName) {
@@ -105,8 +110,8 @@ export function NewLeadPage() {
     <section className="max-w-2xl rounded-xl border border-slate-200 bg-white p-8">
       <h1 className="text-xl font-bold text-slate-800">Novo lead</h1>
       <p className="mt-1 text-sm text-slate-500">
-        Cadastre apenas dados de contato e informações administrativas
-        necessárias.
+        Informe um telefone ou e-mail para retorno. Registre apenas as
+        informações administrativas necessárias.
       </p>
 
       <form
@@ -137,11 +142,7 @@ export function NewLeadPage() {
               {...register("phone")}
             />
           </Field>
-          <Field
-            id="email"
-            label="E-mail (opcional)"
-            error={errors.email?.message}
-          >
+          <Field id="email" label="E-mail" error={errors.email?.message}>
             <input
               id="email"
               type="email"
@@ -156,7 +157,7 @@ export function NewLeadPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             id="benefit"
-            label="Benefício de interesse"
+            label="Assunto do atendimento"
             error={errors.benefit?.message}
           >
             <select
@@ -167,11 +168,20 @@ export function NewLeadPage() {
               {...register("benefit")}
             >
               <option value="">Selecione…</option>
-              {benefitTypes.map((benefit) => (
-                <option key={benefit} value={benefit}>
-                  {benefit}
-                </option>
-              ))}
+              <optgroup label="Assuntos jurídicos">
+                {leadSubjects.map((subject) => (
+                  <option key={subject} value={subject}>
+                    {subject}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Benefícios previdenciários">
+                {benefitTypes.map((benefit) => (
+                  <option key={benefit} value={benefit}>
+                    {benefit}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </Field>
           <Field id="origin" label="Origem" error={errors.origin?.message}>
@@ -213,7 +223,8 @@ export function NewLeadPage() {
 
         {createMutation.error && (
           <p role="alert" className="text-sm text-red-700">
-            Não foi possível salvar: {createMutation.error.message}
+            Não foi possível salvar o contato. Confira os dados e tente
+            novamente.
           </p>
         )}
 
@@ -227,7 +238,10 @@ export function NewLeadPage() {
               ? "Salvando…"
               : "Salvar lead"}
           </button>
-          <Link to="/" className="text-sm font-semibold text-slate-500">
+          <Link
+            to={fromList ? "/leads" : "/"}
+            className="text-sm font-semibold text-slate-500"
+          >
             Cancelar
           </Link>
         </div>

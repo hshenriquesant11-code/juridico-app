@@ -55,8 +55,7 @@ export const uploadCaseDocument = vi.fn(
       uploaded_by: "user-test-001",
       created_at: new Date().toISOString(),
     };
-    documents.push(record);
-    return clone(record);
+    documents.unshift(record);
   },
 );
 

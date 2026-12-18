@@ -17,7 +17,7 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   );
   await user.type(screen.getByLabelText("Telefone"), "(11) 99999-0000");
   await user.selectOptions(
-    screen.getByLabelText("Benefício de interesse"),
+    screen.getByLabelText("Assunto do atendimento"),
     "BPC/LOAS",
   );
   await user.selectOptions(screen.getByLabelText("Origem"), "Site");
@@ -34,7 +34,9 @@ describe("Formulário de novo lead", () => {
 
     expect(await screen.findByText("Informe o nome completo.")).toBeVisible();
     expect(screen.getByText(/Informe um telefone com DDD/)).toBeVisible();
-    expect(screen.getByText("Selecione o tipo de benefício.")).toBeVisible();
+    expect(
+      screen.getByText("Selecione o assunto do atendimento."),
+    ).toBeVisible();
     expect(screen.getByText("Selecione a origem do contato.")).toBeVisible();
     expect(screen.getByLabelText("Nome completo")).toHaveAttribute(
       "aria-invalid",
@@ -47,7 +49,7 @@ describe("Formulário de novo lead", () => {
     renderApp("/leads/novo");
 
     await fillValidForm(user);
-    await user.type(screen.getByLabelText("E-mail (opcional)"), "sem-arroba");
+    await user.type(screen.getByLabelText("E-mail"), "sem-arroba");
     await user.click(screen.getByRole("button", { name: "Salvar lead" }));
 
     expect(await screen.findByText("Informe um e-mail válido.")).toBeVisible();
@@ -80,4 +82,25 @@ describe("Formulário de novo lead", () => {
 
     expect(screen.getByLabelText("Nome completo")).toHaveValue("");
   });
+});
+
+it("permite registrar um atendimento trabalhista só por e-mail pelo mesmo formulário da lista", async () => {
+  const user = userEvent.setup();
+  renderApp("/leads");
+  await user.click(await screen.findByRole("link", { name: "Novo lead" }));
+  await user.type(
+    await screen.findByLabelText("Nome completo"),
+    "Contato de teste",
+  );
+  await user.type(screen.getByLabelText("E-mail"), "contato@example.test");
+  await user.selectOptions(
+    screen.getByLabelText("Assunto do atendimento"),
+    "Trabalhista",
+  );
+  expect(screen.getByLabelText("Origem")).toHaveValue("");
+  await user.selectOptions(screen.getByLabelText("Origem"), "Instagram");
+  await user.click(screen.getByRole("button", { name: "Salvar lead" }));
+  await user.click(await screen.findByRole("link", { name: "Ver leads" }));
+  expect(await screen.findByText("Contato de teste")).toBeVisible();
+  expect(screen.getByText("Trabalhista")).toBeVisible();
 });
