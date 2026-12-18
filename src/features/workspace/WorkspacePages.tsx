@@ -1,3 +1,4 @@
+import { Conversions, type FunnelDay } from "./Conversions";
 import { ClientProfile, LinkedClient } from "./ClientProfile";
 import { useSections } from "../../app/providers/useSections";
 import { normalizeNpu } from "../djen/number";
@@ -1650,6 +1651,25 @@ export function SettingsPage() {
   const { organization, profileName } = useOrganization();
   const [params] = useSearchParams();
   const billing = params.get("aba") === "assinatura";
+  const conversions = params.get("aba") === "conversoes";
+  const { authClient, user } = useAuth();
+  const report = useQuery({
+    queryKey: ["site-funnel", user?.id, organization?.id],
+    enabled: Boolean(authClient && user && organization?.role === "owner"),
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: "always",
+    queryFn: async () => {
+      const { data, error } = await authClient!.rpc("site_funnel", {
+        p_org: organization!.id,
+      });
+      if (error) throw error;
+      return Array.isArray(data) ? (data as FunnelDay[]) : null;
+    },
+  });
+  const visible =
+    organization?.role === "owner" && !report.isError && report.data;
+
   return (
     <section className="feature-page">
       <PageHeading
@@ -1661,7 +1681,10 @@ export function SettingsPage() {
         }
       />
       <nav className="settings-tabs" aria-label="Seções de configurações">
-        <Link to="/configuracoes" aria-current={!billing ? "page" : undefined}>
+        <Link
+          to="/configuracoes"
+          aria-current={!billing && !conversions ? "page" : undefined}
+        >
           <Icon name="settings" size={16} /> Geral
         </Link>
         <Link
@@ -1670,8 +1693,31 @@ export function SettingsPage() {
         >
           <Icon name="finance" size={16} /> Assinatura
         </Link>
+        {visible && (
+          <Link
+            className="acq-tab"
+            to="/configuracoes?aba=conversoes"
+            aria-current={conversions ? "page" : undefined}
+          >
+            Conversões
+          </Link>
+        )}
       </nav>
-      {billing ? (
+      {conversions ? (
+        visible ? (
+          <Conversions
+            data={visible}
+            refresh={() => void report.refetch()}
+            busy={report.isFetching}
+          />
+        ) : (
+          <p role="status">
+            {report.isFetching
+              ? "Consultando o painel…"
+              : "Painel indisponível para esta conta."}
+          </p>
+        )
+      ) : billing ? (
         <SubscriptionPanel key={organization?.id} />
       ) : (
         <>

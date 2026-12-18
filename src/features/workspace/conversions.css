@@ -1,0 +1,126 @@
+.acquisition {
+  padding: clamp(16px, 3vw, 30px);
+  min-width: 0;
+  color: #241d40;
+}
+.acquisition h2,
+.acquisition h3 {
+  margin: 0;
+  font-size: 20px;
+}
+.acquisition h3 {
+  font-size: 16px;
+  margin-top: 24px;
+}
+.acquisition p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #524c68;
+  margin: 6px 0 12px;
+}
+.acq-toolbar,
+.acq-links,
+.acq-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.acq-toolbar {
+  justify-content: space-between;
+}
+.acq-filters {
+  margin: 12px 0 20px;
+}
+.acquisition label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.acquisition input,
+.acq-filters select,
+.acq-links button {
+  padding: 10px 12px;
+  border: 1px solid #dbd6ee;
+  border-radius: 9px;
+  background: white;
+  font-size: 14px;
+  max-width: 100%;
+  min-width: 0;
+  color: #392866;
+}
+.acq-filters select {
+  min-height: 44px;
+}
+.acq-stats {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+}
+.acq-stats > div {
+  padding: 15px;
+  background: #f6f4fc;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.acq-stats span {
+  font-size: 14px;
+  color: #514869;
+}
+.acq-stats strong,
+.acq-rate strong {
+  color: #593cbe;
+  font-size: 24px;
+}
+.acquisition .acq-rate {
+  margin: 18px 0;
+}
+.acquisition summary {
+  cursor: pointer;
+  color: #49338c;
+  font-size: 14px;
+  font-weight: 600;
+}
+.acq-links button {
+  background: #f6f3ff;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.acq-links button:hover {
+  border-color: #6652bf;
+}
+.acquisition [role="status"]:not(:empty) {
+  margin-top: 14px;
+  font-size: 14px;
+}
+@media (max-width: 640px) {
+  .acq-filters label {
+    width: 100%;
+  }
+  .acq-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .acq-stats > div {
+    padding: 10px;
+    overflow-wrap: anywhere;
+  }
+  .acq-stats span {
+    font-size: 13px;
+  }
+  .settings-tabs:has(.acq-tab) {
+    gap: 2px;
+  }
+  .settings-tabs:has(.acq-tab) a {
+    font-size: 13px;
+    padding: 12px 7px;
+  }
+  .settings-tabs:has(.acq-tab) svg {
+    display: none;
+  }
+}
