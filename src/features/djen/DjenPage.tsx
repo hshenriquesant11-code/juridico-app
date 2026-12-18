@@ -1,6 +1,6 @@
 import { ProcessSearch } from "./ProcessSearch";
 import { useSearchParams } from "react-router-dom";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useOrganization } from "../../app/providers/OrganizationContext";
 import { useAuth } from "../../app/providers/useAuth";
@@ -51,22 +51,34 @@ function status(w: Watch, now: number) {
 export default function DjenPage() {
   const { organization } = useOrganization();
   const { user } = useAuth();
+  const [params] = useSearchParams();
+  const originId = params.get("caso") ?? "";
   return organization ? (
     <Inbox
-      key={organization.id + user?.id}
+      key={organization.id + user?.id + originId}
       org={organization.id}
       role={organization.role}
+      originId={originId}
     />
   ) : null;
 }
-function Inbox({ org, role }: { org: string; role: string }) {
+function Inbox({
+  org,
+  role,
+  originId,
+}: {
+  org: string;
+  role: string;
+  originId: string;
+}) {
   const { authClient: client, user } = useAuth();
-  const [params] = useSearchParams();
   const manager = ["admin", "owner"].includes(role);
   const cache = useQueryClient();
   const key = ["djen", org, user?.id];
-  const [caseId, choose] = useState("");
-  const [number, setNumber] = useState("");
+  const [draft, setDraft] = useState<{
+    number: string;
+    caseId?: string;
+  } | null>(null);
   const [reviewed, showReviewed] = useState(false);
   const [page, setPage] = useState(0);
   const [court, setCourt] = useState("");
@@ -74,7 +86,6 @@ function Inbox({ org, role }: { org: string; role: string }) {
   const [processFilter, setProcessFilter] = useState("");
   const [invalidFilter, setInvalidFilter] = useState(false);
   const filtered = Boolean(court || processFilter);
-  const npu = normalizeNpu(number);
   const watches = useQuery({
     queryKey: [...key, "watches"],
     refetchInterval: 120000,
@@ -114,12 +125,39 @@ function Inbox({ org, role }: { org: string; role: string }) {
       }
     },
   });
-  const initial = formatNpu(
-    normalizeNpu(
-      cases.data?.find((c) => c.id === params.get("caso"))
-        ?.protocol_reference ?? "",
-    ),
+  const { byId, byNpu } = useMemo(() => {
+    const byId = new Map<string, Case>();
+    const byNpu = new Map<string, string[]>();
+    for (const c of cases.data ?? []) {
+      byId.set(c.id, c);
+      const n = normalizeNpu(c.protocol_reference ?? "");
+      if (!n) continue;
+      const ids = byNpu.get(n) ?? [];
+      ids.push(c.id);
+      byNpu.set(n, ids);
+    }
+    return { byId, byNpu };
+  }, [cases.data]);
+  const watchesById = useMemo(
+    () => new Map(watches.data?.map((w) => [w.id, w])),
+    [watches.data],
   );
+  const originNpu = normalizeNpu(byId.get(originId)?.protocol_reference ?? "");
+  function matched(n: string) {
+    if (n && n === originNpu) return originId;
+    const ids = byNpu.get(n);
+    return ids?.length === 1 ? ids[0] : undefined;
+  }
+  const initial = formatNpu(originNpu);
+  const number = draft?.number ?? initial;
+  const npu = normalizeNpu(number);
+  const candidates = byNpu.get(npu) ?? [];
+  const ambiguous = candidates.length > 1;
+  const selection = draft?.caseId ?? matched(npu) ?? "";
+  const caseId =
+    byId.has(selection) && (!ambiguous || candidates.includes(selection))
+      ? selection
+      : "";
   const inbox = useQuery({
     queryKey: [...key, "inbox", reviewed, court, processFilter, page],
     refetchInterval: 120000,
@@ -178,8 +216,7 @@ function Inbox({ org, role }: { org: string; role: string }) {
     },
     onSuccess: async (_, action) => {
       if (action.kind === "add") {
-        choose("");
-        setNumber("");
+        setDraft({ caseId: "", number: "" });
       }
       if (action.kind === "review" && inbox.data?.length === 1)
         setPage(Math.max(0, page - 1));
@@ -192,9 +229,28 @@ function Inbox({ org, role }: { org: string; role: string }) {
       ? [c.clients?.full_name, c.benefit_type, c.protocol_reference]
           .filter(Boolean)
           .join(" · ")
-      : "Caso";
+      : "Caso indisponível";
+  function noticeLabel(row: Entry) {
+    const watch = watchesById.get(row.watch_id);
+    if (watch?.oab)
+      return "Recebida pela OAB · Sem caso vinculado à inscrição.";
+    if (watches.isPending || cases.isPending)
+      return "Consultando vínculo com o caso…";
+    if (!watch?.case_id || !watch.npu || watch.npu !== row.process_number)
+      return "Vínculo com o caso não confirmado.";
+    return label(byId.get(watch.case_id));
+  }
   const trouble = watches.isError || cases.isError || inbox.isError;
   const busy = edit.isPending;
+  const canAdd =
+    manager &&
+    !!caseId &&
+    !!npu &&
+    !duplicate &&
+    !trouble &&
+    !busy &&
+    !watches.isPending &&
+    !cases.isPending;
   return (
     <section className="feature-page djen">
       <header className="welcome-row">
@@ -218,15 +274,8 @@ function Inbox({ org, role }: { org: string; role: string }) {
         key={initial}
         initial={initial}
         manager={manager}
-        matched={(n) =>
-          cases.data?.find(
-            (c) => normalizeNpu(c.protocol_reference ?? "") === n,
-          )?.id
-        }
-        follow={(n, id) => {
-          choose(id);
-          setNumber(formatNpu(n));
-        }}
+        matched={matched}
+        follow={(n) => setDraft({ number: formatNpu(n) })}
       />
       <aside>
         <strong>Intimações públicas de todo o Brasil</strong>
@@ -253,6 +302,11 @@ function Inbox({ org, role }: { org: string; role: string }) {
       )}
       <section id="caixa-equipe">
         <h2>Caixa do escritório</h2>
+        <p id="dj-review-scope">
+          Marcar uma intimação como conferida tira a publicação da lista de
+          pendências de toda a equipe. Para desfazer, abra “Conferidas” e
+          selecione “Voltar para conferência”.
+        </p>
         <p>
           Estes filtros mostram apenas os registros já recebidos. Para fazer uma
           nova consulta, use Consultar agora.
@@ -362,63 +416,57 @@ function Inbox({ org, role }: { org: string; role: string }) {
               : "Nenhum registro nesta lista. Verifique abaixo quando cada processo ou inscrição foi consultado."}
           </p>
         )}
-        {inbox.data?.slice(0, 20).map((row) => {
-          const w =
-            watches.data?.find((x) => x.npu === row.process_number) ??
-            watches.data?.find((x) => x.id === row.watch_id);
-          return (
-            <article key={row.watch_id + row.source_id}>
-              <div>
-                <strong>
-                  {row.canceled ? "Cancelamento informado · " : ""}
-                  {row.court} ·{" "}
-                  {row.process_number
-                    ? formatNpu(row.process_number)
-                    : "Processo"}
-                </strong>
-                <p>
-                  {row.unit_name} · Disponibilização em {date(row.available_on)}{" "}
-                  · DJEN #{row.source_id}
-                </p>
-                {w?.case_id && (
-                  <p>{label(cases.data?.find((c) => c.id === w.case_id))}</p>
-                )}
-                {row.certificate && (
-                  <a
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    href={
-                      "https://comunicaapi.pje.jus.br/api/v1/comunicacao/" +
-                      encodeURIComponent(row.certificate) +
-                      "/certidao"
-                    }
-                  >
-                    Abrir certidão oficial ↗
-                  </a>
-                )}
-              </div>
-              {(manager || role === "lawyer") && (
-                <button
-                  disabled={busy}
-                  onClick={() => edit.mutate({ kind: "review", row })}
+        {inbox.data?.slice(0, 20).map((row) => (
+          <article key={row.watch_id + row.source_id}>
+            <div>
+              <strong>
+                {row.canceled ? "Cancelamento informado · " : ""}
+                {row.court} ·{" "}
+                {row.process_number
+                  ? formatNpu(row.process_number)
+                  : "Processo"}
+              </strong>
+              <p>
+                {row.unit_name} · Disponibilização em {date(row.available_on)} ·
+                DJEN #{row.source_id}
+              </p>
+              <p>{noticeLabel(row)}</p>
+              {row.certificate && (
+                <a
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href={
+                    "https://comunicaapi.pje.jus.br/api/v1/comunicacao/" +
+                    encodeURIComponent(row.certificate) +
+                    "/certidao"
+                  }
                 >
-                  {row.reviewed
-                    ? "Voltar para conferência"
-                    : "Marcar como conferida"}
-                </button>
+                  Abrir certidão oficial ↗
+                </a>
               )}
-              {(manager || role === "lawyer") && !row.canceled && (
-                <Deadline source={row.source_id} task={row.task_id} />
-              )}
-              {row.canceled && row.task_id && (
-                <p role="alert">
-                  Revise a tarefa vinculada. O cancelamento não altera a agenda
-                  automaticamente.
-                </p>
-              )}
-            </article>
-          );
-        })}
+            </div>
+            {(manager || role === "lawyer") && (
+              <button
+                disabled={busy}
+                aria-describedby="dj-review-scope"
+                onClick={() => edit.mutate({ kind: "review", row })}
+              >
+                {row.reviewed
+                  ? "Voltar para conferência"
+                  : "Marcar como conferida"}
+              </button>
+            )}
+            {(manager || role === "lawyer") && !row.canceled && (
+              <Deadline source={row.source_id} task={row.task_id} />
+            )}
+            {row.canceled && row.task_id && (
+              <p role="alert">
+                Revise a tarefa vinculada. O cancelamento não altera a agenda
+                automaticamente.
+              </p>
+            )}
+          </article>
+        ))}
         <div className="dj-actions">
           {page > 0 && (
             <button onClick={() => setPage(page - 1)}>Anterior</button>
@@ -440,9 +488,7 @@ function Inbox({ org, role }: { org: string; role: string }) {
               <strong>
                 {w.npu ? formatNpu(w.npu) : "OAB/" + w.uf + " " + w.oab}
               </strong>
-              {w.case_id && (
-                <p>{label(cases.data?.find((c) => c.id === w.case_id))}</p>
-              )}
+              {w.case_id && <p>{label(byId.get(w.case_id))}</p>}
               <b>{status(w, watches.dataUpdatedAt)}</b>
               {w.checked_at && (
                 <p>
@@ -466,7 +512,7 @@ function Inbox({ org, role }: { org: string; role: string }) {
             id="acompanhar-caso"
             onSubmit={(e) => {
               e.preventDefault();
-              if (npu && caseId && !duplicate) edit.mutate({ kind: "add" });
+              if (canAdd) edit.mutate({ kind: "add" });
             }}
           >
             <h3>Acompanhar processo público</h3>
@@ -481,13 +527,16 @@ function Inbox({ org, role }: { org: string; role: string }) {
                 required
                 value={caseId}
                 disabled={busy}
+                aria-describedby={ambiguous ? "dj-case-choice" : undefined}
                 onChange={(e) => {
-                  choose(e.target.value);
+                  const id = e.target.value;
                   const ref = normalizeNpu(
-                    cases.data?.find((c) => c.id === e.target.value)
-                      ?.protocol_reference ?? "",
+                    byId.get(id)?.protocol_reference ?? "",
                   );
-                  setNumber(ref ? formatNpu(ref) : caseId ? "" : number);
+                  setDraft({
+                    caseId: id,
+                    number: ref ? formatNpu(ref) : caseId ? "" : number,
+                  });
                 }}
               >
                 <option value="">Selecione o caso</option>
@@ -498,13 +547,26 @@ function Inbox({ org, role }: { org: string; role: string }) {
                 ))}
               </select>
             </label>
+            {ambiguous && (
+              <p id="dj-case-choice" role="status">
+                Este número CNJ aparece em mais de um caso.{" "}
+                {caseId
+                  ? "Confira o caso selecionado antes de autorizar."
+                  : "Escolha o caso correto para iniciar o acompanhamento."}
+              </p>
+            )}
             <label>
               Número CNJ
               <input
                 required
                 value={number}
                 disabled={busy}
-                onChange={(e) => setNumber(e.target.value)}
+                onChange={(e) =>
+                  setDraft({
+                    number: e.target.value,
+                    caseId: draft?.caseId ?? "",
+                  })
+                }
                 placeholder="0000000-00.0000.0.00.0000"
                 maxLength={25}
               />
@@ -524,17 +586,7 @@ function Inbox({ org, role }: { org: string; role: string }) {
               A primeira busca começa 13 dias antes do cadastro. Acompanhe o
               estado da consulta acima.
             </p>
-            <button
-              disabled={
-                busy ||
-                !caseId ||
-                !npu ||
-                duplicate ||
-                trouble ||
-                watches.isPending
-              }
-              type="submit"
-            >
+            <button disabled={!canAdd} type="submit">
               Iniciar acompanhamento
             </button>
           </form>

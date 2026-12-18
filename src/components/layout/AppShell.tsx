@@ -1,7 +1,7 @@
 import { useSections } from "../../app/providers/useSections";
 import "../../styles/office.css";
 import { TrialBanner } from "../../app/providers/Trial";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { getPageTitle, navItems } from "../../app/navigation";
 import { useAuth } from "../../app/providers/useAuth";
@@ -29,6 +29,9 @@ function initials(value: string) {
 }
 
 export function AppShell() {
+  const sidebar = useRef<HTMLElement>(null);
+  const openMenuButton = useRef<HTMLButtonElement>(null);
+  const closeMenuButton = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const { pathname } = useLocation();
@@ -44,6 +47,39 @@ export function AppShell() {
   const organizationRole = organization
     ? (organizationRoleLabels[organization.role] ?? "Membro")
     : "Espaço do escritório";
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const opener = openMenuButton.current;
+    closeMenuButton.current?.focus();
+    const desktop = window.matchMedia?.("(min-width: 861px)");
+    const closeAtDesktop = () => {
+      if (desktop?.matches) setMenuOpen(false);
+    };
+    desktop?.addEventListener("change", closeAtDesktop);
+    const keepFocus = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const items = sidebar.current?.querySelectorAll<HTMLElement>(
+        "a[href],button:not(:disabled)",
+      );
+      if (!items?.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (
+        !sidebar.current?.contains(document.activeElement) ||
+        document.activeElement === (event.shiftKey ? first : last)
+      ) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    };
+    document.addEventListener("keydown", keepFocus);
+    return () => {
+      desktop?.removeEventListener("change", closeAtDesktop);
+      document.removeEventListener("keydown", keepFocus);
+      opener?.focus();
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!menuOpen && !workspaceMenuOpen) return;
@@ -94,11 +130,16 @@ export function AppShell() {
       {menuOpen && (
         <button
           className="mobile-scrim"
+          tabIndex={-1}
           aria-label="Fechar menu"
           onClick={closeMenu}
         />
       )}
       <aside
+        ref={sidebar}
+        role={menuOpen ? "dialog" : undefined}
+        aria-modal={menuOpen || undefined}
+        aria-label={menuOpen ? "Menu do escritório" : undefined}
         id="sidebar"
         className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}
       >
@@ -110,6 +151,7 @@ export function AppShell() {
             neka<span className="brand-period">.</span>
           </span>
           <button
+            ref={closeMenuButton}
             className="mobile-close icon-button"
             aria-label="Fechar menu"
             onClick={closeMenu}
@@ -263,9 +305,10 @@ export function AppShell() {
         )}
       </aside>
 
-      <main className="main-area">
+      <main className="main-area" inert={menuOpen}>
         <header className="topbar">
           <button
+            ref={openMenuButton}
             className="mobile-menu icon-button"
             aria-label="Abrir menu"
             aria-expanded={menuOpen}
@@ -328,7 +371,15 @@ export function AppShell() {
               ))}
             </section>
           ) : (
-            <Outlet key={organization?.id + ":" + keys.join(",")} />
+            <Outlet
+              key={
+                organization?.id +
+                ":" +
+                organization?.role +
+                ":" +
+                keys.join(",")
+              }
+            />
           )}
           <footer className="page-footer">
             <span>

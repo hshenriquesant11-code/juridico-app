@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useOrganization } from "../../app/providers/OrganizationContext";
 import { Icon } from "../../components/ui/Icon";
@@ -48,27 +49,49 @@ export function DashboardPage() {
   const { organization, profileName } = useOrganization();
   const organizationId = organization?.id ?? "";
   const queryClient = useQueryClient();
+  const [today, setToday] = useState(() => new Date());
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["dashboard", organizationId],
     queryFn: () => getDashboardData(organizationId),
     enabled: Boolean(organizationId),
   });
-  const taskMutation = useMutation({
-    mutationFn: (taskId: string) =>
-      updateTaskStatus(organizationId, taskId, "completed"),
-    onSuccess: async () => {
-      await Promise.all([
+  const refreshTasks = useCallback(
+    () =>
+      Promise.all([
         queryClient.invalidateQueries({
           queryKey: ["dashboard", organizationId],
         }),
         queryClient.invalidateQueries({
           queryKey: ["tasks", organizationId],
         }),
-      ]);
-    },
+      ]),
+    [queryClient, organizationId],
+  );
+  useEffect(() => {
+    function refresh() {
+      setToday(new Date());
+      void refreshTasks();
+    }
+    function onVisibilityChange() {
+      if (document.visibilityState === "visible") refresh();
+    }
+
+    const midnight = new Date(today);
+    midnight.setHours(24, 0, 0, 0);
+    const timer = window.setTimeout(refresh, midnight.getTime() - Date.now());
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [today, refreshTasks]);
+
+  const taskMutation = useMutation({
+    mutationFn: (taskId: string) =>
+      updateTaskStatus(organizationId, taskId, "completed"),
+    onSuccess: refreshTasks,
   });
   const firstName = profileName?.trim().split(/\s+/)[0];
-  const today = new Date();
 
   return (
     <>
@@ -202,7 +225,7 @@ export function DashboardPage() {
                 <Icon name="plus" size={16} /> Acessar tarefas
               </Link>
             </article>
-            <CalendarPanel />
+            <CalendarPanel today={today} />
           </section>
 
           <section className="panel leads-panel">

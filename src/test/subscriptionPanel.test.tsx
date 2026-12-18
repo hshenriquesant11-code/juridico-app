@@ -4,8 +4,151 @@ import { beforeEach, describe, it, expect, vi } from "vitest";
 import { renderApp } from "./renderApp";
 const path = "/configuracoes?aba=assinatura";
 const button = (name: RegExp) => screen.getByRole("button", { name });
+function renderWithTrial(readTrial: () => unknown, subscriptionActive = true) {
+  const options = { subscriptionActive };
+  const { mock } = renderApp(path, options);
+  const originalRpc = mock.client.rpc;
+  const rpc = vi.fn((name: string, args?: Record<string, unknown>) =>
+    name === "office_trial" ? readTrial() : originalRpc(name, args),
+  );
+  const invoke = vi.fn(async () => ({
+    data: { success: true, status: "pending", paymentUrl: null },
+    error: null,
+  }));
+  Object.assign(mock.client, { rpc, functions: { invoke } });
+  return { rpc, invoke, options };
+}
 beforeEach(() => window.localStorage.clear());
 describe("Contratação do escritório", () => {
+  it("aguarda o tipo de acesso e permite consultar o teste após falha sem ativá-lo", async () => {
+    const user = userEvent.setup();
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let failed = true;
+    const { rpc, invoke } = renderWithTrial(async () => {
+      await pending;
+      return failed
+        ? { data: null, error: new Error("Falha simulada") }
+        : { data: { state: "trial" }, error: null };
+    });
+    expect(
+      await screen.findByText(/Consultando tipo de acesso/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Assinatura ativa")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Fundador/ }),
+    ).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /tipo de acesso/,
+    );
+    expect(screen.queryByText("Assinatura ativa")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Fundador/ }),
+    ).not.toBeInTheDocument();
+    failed = false;
+    await user.click(button(/Tentar novamente/));
+    expect(
+      await screen.findByRole("button", { name: /Fundador/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Assinatura ativa")).not.toBeInTheDocument();
+    const reads = rpc.mock.calls.filter(([name]) => name === "office_trial");
+    expect(reads.length).toBeGreaterThanOrEqual(2);
+    for (const [, args] of reads) {
+      expect(args).toEqual({ p_org: "org-test-001", p_start: false });
+    }
+    expect(invoke).not.toHaveBeenCalled();
+  });
+  it("não presume pagamento se a resposta do teste vier vazia e reconhece o acesso interno na nova consulta", async () => {
+    let state: string | null = null;
+    const { invoke } = renderWithTrial(() => ({
+      data: state && { state },
+      error: null,
+    }));
+    await screen.findByRole("alert");
+    expect(screen.queryByText("Assinatura ativa")).not.toBeInTheDocument();
+    state = "internal";
+    await userEvent.click(button(/Tentar novamente/));
+    expect(
+      await screen.findByRole("heading", { name: "Acesso interno da NEKA" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Assinatura ativa")).not.toBeInTheDocument();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+  it.each([false, true])(
+    "acompanha a ativação sem recriar a cobrança sem link (teste ativo: %s)",
+    async (testing) => {
+      const user = userEvent.setup();
+      let state = testing ? "trial" : "unavailable";
+      let failure = false;
+      const { rpc, invoke, options } = renderWithTrial(
+        () =>
+          failure
+            ? { data: null, error: new Error("Falha simulada") }
+            : { data: { state }, error: null },
+        testing,
+      );
+      await user.click(await screen.findByRole("button", { name: /^Mensal/ }));
+      await user.type(
+        screen.getByPlaceholderText("Digite o CPF ou CNPJ"),
+        "12345678900",
+      );
+      await user.click(button(/Revisar assinatura/));
+      await user.click(button(/Confirmar e gerar/));
+      expect(
+        await screen.findByText(/Não inicie outra contratação/),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /suporte/ })).toHaveAttribute(
+        "href",
+        "mailto:prismaa.agency@gmail.com",
+      );
+      expect(
+        screen.queryByRole("link", { name: /Abrir cobrança/ }),
+      ).not.toBeInTheDocument();
+      rpc.mockClear();
+      await user.click(button(/Verificar ativação/));
+      expect(
+        await screen.findByText(/Ainda não identificamos a ativação/),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Assinatura ativa")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /Confirmar e gerar/ }),
+      ).not.toBeInTheDocument();
+      expect(rpc).toHaveBeenCalledWith("has_active_organization_subscription", {
+        p_organization_id: "org-test-001",
+      });
+      if (testing) {
+        expect(rpc).toHaveBeenCalledWith("office_trial", {
+          p_org: "org-test-001",
+          p_start: false,
+        });
+        failure = true;
+        await user.click(button(/Verificar ativação/));
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+          /tipo de acesso/,
+        );
+        expect(
+          screen.getByRole("link", { name: /suporte/ }),
+        ).toBeInTheDocument();
+        expect(screen.queryByText("Assinatura ativa")).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: /Confirmar e gerar/ }),
+        ).not.toBeInTheDocument();
+        failure = false;
+        state = "ended";
+        await user.click(button(/Tentar novamente/));
+      } else {
+        options.subscriptionActive = true;
+        await user.click(button(/Verificar ativação/));
+      }
+      expect(
+        await screen.findByRole("heading", { name: "Assinatura ativa" }),
+      ).toBeInTheDocument();
+      expect(invoke).toHaveBeenCalledTimes(1);
+    },
+  );
   it("abre a assinatura pelo bloqueio e só chama o Asaas após a confirmação explícita", async () => {
     const user = userEvent.setup();
     const { mock } = renderApp("/", {
