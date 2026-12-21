@@ -1,0 +1,277 @@
+.nia-panel,
+.nia-reopen {
+  font-size: 14px;
+  color: #2e2449;
+  line-height: 1.45;
+  border: 1px solid #e3dcf5;
+  background: #fff;
+  border-radius: 16px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.nia-panel {
+  padding: 16px 18px 16px 12px;
+  background:
+    radial-gradient(ellipse 230px 180px at 6% 55%, #efe6ff, transparent),
+    #fdfcff;
+}
+.nia-figure {
+  flex: none;
+  position: relative;
+  width: 128px;
+  height: 112px;
+}
+.nia-figure img,
+.nia-reopen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.nia-reopen {
+  cursor: pointer;
+  padding: 0 14px 0 2px;
+  gap: 6px;
+  font-weight: 650;
+  color: #584396;
+  min-height: 44px;
+}
+.nia-reopen img {
+  width: 48px;
+  height: 42px;
+}
+.nia-figure[data-pose="welcome"] {
+  --nia-row: 0%;
+}
+.nia-figure[data-pose="guide"] {
+  --nia-row: 16.666667%;
+}
+.nia-figure[data-pose="draft"] {
+  --nia-row: 33.333333%;
+}
+.nia-figure[data-pose="week"] {
+  --nia-row: 50%;
+}
+.nia-figure[data-pose="saved"] {
+  --nia-row: 66.666667%;
+}
+.nia-figure[data-pose="help"] {
+  --nia-row: 83.333333%;
+}
+.nia-figure[data-pose="day"] {
+  --nia-row: 100%;
+}
+/* Each of the seven rows contains 17 discrete frames. The still image
+   remains the fallback when animations are disabled or unsupported. */
+@media (prefers-reduced-motion: no-preference) {
+  .nia-motion::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    image-rendering: pixelated;
+    background: url("/nia/movimentos.webp") no-repeat 0 var(--nia-row);
+    background-size: 1700% 700%;
+    animation: nia-frames 1.6s steps(16, end) both;
+  }
+  .nia-motion img {
+    visibility: hidden;
+  }
+  .nia-motion[data-pose="guide"]::after {
+    animation-duration: 1.84s;
+  }
+  .nia-motion[data-pose="saved"]::after {
+    animation-duration: 1.28s;
+  }
+}
+@keyframes nia-frames {
+  to {
+    background-position-x: 100%;
+  }
+}
+.nia-body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nia-panel h2 {
+  font-size: 18px;
+  color: #302349;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin: 0 0 4px;
+}
+.nia-panel p {
+  font-size: 14px;
+  color: #615b72;
+  margin: 0;
+}
+.nia-tools,
+.nia-actions,
+.nia-options,
+.nia-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.nia-tools {
+  float: right;
+  margin: -4px -4px 3px 6px;
+  gap: 2px;
+}
+.nia-panel button,
+.nia-actions a {
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: #573fab;
+  min-height: 36px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.nia-tools button {
+  width: 36px;
+  padding: 0;
+  color: #716887;
+}
+.nia-actions {
+  margin-top: 12px;
+}
+.nia-panel button:hover,
+.nia-actions a:hover,
+.nia-tools button[aria-pressed="true"],
+.nia-reopen:hover {
+  background: #ede8fc;
+}
+.nia-actions > :first-child {
+  background: #6448c5;
+  color: white;
+  padding-inline: 15px;
+}
+.nia-actions > :first-child:hover {
+  background: #4e37a5;
+}
+.nia-options {
+  margin: 12px 0;
+  gap: 12px 22px;
+  clear: both;
+}
+.nia-options label {
+  cursor: pointer;
+  gap: 7px;
+}
+.nia-options input {
+  accent-color: #6448c5;
+  width: 16px;
+  height: 16px;
+}
+.nia-counts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0 6px;
+  clear: both;
+}
+.nia-brief a {
+  color: #50349c;
+  text-underline-offset: 3px;
+}
+.nia-counts a {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #ebe5f9;
+  border-radius: 10px;
+  background: #fff;
+  text-decoration: none;
+  padding: 10px;
+  color: #575366;
+  font-size: 13px;
+}
+.nia-counts a:hover {
+  border-color: #9779db;
+}
+.nia-counts b {
+  font-size: 20px;
+  color: #543a9c;
+}
+.nia-brief .nia-time {
+  font-size: 12px;
+  margin: 6px 0;
+}
+.nia-brief .nia-source,
+.nia-brief .nia-fee {
+  display: inline-flex;
+  gap: 6px;
+  font-size: 13px;
+  margin: 4px 14px 0 0;
+}
+@media (max-width: 1050px) {
+  .nia-figure {
+    width: 64px;
+    height: 56px;
+  }
+  .nia-panel {
+    gap: 10px;
+  }
+}
+@media (max-width: 620px) {
+  .nia-panel {
+    align-items: flex-start;
+    gap: 0;
+    position: relative;
+    padding: 14px;
+  }
+  .nia-figure {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+  }
+  .nia-body h2 {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    margin: 0 0 10px 62px;
+    font-size: 16px;
+  }
+  .nia-tools {
+    margin-top: 3px;
+  }
+  .nia-counts {
+    grid-template-columns: 1fr;
+  }
+  .nia-counts a {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+  .nia-actions {
+    gap: 4px;
+  }
+  .nia-panel button,
+  .nia-actions a {
+    min-height: 44px;
+  }
+  .nia-tools button {
+    width: 40px;
+  }
+}
+@media (max-width: 375px) {
+  .nia-tools {
+    float: none;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+  }
+  .nia-body h2 {
+    display: block;
+    min-height: 0;
+    margin: 0 0 6px;
+  }
+}

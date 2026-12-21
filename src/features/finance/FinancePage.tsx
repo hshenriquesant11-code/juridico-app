@@ -1,8 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useOrganization } from "../../app/providers/OrganizationContext";
-import { supabase } from "../../lib/supabase/client";
+import { useAuth } from "../../app/providers/useAuth";
+import { useSearchParams } from "react-router-dom";
 import {
+  financePeriod,
+  validMonth,
   splitEntry,
   kindLabels,
   type EntryKind,
@@ -14,17 +17,22 @@ const money = (cents: number) =>
 const fieldList =
   "id,kind,description,amount_minor,due_on,installment,installments,settled";
 function localMonth() {
-  const now = new Date();
-  return (
-    String(now.getFullYear()) +
-    "-" +
-    String(now.getMonth() + 1).padStart(2, "0")
-  );
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+  }).format(new Date());
 }
 
 export default function FinancePage() {
-  const { organization } = useOrganization();
-  if (!organization || !["owner", "admin"].includes(organization.role))
+  const { organization, subscriptionStatus } = useOrganization();
+  const { user } = useAuth();
+  if (
+    !organization ||
+    !user ||
+    subscriptionStatus !== "active" ||
+    !["owner", "admin"].includes(organization.role)
+  )
     return (
       <section>
         <div className="eyebrow">
@@ -37,35 +45,55 @@ export default function FinancePage() {
         </p>
       </section>
     );
-  return <Ledger key={organization.id} org={organization.id} />;
+  return (
+    <Ledger
+      key={user.id + ":" + organization.id}
+      org={organization.id}
+      userId={user.id}
+    />
+  );
 }
 
-function Ledger({ org }: { org: string }) {
+function Ledger({ org, userId }: { org: string; userId: string }) {
   const cache = useQueryClient();
-  const [month, setMonth] = useState(localMonth);
+  const { authClient: supabase } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const selected = params.get("mes");
+  const month = validMonth(selected) ? selected : localMonth();
+  const feesOnly = params.get("filtro") === "honorarios";
+  const writing = useRef(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [problem, setProblem] = useState("");
   const [series, setSeries] = useState(() => crypto.randomUUID());
   const ledger = useQuery({
-    queryKey: ["finance", org, month],
-    queryFn: async () => {
+    queryKey: ["finance", org, "ledger", userId, month, feesOnly],
+    queryFn: async ({ signal }) => {
       if (!supabase) throw new Error();
-      const end = new Date(month + "-01T00:00:00Z");
-      end.setUTCMonth(end.getUTCMonth() + 1);
+      const { start, end } = financePeriod(month);
       const rows: FinanceEntry[] = [];
       for (let from = 0; ; from += 500) {
-        const { data, error } = await supabase
+        const request = supabase
           .from("finance_entries")
           .select(fieldList)
           .eq("organization_id", org)
-          .gte("due_on", month + "-01")
-          .lt("due_on", end.toISOString().slice(0, 10))
+          .gte("due_on", start)
+          .lt("due_on", end);
+        if (feesOnly) request.eq("kind", "fee").eq("settled", false);
+        const { data, error } = await request
           .order("due_on")
           .order("id")
-          .range(from, from + 499);
-        if (error) throw error;
+          .range(from, from + 499)
+          .abortSignal(signal);
+        if (error || !data) throw new Error("Lançamentos indisponíveis.");
         rows.push(...(data as FinanceEntry[]));
         if (data.length < 500) return rows;
       }
@@ -74,23 +102,32 @@ function Ledger({ org }: { org: string }) {
   const refresh = () => cache.invalidateQueries({ queryKey: ["finance", org] });
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !supabase) return;
+    if (writing.current || !supabase) return;
+    writing.current = true;
     const fields = new FormData(event.currentTarget);
     setBusy(true);
     setProblem("");
     setNotice("");
     try {
       const due = String(fields.get("due"));
-      const rows = splitEntry(
-        org,
-        series,
-        String(fields.get("kind")) as EntryKind,
-        String(fields.get("description")),
-        String(fields.get("amount")),
-        due,
-        Number(fields.get("count")),
-      );
+      let rows;
+      try {
+        rows = splitEntry(
+          org,
+          series,
+          String(fields.get("kind")) as EntryKind,
+          String(fields.get("description")),
+          String(fields.get("amount")),
+          due,
+          Number(fields.get("count")),
+        );
+      } catch (e) {
+        setProblem(e instanceof Error ? e.message : "Confira o lançamento.");
+        return;
+      }
       const { error } = await supabase.from("finance_entries").insert(rows);
+      // Não navegue para a data desta série depois de sair ou trocar o escritório.
+      if (!mounted.current) return;
       if (error) {
         if (error.code === "23505") {
           setOpen(false);
@@ -107,17 +144,22 @@ function Ledger({ org }: { org: string }) {
       }
       setOpen(false);
       setSeries(crypto.randomUUID());
-      setMonth(due.slice(0, 7));
+      setParams({ mes: due.slice(0, 7) });
       setNotice("Lançamento registrado.");
       await refresh();
-    } catch (e) {
-      setProblem(e instanceof Error ? e.message : "Falha ao registrar.");
+    } catch {
+      setProblem(
+        "Não foi possível confirmar o lançamento. Confira a lista antes de repetir.",
+      );
+      if (mounted.current) await refresh();
     } finally {
+      writing.current = false;
       setBusy(false);
     }
   }
   async function settle(row: FinanceEntry) {
-    if (!supabase || busy) return;
+    if (!supabase || writing.current) return;
+    writing.current = true;
     setBusy(true);
     setNotice("");
     setProblem("");
@@ -137,7 +179,8 @@ function Ledger({ org }: { org: string }) {
         "Não foi possível confirmar a alteração. Confira o estado atual.",
       );
     } finally {
-      await refresh();
+      if (mounted.current) await refresh();
+      writing.current = false;
       setBusy(false);
     }
   }
@@ -227,11 +270,26 @@ function Ledger({ org }: { org: string }) {
         <input
           type="month"
           value={month}
+          min="2000-01"
+          max="2199-12"
           onChange={(e) => {
-            if (/^\d{4}-\d{2}$/.test(e.target.value)) setMonth(e.target.value);
+            if (validMonth(e.target.value)) {
+              const next = new URLSearchParams(params);
+              next.set("mes", e.target.value);
+              setParams(next);
+            }
           }}
         />
       </label>
+      {feesOnly && (
+        <button
+          type="button"
+          className="text-button"
+          onClick={() => setParams({ mes: month })}
+        >
+          Ver todos os lançamentos do mês
+        </button>
+      )}
       {ledger.isPending ? (
         <p role="status">Carregando lançamentos…</p>
       ) : ledger.isError ? (
@@ -243,23 +301,31 @@ function Ledger({ org }: { org: string }) {
         </div>
       ) : (
         <>
-          <div className="stats-grid ledger-totals">
-            {[
-              ["A receber", total(false, false)],
-              ["A pagar", total(true, false)],
-              ["Recebido", total(false, true)],
-              ["Pago", total(true, true)],
-            ].map(([label, value]) => (
-              <article key={label} className="stat-card">
-                <span className="stat-label">{label}</span>
-                <strong className="stat-value">{money(Number(value))}</strong>
-              </article>
-            ))}
-          </div>
+          {!feesOnly && (
+            <div className="stats-grid ledger-totals">
+              {[
+                ["A receber", total(false, false)],
+                ["A pagar", total(true, false)],
+                ["Recebido", total(false, true)],
+                ["Pago", total(true, true)],
+              ].map(([label, value]) => (
+                <article key={label} className="stat-card">
+                  <span className="stat-label">{label}</span>
+                  <strong className="stat-value">{money(Number(value))}</strong>
+                </article>
+              ))}
+            </div>
+          )}
           <section className="panel ledger-list">
-            <h2>Lançamentos do mês</h2>
+            <h2>
+              {feesOnly ? "Honorários em aberto no mês" : "Lançamentos do mês"}
+            </h2>
             {rows.length === 0 ? (
-              <p>Nenhum lançamento com vencimento neste mês.</p>
+              <p>
+                {feesOnly
+                  ? "Nenhum honorário em aberto com vencimento neste mês."
+                  : "Nenhum lançamento com vencimento neste mês."}
+              </p>
             ) : (
               <ul>
                 {rows.map((row) => (

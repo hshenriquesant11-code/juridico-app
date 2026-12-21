@@ -1,10 +1,18 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useOrganization } from "./OrganizationContext";
+import { useSections } from "./useSections";
 
 export function RequireOrganization() {
-  const { organization, loading, error, refresh } = useOrganization();
+  const { organization, loading, error, refresh, subscriptionStatus } =
+    useOrganization();
+  const { loading: sectionsLoading } = useSections();
 
-  if (loading) {
+  // O primeiro resultado de acesso define a chave do cache do escritório.
+  // Montar o menu antes disso descarta cliques e formulários ao trocar a chave.
+  if (
+    loading ||
+    (organization && (sectionsLoading || subscriptionStatus === "loading"))
+  ) {
     return (
       <div className="auth-state" role="status">
         Carregando seu escritório…

@@ -1,8 +1,15 @@
 import { LinkedClient } from "../workspace/ClientProfile";
 import { saveDocumentDownload } from "./saveDocumentDownload";
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../../app/providers/useAuth";
 import { useOrganization } from "../../app/providers/OrganizationContext";
 import { useSections } from "../../app/providers/useSections";
 import { Icon } from "../../components/ui/Icon";
@@ -16,6 +23,9 @@ import {
   getCaseDocumentSignedUrl,
   getCaseDocuments,
   uploadCaseDocument,
+  verifyCaseDocumentPublication,
+  DocumentOperationError,
+  PendingPublication,
   type CaseDocumentRecord,
 } from "../../repositories/documentRepository";
 
@@ -53,15 +63,15 @@ function normalize(value: string) {
     .toLocaleLowerCase("pt-BR");
 }
 
-function errorMessage(error: unknown) {
-  return error instanceof Error
-    ? error.message
-    : "Não foi possível concluir a operação. Tente novamente.";
+function errorMessage(error: unknown, fallback: string) {
+  return error instanceof DocumentOperationError ? error.message : fallback;
 }
 
 export function DocumentsPage() {
   const { organization } = useOrganization();
+  const { user } = useAuth();
   const { can } = useSections();
+  const canDownload = can("documentos");
   const canViewClients = can("clientes");
   const canViewCases = can("casos");
   const organizationId = organization?.id ?? "";
@@ -81,6 +91,23 @@ export function DocumentsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
+  const downloads = useRef<AbortController | null>(null);
+  useLayoutEffect(() => {
+    const controller = new AbortController();
+    downloads.current = controller;
+    return () => {
+      controller.abort();
+      downloads.current = null;
+    };
+  }, [
+    organizationId,
+    organization?.role,
+    user?.id,
+    canDownload,
+    canViewClients,
+    canViewCases,
+  ]);
+
   const clientsQuery = useQuery({
     queryKey: ["clients", organizationId],
     queryFn: () => getClients(organizationId),
@@ -94,16 +121,17 @@ export function DocumentsPage() {
   const documentsQuery = useQuery({
     queryKey: ["case-documents", organizationId],
     queryFn: () => getCaseDocuments(organizationId),
-    enabled: Boolean(organizationId),
+    enabled: Boolean(organizationId) && canDownload,
   });
 
   const clients = useMemo(
-    () => (canViewClients ? (clientsQuery.data ?? []) : []),
-    [canViewClients, clientsQuery.data],
+    () =>
+      canViewClients && !clientsQuery.isError ? (clientsQuery.data ?? []) : [],
+    [canViewClients, clientsQuery.data, clientsQuery.isError],
   );
   const cases = useMemo(
-    () => (canViewCases ? (casesQuery.data ?? []) : []),
-    [canViewCases, casesQuery.data],
+    () => (canViewCases && !casesQuery.isError ? (casesQuery.data ?? []) : []),
+    [canViewCases, casesQuery.data, casesQuery.isError],
   );
   const clientById = useMemo(
     () => new Map(clients.map((client) => [client.id, client] as const)),
@@ -118,7 +146,8 @@ export function DocumentsPage() {
     [cases, clientId],
   );
 
-  const documents = documentsQuery.data ?? [];
+  const documents =
+    canDownload && !documentsQuery.isError ? (documentsQuery.data ?? []) : [];
   const term = normalize(search.trim());
   const visibleDocuments = term
     ? documents.filter((record) => {
@@ -139,17 +168,23 @@ export function DocumentsPage() {
   }
 
   const uploadMutation = useMutation({
-    mutationFn: (input: {
-      clientId: string;
-      caseId: string | null;
-      file: File;
-    }) =>
-      uploadCaseDocument(
-        organizationId,
-        input.clientId,
-        input.caseId,
-        input.file,
-      ),
+    mutationFn: (
+      input:
+        | { documentId: string }
+        | {
+            clientId: string;
+            caseId: string | null;
+            file: File;
+          },
+    ) =>
+      "documentId" in input
+        ? verifyCaseDocumentPublication(organizationId, input.documentId)
+        : uploadCaseDocument(
+            organizationId,
+            input.clientId,
+            input.caseId,
+            input.file,
+          ),
     onSuccess: async () => {
       clearFile();
       setActionError(null);
@@ -157,8 +192,16 @@ export function DocumentsPage() {
         queryKey: ["case-documents", organizationId],
       });
     },
-    onError: (error) => setActionError(errorMessage(error)),
+    onError: (error) => setActionError(errorMessage(error, "Falha no envio")),
   });
+  const pendingPublication =
+    uploadMutation.error instanceof PendingPublication
+      ? uploadMutation.error
+      : null;
+  const verifying =
+    uploadMutation.isPending && "documentId" in uploadMutation.variables;
+  const uploadLocked = uploadMutation.isPending || !!pendingPublication;
+  const submitting = useRef(false);
 
   const deleteMutation = useMutation({
     mutationFn: (record: CaseDocumentRecord) =>
@@ -173,12 +216,24 @@ export function DocumentsPage() {
       setConfirmDeleteId(null);
       setActionError(null);
     },
-    onError: (error) => setActionError(errorMessage(error)),
+    onError: (error) =>
+      setActionError(
+        errorMessage(
+          error,
+          "Não foi possível confirmar a exclusão. Atualize a lista.",
+        ),
+      ),
   });
 
   const handleUpload = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canViewClients || uploadMutation.isPending) return;
+    if (
+      !canDownload ||
+      !canViewClients ||
+      uploadMutation.isPending ||
+      submitting.current
+    )
+      return;
     setActionError(null);
     if (!clientId) {
       setActionError("Selecione o cliente relacionado ao documento.");
@@ -195,16 +250,41 @@ export function DocumentsPage() {
       setActionError("Confira o vínculo de cliente e processo.");
       return;
     }
-    uploadMutation.mutate({ clientId, caseId: caseId || null, file });
+    submitting.current = true;
+    uploadMutation.mutate(
+      pendingPublication
+        ? { documentId: pendingPublication.documentId }
+        : { clientId, caseId: caseId || null, file },
+      {
+        onSettled: () => {
+          submitting.current = false;
+        },
+      },
+    );
   };
 
   const handleDownload = async (record: CaseDocumentRecord) => {
+    const signal = downloads.current?.signal;
+    if (
+      !signal ||
+      signal.aborted ||
+      !canDownload ||
+      record.organization_id !== organizationId
+    )
+      return;
     setActionError(null);
     try {
       const signedUrl = await getCaseDocumentSignedUrl(record);
-      await saveDocumentDownload(signedUrl, record.original_name);
+      if (signal.aborted) return;
+      await saveDocumentDownload(signedUrl, record.original_name, signal);
     } catch (error) {
-      setActionError(errorMessage(error));
+      if (!signal.aborted)
+        setActionError(
+          errorMessage(
+            error,
+            "Não foi possível baixar o documento. Tente novamente.",
+          ),
+        );
     }
   };
 
@@ -249,9 +329,7 @@ export function DocumentsPage() {
               aria-label="Cliente"
               required
               disabled={
-                clientsQuery.isPending ||
-                clients.length === 0 ||
-                uploadMutation.isPending
+                clientsQuery.isPending || clients.length === 0 || uploadLocked
               }
               value={clientById.has(clientId) ? clientId : ""}
               onChange={(event) => {
@@ -278,11 +356,7 @@ export function DocumentsPage() {
                 className="field-input"
                 aria-label="Processo (opcional)"
                 value={clientCases.some((c) => c.id === caseId) ? caseId : ""}
-                disabled={
-                  !clientId ||
-                  clientCases.length === 0 ||
-                  uploadMutation.isPending
-                }
+                disabled={!clientId || clientCases.length === 0 || uploadLocked}
                 onChange={(event) => {
                   setActionError(null);
                   uploadMutation.reset();
@@ -309,7 +383,7 @@ export function DocumentsPage() {
               accept={acceptedFileTypes}
               aria-label="Arquivo"
               required
-              disabled={!clientById.has(clientId) || uploadMutation.isPending}
+              disabled={!clientById.has(clientId) || uploadLocked}
               onChange={(event) => {
                 setActionError(null);
                 uploadMutation.reset();
@@ -347,12 +421,32 @@ export function DocumentsPage() {
               }
             >
               <Icon name="plus" size={16} />
-              {uploadMutation.isPending
-                ? file
-                  ? "Enviando…"
-                  : "Atualizando lista…"
-                : "Enviar documento"}
+              {verifying
+                ? "Verificando envio…"
+                : pendingPublication
+                  ? "Verificar envio"
+                  : uploadMutation.isPending
+                    ? file
+                      ? "Enviando…"
+                      : "Atualizando lista…"
+                    : "Enviar documento"}
             </button>
+            {pendingPublication && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  clearFile();
+                  uploadMutation.reset();
+                  setActionError(
+                    "Confira a lista antes de reenviar o mesmo arquivo.",
+                  );
+                  void documentsQuery.refetch();
+                }}
+              >
+                Fechar sem reenviar
+              </button>
+            )}
           </div>
         </form>
       )}
@@ -389,7 +483,10 @@ export function DocumentsPage() {
         </p>
       ) : null}
 
-      <section className="panel feature-panel documents-list-panel">
+      <section
+        className="panel feature-panel documents-list-panel"
+        data-nia="document-list"
+      >
         <div className="documents-list-heading">
           <div>
             <h2 className="text-base font-semibold">Arquivos do escritório</h2>
@@ -397,7 +494,7 @@ export function DocumentsPage() {
               Somente documentos disponíveis para este escritório.
             </p>
           </div>
-          {documentsQuery.data && (
+          {canDownload && !documentsQuery.isError && documentsQuery.data && (
             <span className="soft-badge">
               {visibleDocuments.length === 1
                 ? "1 documento"
@@ -409,6 +506,7 @@ export function DocumentsPage() {
           <input
             className="field-input mt-3"
             type="search"
+            data-nia="document-search"
             aria-label="Buscar documentos"
             placeholder={[
               "Nome do arquivo",

@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   deleteCaseDocument,
+  getCaseDocumentSignedUrl,
+  PendingPublication,
+  verifyCaseDocumentPublication,
   getCaseDocuments,
   uploadCaseDocument,
 } from "../repositories/documentRepository";
@@ -59,6 +62,63 @@ describe("Módulo de documentos", () => {
     expect(documentRow).not.toBeNull();
     expect(documentRow?.textContent).toContain("Mariana Oliveira");
   });
+
+  it.each(["office_sections", "has_active_organization_subscription"])(
+    "aguarda %s antes de exibir os controles e preserva o anexo ao revalidar",
+    async (pending) => {
+      const user = userEvent.setup();
+      const { mock } = renderApp("/documentos", {
+        organizations: [collaborator],
+        sections: ["documentos", "clientes"],
+      });
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const rpc = mock.client.rpc.bind(mock.client);
+      const request = vi.fn(
+        async (name: string, args?: Record<string, unknown>) => {
+          if (name === pending) await gate;
+          return rpc(name, args);
+        },
+      );
+      Object.assign(mock.client, { rpc: request });
+      try {
+        await waitFor(() =>
+          expect(request).toHaveBeenCalledWith(pending, expect.anything()),
+        );
+        expect(
+          screen.queryByRole("navigation", { name: "Navegação principal" }),
+        ).toBeNull();
+        expect(screen.queryByLabelText("Arquivo")).toBeNull();
+        expect(getCaseDocuments).not.toHaveBeenCalled();
+        await act(async () => release());
+        await screen.findByRole("option", { name: "Mariana Oliveira" });
+        await user.selectOptions(
+          screen.getByLabelText("Cliente"),
+          "client-001",
+        );
+        const input = screen.getByLabelText<HTMLInputElement>("Arquivo");
+        const file = pdf("rascunho.pdf");
+        await user.upload(input, file);
+        request.mockClear();
+        await act(async () => {
+          focusManager.setFocused(false);
+          focusManager.setFocused(true);
+        });
+        await waitFor(() =>
+          expect(request).toHaveBeenCalledWith(pending, expect.anything()),
+        );
+        expect(screen.getByLabelText("Arquivo")).toBe(input);
+        expect(input.files?.[0]).toBe(file);
+        expect(screen.getByLabelText("Cliente")).toHaveValue("client-001");
+        expect(uploadCaseDocument).not.toHaveBeenCalled();
+      } finally {
+        release();
+        focusManager.setFocused(undefined);
+      }
+    },
+  );
 
   it("envia um documento e atualiza a lista", async () => {
     const user = userEvent.setup();
@@ -337,7 +397,11 @@ describe("Módulo de documentos", () => {
         focusManager.setFocused(true);
       });
       await screen.findByText(/solicite acesso à seção Clientes/);
-      expect(screen.getByText("laudo.pdf")).toBeVisible();
+      expect(document.body).not.toHaveTextContent(
+        /Mariana Oliveira|Aposentadoria por idade/,
+      );
+      // A lista permitida é consultada novamente no cache do novo perfil.
+      expect(await screen.findByText("laudo.pdf")).toBeVisible();
       expect(screen.queryByText(/Mariana Oliveira/)).not.toBeInTheDocument();
       expect(
         screen.queryByText(/Aposentadoria por idade/),
@@ -350,5 +414,84 @@ describe("Módulo de documentos", () => {
     } finally {
       focusManager.setFocused(undefined);
     }
+  });
+
+  it("verifica o mesmo registro depois da perda da confirmação, sem repetir o upload", async () => {
+    const user = userEvent.setup();
+    renderApp(caseLink);
+    await screen.findByRole("option", { name: /Aposentadoria por idade/ });
+    vi.mocked(uploadCaseDocument).mockRejectedValueOnce(
+      new PendingPublication("doc-42"),
+    );
+    const input = screen.getByLabelText<HTMLInputElement>("Arquivo");
+    await user.upload(input, pdf("laudo.pdf"));
+    submitUpload();
+    const retry = await screen.findByRole("button", {
+      name: "Verificar envio",
+    });
+    expect(input).toBeDisabled();
+    expect(screen.getByLabelText("Processo (opcional)")).toBeDisabled();
+    // jsdom does not update the required file constraint with user.upload.
+    fireEvent.submit(retry.closest("form")!);
+    await screen.findByText("Documento enviado.");
+    expect(verifyCaseDocumentPublication).toHaveBeenCalledExactlyOnceWith(
+      "org-test-001",
+      "doc-42",
+    );
+    expect(uploadCaseDocument).toHaveBeenCalledTimes(1);
+    expect(input.files).toHaveLength(0);
+    expect(screen.getByLabelText("Processo (opcional)")).toHaveValue(
+      "case-2026-0042",
+    );
+  });
+
+  it("cancela o download assinado que chega após trocar de escritório", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn();
+    let finish!: (url: string) => void;
+    vi.mocked(getCaseDocumentSignedUrl).mockReturnValueOnce(
+      new Promise<string>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    renderApp("/documentos", {
+      organizations: [
+        { ...collaborator, role: "owner" },
+        { id: "org-b", name: "Escritório B", role: "owner" },
+      ],
+    });
+    const download = await screen.findByRole("button", {
+      name: /Baixar documento/,
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      await user.click(download);
+      expect(getCaseDocumentSignedUrl).toHaveBeenCalledOnce();
+      await user.click(
+        screen.getByRole("button", { name: "Selecionar escritório" }),
+      );
+      await user.click(screen.getByRole("button", { name: /Escritório B/ }));
+      await screen.findByText("Nenhum documento enviado");
+      await act(async () => finish("https://example.invalid/privado"));
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      window.localStorage.clear();
+    }
+  });
+
+  it("não exibe links assinados nem detalhes de servidor quando o download falha", async () => {
+    const user = userEvent.setup();
+    renderApp("/documentos");
+    vi.mocked(getCaseDocumentSignedUrl).mockRejectedValueOnce(
+      new Error("https://example.invalid/privado?token=segredo"),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /Baixar documento/ }),
+    );
+    expect(await screen.findByText(/Não foi possível baixar/)).toBeVisible();
+    expect(
+      screen.queryByText(/segredo|example.invalid/),
+    ).not.toBeInTheDocument();
   });
 });

@@ -1,6 +1,15 @@
 import { vi } from "vitest";
 import type { CaseDocumentRecord } from "../repositories/documentRepository";
 
+export const { DocumentOperationError, PendingPublication } =
+  await vi.importActual<typeof import("../repositories/documentRepository")>(
+    "../repositories/documentRepository",
+  );
+
+export const verifyCaseDocumentPublication = vi
+  .fn<(org: string, documentId: string) => Promise<void>>()
+  .mockResolvedValue(undefined);
+
 const organizationId = "org-test-001";
 let documents: CaseDocumentRecord[] = [];
 

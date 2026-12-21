@@ -312,7 +312,9 @@ it("mantém a escolha após erro e não reenvia a cobrança automaticamente", as
   );
   await user.click(button(/Revisar assinatura/));
   await user.click(button(/Confirmar e gerar/));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Falha de teste");
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("Consulte a situação da assinatura");
+  expect(alert).not.toHaveTextContent("Falha de teste");
   await user.click(button(/Editar escolha/));
   expect(button(/Fundador/)).toHaveAttribute("aria-pressed", "true");
   expect(invoke).toHaveBeenCalledTimes(1);

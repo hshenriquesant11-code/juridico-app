@@ -3,8 +3,6 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, type RouteObject } from "react-router-dom";
 import { AppShell } from "../components/layout/AppShell";
 import { NotFoundPage } from "../components/layout/NotFoundPage";
-import { DashboardPage } from "../features/dashboard/DashboardPage";
-import { NewLeadPage } from "../features/leads/NewLeadPage";
 import {
   AuthCallbackPage,
   ForgotPasswordPage,
@@ -17,8 +15,22 @@ import { OrganizationProvider } from "./providers/OrganizationProvider";
 import { RequireOrganization } from "./providers/RequireOrganization";
 import { ProtectedRoute } from "./providers/ProtectedRoute";
 import { RequireActiveSubscription } from "./providers/RequireActiveSubscription";
-import { AcceptOrganizationInvitationPage } from "../features/team/TeamManagement";
 
+const DashboardPage = lazy(() =>
+  import("../features/dashboard/DashboardPage").then(({ DashboardPage }) => ({
+    default: DashboardPage,
+  })),
+);
+const NewLeadPage = lazy(() =>
+  import("../features/leads/NewLeadPage").then(({ NewLeadPage }) => ({
+    default: NewLeadPage,
+  })),
+);
+const AcceptOrganizationInvitationPage = lazy(() =>
+  import("../features/team/TeamManagement").then((module) => ({
+    default: module.AcceptOrganizationInvitationPage,
+  })),
+);
 const DjenPage = lazy(() => import("../features/djen/DjenPage"));
 const FinancePage = lazy(() => import("../features/finance/FinancePage"));
 const LeadsPage = lazy(() =>
@@ -57,12 +69,18 @@ const HelpPage = lazy(() =>
   })),
 );
 
-function LazyPage({ children }: { children: ReactNode }) {
+function LazyPage({
+  children,
+  message = "Carregando módulo…",
+}: {
+  children: ReactNode;
+  message?: string;
+}) {
   return (
     <Suspense
       fallback={
         <p className="route-loading" role="status">
-          Carregando módulo…
+          {message}
         </p>
       }
     >
@@ -77,7 +95,14 @@ export const routes: RouteObject[] = [
   { path: "/recuperar-senha", element: <ForgotPasswordPage /> },
   { path: "/redefinir-senha", element: <ResetPasswordPage /> },
   { path: "/auth/callback", element: <AuthCallbackPage /> },
-  { path: "/convite/aceitar", element: <AcceptOrganizationInvitationPage /> },
+  {
+    path: "/convite/aceitar",
+    element: (
+      <LazyPage>
+        <AcceptOrganizationInvitationPage />
+      </LazyPage>
+    ),
+  },
   {
     path: "/",
     element: <ProtectedRoute />,
@@ -95,7 +120,14 @@ export const routes: RouteObject[] = [
                   {
                     element: <RequireActiveSubscription />,
                     children: [
-                      { index: true, element: <DashboardPage /> },
+                      {
+                        index: true,
+                        element: (
+                          <LazyPage message="Carregando painel…">
+                            <DashboardPage />
+                          </LazyPage>
+                        ),
+                      },
                       {
                         path: "intimacoes",
                         element: (
@@ -120,7 +152,14 @@ export const routes: RouteObject[] = [
                           </LazyPage>
                         ),
                       },
-                      { path: "leads/novo", element: <NewLeadPage /> },
+                      {
+                        path: "leads/novo",
+                        element: (
+                          <LazyPage>
+                            <NewLeadPage />
+                          </LazyPage>
+                        ),
+                      },
                       {
                         path: "clientes",
                         element: (

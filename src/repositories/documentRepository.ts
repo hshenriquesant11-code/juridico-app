@@ -115,28 +115,33 @@ export interface CaseDocumentRecord {
   created_at: string;
 }
 
+/** Only locally authored text may be surfaced to the user. */
+export class DocumentOperationError extends Error {}
+
+export class PendingPublication extends DocumentOperationError {
+  readonly documentId: string;
+  constructor(documentId: string) {
+    super(
+      "Não foi possível confirmar a publicação. Use Verificar envio para conferir o mesmo documento sem reenviar o arquivo.",
+    );
+    this.documentId = documentId;
+  }
+}
+
 function getClient() {
   if (!supabase) {
-    throw new Error("A conexão com o banco não está configurada.");
+    throw new DocumentOperationError(
+      "A conexão com o banco não está configurada.",
+    );
   }
   return supabase;
 }
 
 function throwIfError(error: { message: string } | null) {
-  if (error) throw new Error(error.message);
-}
-
-function errorText(error: unknown) {
-  if (error instanceof Error) return error.message;
-  if (
-    error &&
-    typeof error === "object" &&
-    "message" in error &&
-    typeof error.message === "string"
-  ) {
-    return error.message;
-  }
-  return "Erro desconhecido.";
+  if (error)
+    throw new DocumentOperationError(
+      "Não foi possível concluir a operação. Tente novamente.",
+    );
 }
 
 function safeOriginalName(value: string) {
@@ -157,14 +162,16 @@ export async function validateCaseDocumentFile(
   file: File,
 ): Promise<ValidatedCaseDocumentFile> {
   if (file.size < 1 || file.size > CASE_DOCUMENT_MAX_BYTES) {
-    throw new Error("O arquivo deve ter até 20 MB e não pode estar vazio.");
+    throw new DocumentOperationError(
+      "O arquivo deve ter até 20 MB e não pode estar vazio.",
+    );
   }
 
   const extension =
     file.name.split(".").pop()?.toLocaleLowerCase("en-US") ?? "";
   const definition = extensionDefinitions.get(extension);
   if (!definition) {
-    throw new Error(
+    throw new DocumentOperationError(
       "Formato não permitido. Envie PDF, Word, Excel, JPG ou PNG.",
     );
   }
@@ -173,14 +180,14 @@ export async function validateCaseDocumentFile(
     file.type &&
     file.type.toLocaleLowerCase("en-US") !== definition.mimeType
   ) {
-    throw new Error(
+    throw new DocumentOperationError(
       "A extensão e o tipo informado do arquivo não correspondem.",
     );
   }
 
   const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
   if (!definition.hasValidSignature(header)) {
-    throw new Error(
+    throw new DocumentOperationError(
       "O conteúdo do arquivo não corresponde ao formato informado.",
     );
   }
@@ -195,7 +202,9 @@ export async function getCaseDocuments(
   organizationId: string,
 ): Promise<CaseDocumentRecord[]> {
   if (!organizationId)
-    throw new Error("Selecione um escritório para consultar documentos.");
+    throw new DocumentOperationError(
+      "Selecione um escritório para consultar documentos.",
+    );
   const { data, error } = await getClient()
     .from("case_documents")
     .select("*")
@@ -206,34 +215,79 @@ export async function getCaseDocuments(
   return (data ?? []) as CaseDocumentRecord[];
 }
 
-async function finalizeDocumentDeletion(documentId: string): Promise<void> {
-  const { error } = await getClient().rpc("finalize_case_document_deletion", {
-    p_document_id: documentId,
-  });
-  throwIfError(error);
+async function cleanupPendingUpload(documentId: string, storagePath: string) {
+  // Only for an upload that has not been published. The RPC refuses to
+  // remove metadata if Storage still has the object.
+  const db = getClient();
+  try {
+    await db.storage.from(CASE_DOCUMENT_BUCKET).remove([storagePath]);
+    const { error } = await db.rpc("finalize_case_document_deletion", {
+      p_document_id: documentId,
+    });
+    throwIfError(error);
+  } catch {
+    throw new DocumentOperationError(
+      "Não foi possível concluir a limpeza do envio pendente. Atualize a lista antes de tentar novamente.",
+    );
+  }
 }
 
-async function cleanupPendingUpload(
-  documentId: string,
-  storagePath: string,
-): Promise<string | null> {
-  const db = getClient();
-  const { error: storageError } = await db.storage
-    .from(CASE_DOCUMENT_BUCKET)
-    .remove([storagePath]);
-
-  // Always ask the guarded RPC to finish cleanup. Its database-side trigger
-  // refuses to delete metadata if the object still exists.
+async function publicationStatus(organizationId: string, documentId: string) {
   try {
-    await finalizeDocumentDeletion(documentId);
-  } catch (cleanupError) {
-    const reason = storageError
-      ? `${storageError.message}; ${errorText(cleanupError)}`
-      : errorText(cleanupError);
-    return reason;
+    const { data, error } = await getClient()
+      .from("case_documents")
+      .select("status")
+      .eq("organization_id", organizationId)
+      .eq("id", documentId)
+      .maybeSingle();
+    if (
+      !error &&
+      (data?.status === "available" || data?.status === "pending")
+    ) {
+      return data.status;
+    }
+  } catch {
+    // A failed or forbidden read is not evidence that the object is absent.
   }
+  throw new PendingPublication(documentId);
+}
 
-  return null;
+async function publishUpload(
+  organizationId: string,
+  documentId: string,
+  initialPath?: string,
+) {
+  let rejectedMetadata = false;
+  try {
+    const { error } = await getClient().rpc("publish_case_document_upload", {
+      p_document_id: documentId,
+    });
+    if (!error) return;
+    // Only this explicit metadata rejection confirms a refused first write.
+    rejectedMetadata = error.code === "23514";
+  } catch {
+    // The server may have committed before the network failed.
+  }
+  if ((await publicationStatus(organizationId, documentId)) === "available")
+    return;
+  if (initialPath && rejectedMetadata) {
+    await cleanupPendingUpload(documentId, initialPath);
+    throw new DocumentOperationError(
+      "Publicação recusada. Confira o arquivo e tente novamente.",
+    );
+  }
+  throw new PendingPublication(documentId);
+}
+
+export async function verifyCaseDocumentPublication(
+  organizationId: string,
+  documentId: string,
+) {
+  if ((await publicationStatus(organizationId, documentId)) === "pending") {
+    // The original request and this retry both lock the same pending row.
+    // Only the initial upload may trigger cleanup.
+    await publishUpload(organizationId, documentId);
+  }
 }
 
 export async function uploadCaseDocument(
@@ -243,7 +297,9 @@ export async function uploadCaseDocument(
   file: File,
 ): Promise<void> {
   if (!organizationId || !clientId) {
-    throw new Error("Selecione um cliente antes de enviar o documento.");
+    throw new DocumentOperationError(
+      "Selecione um cliente antes de enviar o documento.",
+    );
   }
 
   const validated = await validateCaseDocumentFile(file);
@@ -267,47 +323,35 @@ export async function uploadCaseDocument(
     const { error: uploadError } = await db.storage
       .from(CASE_DOCUMENT_BUCKET)
       .upload(storagePath, file, {
-        cacheControl: "3600",
+        cacheControl: "0",
         contentType: validated.mimeType,
         upsert: false,
       });
     throwIfError(uploadError);
-
-    const { error: publishError } = await db.rpc(
-      "publish_case_document_upload",
-      {
-        p_document_id: documentId,
-      },
-    );
-    // Publication commits the upload. The page refreshes the list separately
-    // so a failed read can never turn a confirmed upload into a failed write.
-    throwIfError(publishError);
-  } catch (operationError) {
-    const cleanupError = await cleanupPendingUpload(documentId, storagePath);
-    if (cleanupError) {
-      throw new Error(
-        `${errorText(operationError)} A limpeza automática não pôde ser confirmada. O registro e/ou arquivo pode ter permanecido no armazenamento; atualize a listagem antes de tentar novamente. Detalhe: ${cleanupError}`,
-        { cause: operationError },
-      );
-    }
-    throw operationError;
+  } catch {
+    await cleanupPendingUpload(documentId, storagePath);
+    throw new DocumentOperationError("Falha no envio");
   }
+
+  await publishUpload(organizationId, documentId, storagePath);
 }
 
 export async function getCaseDocumentSignedUrl(
   record: CaseDocumentRecord,
 ): Promise<string> {
   if (record.status !== "available") {
-    throw new Error("Este documento ainda não está disponível.");
+    throw new DocumentOperationError(
+      "Este documento ainda não está disponível.",
+    );
   }
   const { data, error } = await getClient()
     .storage.from(CASE_DOCUMENT_BUCKET)
     .createSignedUrl(record.storage_path, 60, {
-      download: record.original_name,
+      download: true,
     });
   throwIfError(error);
   if (!data?.signedUrl)
-    throw new Error("Não foi possível preparar o download.");
+    throw new DocumentOperationError("Não foi possível preparar o download.");
   return data.signedUrl;
 }
 
@@ -317,7 +361,9 @@ export async function deleteCaseDocument(
   storagePath: string,
 ): Promise<void> {
   if (!organizationId || !documentId || !storagePath) {
-    throw new Error("Não foi possível identificar o documento para exclusão.");
+    throw new DocumentOperationError(
+      "Não foi possível identificar o documento para exclusão.",
+    );
   }
 
   const db = getClient();
@@ -331,22 +377,20 @@ export async function deleteCaseDocument(
   throwIfError(lookupError);
 
   if (!record) {
-    throw new Error("Documento não encontrado ou indisponível para exclusão.");
+    throw new DocumentOperationError(
+      "Documento não encontrado ou indisponível para exclusão.",
+    );
   }
 
   if (record.storage_path !== storagePath) {
-    throw new Error(
+    throw new DocumentOperationError(
       "O caminho do arquivo não corresponde ao registro selecionado.",
     );
   }
 
-  const { error: storageError } = await db.storage
-    .from(CASE_DOCUMENT_BUCKET)
-    .remove([storagePath]);
+  await db.storage.from(CASE_DOCUMENT_BUCKET).remove([storagePath]);
 
-  // The finalize RPC checks that the object is absent. It also makes retries
-  // safe when the object was removed but a transient DB error interrupted the
-  // previous request. If the object still exists, deletion is refused.
+  // Finalize only if the object no longer exists, even on a repeated request.
   const { error: finalizeError } = await db.rpc(
     "finalize_case_document_deletion",
     {
@@ -355,11 +399,8 @@ export async function deleteCaseDocument(
   );
 
   if (finalizeError) {
-    if (storageError) {
-      throw new Error(
-        `Não foi possível excluir o arquivo: ${storageError.message}. O registro foi preservado: ${finalizeError.message}`,
-      );
-    }
-    throwIfError(finalizeError);
+    throw new DocumentOperationError(
+      "Não foi possível confirmar a exclusão. Atualize a lista antes de tentar novamente.",
+    );
   }
 }
