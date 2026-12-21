@@ -68,3 +68,15 @@ export function splitEntry(
     };
   });
 }
+
+export function validMonth(value: string | null): value is string {
+  return !!value && /^(20|21)\d{2}-(0[1-9]|1[0-2])$/.test(value);
+}
+
+export function financePeriod(month: string) {
+  if (!validMonth(month)) throw new Error("Mês inválido.");
+  const start = month + "-01";
+  const next = new Date(start + "T00:00:00Z");
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  return { start, end: next.toISOString().slice(0, 10) };
+}

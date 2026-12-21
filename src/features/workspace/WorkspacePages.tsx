@@ -1,3 +1,13 @@
+import {
+  filterTasks,
+  isTaskFilter,
+  taskFilterLabels,
+  validTaskDay,
+  type TaskFilter,
+} from "./taskFilters";
+import { useTaskToday } from "./useTaskToday";
+import { useDjenTaskLinks } from "../djen/useDjenTaskLinks";
+import "./taskFilters.css";
 import { Conversions, type FunnelDay } from "./Conversions";
 import { ClientProfile, LinkedClient } from "./ClientProfile";
 import { useSections } from "../../app/providers/useSections";
@@ -35,6 +45,7 @@ import {
   updateClientStatus,
   updateLeadStatus,
   updateTaskStatus,
+  updateTaskDueDate,
   type CaseStageDb,
   type LeadStatusDb,
   type TaskStatusDb,
@@ -1197,6 +1208,28 @@ export function CasesPage() {
 
 export function TasksPage() {
   const { organization } = useOrganization();
+  const { user } = useAuth();
+  const today = useTaskToday();
+  const origins = useDjenTaskLinks();
+  const [params, setParams] = useSearchParams();
+  const requestedFilter = params.get("filtro");
+  const filter = isTaskFilter(requestedFilter) ? requestedFilter : "todas";
+  const requestedDay = params.get("dia");
+  const selectedDay = validTaskDay(requestedDay) ? requestedDay : null;
+  const taskId = params.get("tarefa");
+  const selection = taskId !== null || selectedDay !== null;
+  const [editing, setEditing] = useState<{
+    id: string;
+    originalDay: string | null;
+    date: string;
+  } | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const submitting = useRef(false);
+  function selectFilter(next: TaskFilter) {
+    setParams(next === "todas" ? {} : { filtro: next }, {
+      preventScrollReset: true,
+    });
+  }
   const organizationId = organization?.id ?? "";
   const queryClient = useQueryClient();
   const { can, manager } = useSections();
@@ -1207,8 +1240,12 @@ export function TasksPage() {
     chooseCase("");
     setShowForm(false);
   }
-  const [filter, setFilter] = useState<"all" | "open" | "completed">("all");
   const [showForm, setShowForm] = useState(false);
+  const canOpenCalendar = ["clientes", "casos", "tarefas", "leads"].every(can);
+  function refreshTasks() {
+    void queryClient.invalidateQueries({ queryKey: ["tasks", organizationId] });
+    invalidateWorkspace(queryClient, organizationId);
+  }
   const tasksQuery = useQuery({
     queryKey: ["tasks", organizationId],
     queryFn: () => getTasks(organizationId),
@@ -1232,36 +1269,45 @@ export function TasksPage() {
       client_id: string;
       case_id: string;
     }) => createTask(organizationId, input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["tasks", organizationId],
-      });
-      invalidateWorkspace(queryClient, organizationId);
-      resetForm();
+    onSuccess: refreshTasks,
+    onSettled: () => {
+      submitting.current = false;
     },
   });
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: TaskStatusDb }) =>
       updateTaskStatus(organizationId, id, status),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["tasks", organizationId],
-      });
-      invalidateWorkspace(queryClient, organizationId);
-    },
+    onSuccess: refreshTasks,
   });
   const removeMutation = useMutation({
     mutationFn: (id: string) => deleteTask(organizationId, id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
+      refreshTasks();
       void queryClient.invalidateQueries({
-        queryKey: ["tasks", organizationId],
+        queryKey: ["djen", organizationId],
       });
-      invalidateWorkspace(queryClient, organizationId);
+      void queryClient.invalidateQueries({
+        queryKey: ["djen-task-links", organizationId],
+      });
+      if (id === saved) setSaved(null);
     },
   });
-  const tasks = tasksQuery.data ?? [];
-  const clients = can("clientes") ? (clientsQuery.data ?? []) : [];
-  const cases = can("casos") ? (casesQuery.data ?? []) : [];
+  const dateMutation = useMutation({
+    mutationFn: ({ id, originalDay, date }: NonNullable<typeof editing>) =>
+      updateTaskDueDate(organizationId, id, originalDay, date || null),
+    onSuccess: () => {
+      refreshTasks();
+      setEditing(null);
+    },
+  });
+  const busy =
+    statusMutation.isPending ||
+    removeMutation.isPending ||
+    dateMutation.isPending;
+  const tasks = tasksQuery.isSuccess ? tasksQuery.data : [];
+  const clients =
+    can("clientes") && clientsQuery.isSuccess ? clientsQuery.data : [];
+  const cases = can("casos") && casesQuery.isSuccess ? casesQuery.data : [];
   const clientNames = new Map(
     clients.map((client) => [client.id, client.full_name]),
   );
@@ -1272,25 +1318,51 @@ export function TasksPage() {
   const invalidLink =
     (clientId && !clientNames.has(clientId)) ||
     (caseId && !options.some((item) => item.id === caseId));
-  const rows = tasks.filter(
-    (task) =>
-      filter === "all" ||
-      (filter === "completed"
-        ? task.status === "completed"
-        : task.status === "pending" || task.status === "in_progress"),
+  const rows =
+    taskId !== null
+      ? tasks.filter((task) => task.id === taskId)
+      : selectedDay
+        ? tasks.filter(
+            (task) =>
+              task.due_date === selectedDay && task.status !== "canceled",
+          )
+        : filterTasks(tasks, filter, today);
+  const tabs = ["todas", "pendentes", "concluidas"] as const;
+  const periodFilters = (Object.keys(taskFilterLabels) as TaskFilter[]).filter(
+    (key) => !tabs.some((tab) => tab === key),
   );
   function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    if (invalidLink || createMutation.isPending) return;
-    createMutation.mutate({
-      title: String(form.get("title") ?? ""),
-      due_date: String(form.get("due_date") ?? ""),
-      priority: String(form.get("priority") ?? "medium") as
-        "low" | "medium" | "high",
-      client_id: clientId,
-      case_id: caseId,
-    });
+    if (invalidLink || createMutation.isPending || submitting.current) return;
+    submitting.current = true;
+    createMutation.mutate(
+      {
+        title: String(form.get("title") ?? ""),
+        due_date: String(form.get("due_date") ?? ""),
+        priority: String(form.get("priority") ?? "medium") as
+          "low" | "medium" | "high",
+        client_id: clientId,
+        case_id: caseId,
+      },
+      {
+        // O retorno de uma tela desmontada não pode ativar a NIA em outra sessão.
+        onSuccess(data) {
+          if (data.organization_id !== organizationId || !user) return;
+          resetForm();
+          setSaved(data.id);
+          window.dispatchEvent(
+            new CustomEvent("neka:task-created", {
+              detail: {
+                organizationId,
+                userId: user.id,
+                dated: Boolean(data.due_date),
+              },
+            }),
+          );
+        },
+      },
+    );
   }
   return (
     <section className="feature-page">
@@ -1302,7 +1374,14 @@ export function TasksPage() {
             className="primary-button"
             type="button"
             disabled={createMutation.isPending}
-            onClick={() => (showForm ? resetForm() : setShowForm(true))}
+            data-nia={showForm ? undefined : "new-task"}
+            aria-expanded={showForm}
+            onClick={() => {
+              createMutation.reset();
+              setSaved(null);
+              if (showForm) resetForm();
+              else setShowForm(true);
+            }}
           >
             <Icon name="plus" size={16} /> {showForm ? "Fechar" : "Nova tarefa"}
           </button>
@@ -1321,6 +1400,8 @@ export function TasksPage() {
             <input
               className="field-input"
               name="title"
+              data-nia="task-title"
+              disabled={createMutation.isPending}
               required
               minLength={3}
               maxLength={160}
@@ -1328,13 +1409,20 @@ export function TasksPage() {
           </label>
           <label className="text-sm">
             Vencimento
-            <input className="field-input" name="due_date" type="date" />
+            <input
+              className="field-input"
+              name="due_date"
+              type="date"
+              disabled={createMutation.isPending}
+              defaultValue={selectedDay ?? ""}
+            />
           </label>
           <label className="text-sm">
             Prioridade
             <select
               className="field-input"
               name="priority"
+              disabled={createMutation.isPending}
               defaultValue="medium"
             >
               <option value="low">Baixa</option>
@@ -1348,6 +1436,7 @@ export function TasksPage() {
               <select
                 className="field-input"
                 name="client_id"
+                disabled={createMutation.isPending}
                 value={clientId}
                 onChange={(e) => {
                   chooseClient(e.target.value);
@@ -1369,6 +1458,7 @@ export function TasksPage() {
               <select
                 className="field-input"
                 name="case_id"
+                disabled={createMutation.isPending}
                 value={caseId}
                 onChange={(e) => {
                   const selected = casesById.get(e.target.value);
@@ -1395,6 +1485,7 @@ export function TasksPage() {
             <button
               className="primary-button"
               type="submit"
+              data-nia="save-task"
               disabled={createMutation.isPending || Boolean(invalidLink)}
             >
               {createMutation.isPending ? "Salvando…" : "Salvar tarefa"}
@@ -1411,37 +1502,93 @@ export function TasksPage() {
           <ErrorMessage error={createMutation.error} />
         </form>
       )}
+      {saved &&
+        tasksQuery.isSuccess &&
+        !tasksQuery.isFetching &&
+        tasks.some((task) => task.id === saved) &&
+        !rows.some((task) => task.id === saved) && (
+          <p className="task-selection" role="status">
+            A tarefa foi salva fora deste filtro.{" "}
+            <Link
+              className="text-button"
+              to={"/tarefas?tarefa=" + encodeURIComponent(saved)}
+            >
+              Abrir tarefa salva
+            </Link>
+          </p>
+        )}
       <div
-        className="task-filter-tabs"
+        className="task-filter-tabs task-filters"
         role="group"
         aria-label="Filtrar tarefas"
       >
-        {(
-          [
-            { key: "all", label: "Todas" },
-            { key: "open", label: "Pendentes" },
-            { key: "completed", label: "Concluídas" },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.key}
-            className={filter === item.key ? "tab-active" : ""}
-            onClick={() => setFilter(item.key)}
+        {tabs.map((key) => {
+          const active = !selection && filter === key;
+          return (
+            <button
+              type="button"
+              key={key}
+              className={active ? "tab-active" : ""}
+              aria-pressed={active}
+              onClick={() => selectFilter(key)}
+            >
+              {taskFilterLabels[key]}
+              {tasksQuery.isSuccess &&
+                " (" + filterTasks(tasks, key, today).length + ")"}
+            </button>
+          );
+        })}
+        <label>
+          <span className="sr-only">Filtrar por vencimento</span>
+          <select
+            className="field-input"
+            value={!selection && periodFilters.includes(filter) ? filter : ""}
+            onChange={(e) =>
+              selectFilter(
+                isTaskFilter(e.target.value) ? e.target.value : "todas",
+              )
+            }
           >
-            {item.label} (
-            {item.key === "all"
-              ? tasks.length
-              : item.key === "completed"
-                ? tasks.filter((task) => task.status === "completed").length
-                : tasks.filter(
-                    (task) =>
-                      task.status === "pending" ||
-                      task.status === "in_progress",
-                  ).length}
-            )
-          </button>
-        ))}
+            <option value="">Por vencimento</option>
+            {periodFilters.map((key) => (
+              <option key={key} value={key}>
+                {taskFilterLabels[key]}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
+      {selection || periodFilters.includes(filter) ? (
+        <div className="task-selection">
+          <span>
+            {taskId !== null
+              ? "Tarefa selecionada"
+              : selectedDay
+                ? "Agenda de " + formatDate(selectedDay + "T12:00:00")
+                : taskFilterLabels[filter]}
+            {tasksQuery.isSuccess && " (" + rows.length + ")"}
+          </span>
+          <button
+            className="text-button"
+            type="button"
+            onClick={() => selectFilter("todas")}
+          >
+            Limpar filtro
+          </button>
+        </div>
+      ) : null}
+      {origins.failed && (
+        <div className="task-selection" role="alert">
+          Não foi possível consultar as intimações de origem.{" "}
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => void origins.retry()}
+          >
+            Tentar novamente
+          </button>
+        </div>
+      )}
       <div className="panel feature-panel task-page-list">
         {tasksQuery.isPending ||
         (can("clientes") && clientsQuery.isPending) ||
@@ -1449,12 +1596,14 @@ export function TasksPage() {
           <LoadingState noun="tarefas" />
         ) : tasksQuery.isError ? (
           <ErrorState
-            message={tasksQuery.error.message}
+            message="Não foi possível consultar as tarefas do escritório."
             onRetry={() => void tasksQuery.refetch()}
           />
         ) : (
           rows.map((task) => {
             const completed = task.status === "completed";
+            const canceled = task.status === "canceled";
+            const origin = origins.links?.byTask.get(task.id);
             const linked = task.case_id
               ? casesById.get(task.case_id)
               : undefined;
@@ -1466,18 +1615,23 @@ export function TasksPage() {
                 className={`task-page-row ${completed ? "task-done" : ""}`}
                 key={task.id}
               >
-                <button
-                  className="task-check"
-                  type="button"
-                  aria-label={`${completed ? "Reabrir" : "Concluir"}: ${task.title}`}
-                  aria-pressed={completed}
-                  onClick={() =>
-                    statusMutation.mutate({
-                      id: task.id,
-                      status: completed ? "pending" : "completed",
-                    })
-                  }
-                />
+                {canceled ? (
+                  <span>Cancelada</span>
+                ) : (
+                  <button
+                    className="task-check"
+                    disabled={busy || editing?.id === task.id}
+                    type="button"
+                    aria-label={`${completed ? "Reabrir" : "Concluir"}: ${task.title}`}
+                    aria-pressed={completed}
+                    onClick={() =>
+                      statusMutation.mutate({
+                        id: task.id,
+                        status: completed ? "pending" : "completed",
+                      })
+                    }
+                  />
+                )}
                 <div className="task-page-copy">
                   <strong>{task.title}</strong>
                   <span>
@@ -1488,6 +1642,31 @@ export function TasksPage() {
                         ? "Vínculo indisponível"
                         : "Tarefa do escritório")}
                   </span>
+                  <div className="task-detail-links">
+                    {origin && can("intimacoes") && (
+                      <span>
+                        <Link
+                          className="text-button"
+                          to={
+                            "/intimacoes?publicacao=" +
+                            encodeURIComponent(origin.source_id)
+                          }
+                        >
+                          Ver intimação de origem
+                        </Link>
+                        {origin.responsible_id === user?.id &&
+                          " · Você é responsável"}
+                      </span>
+                    )}
+                    {canOpenCalendar && !canceled && task.due_date && (
+                      <Link
+                        to={"/?dia=" + task.due_date}
+                        className="text-button"
+                      >
+                        Ver na agenda
+                      </Link>
+                    )}
+                  </div>
                 </div>
                 <span className={`priority-label priority-${task.priority}`}>
                   {priorityLabels[task.priority]}
@@ -1498,8 +1677,81 @@ export function TasksPage() {
                     ? formatDate(`${task.due_date}T12:00:00`)
                     : "Sem vencimento"}
                 </span>
+                {!completed &&
+                  !canceled &&
+                  (editing?.id === task.id ? (
+                    <form
+                      className="task-change-date"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        if (
+                          !busy &&
+                          editing &&
+                          (editing.date || null) !== editing.originalDay &&
+                          (!editing.date || validTaskDay(editing.date))
+                        )
+                          dateMutation.mutate(editing);
+                      }}
+                    >
+                      <label>
+                        Novo vencimento
+                        <input
+                          className="field-input"
+                          type="date"
+                          value={editing.date}
+                          disabled={busy}
+                          onChange={(e) =>
+                            setEditing({ ...editing, date: e.target.value })
+                          }
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        className="text-button"
+                        disabled={
+                          busy || (editing.date || null) === editing.originalDay
+                        }
+                      >
+                        {editing.date ? "Salvar data" : "Remover data"}
+                      </button>
+                      <button
+                        type="button"
+                        className="text-button"
+                        disabled={busy}
+                        onClick={() => {
+                          dateMutation.reset();
+                          setEditing(null);
+                        }}
+                      >
+                        Cancelar alteração
+                      </button>
+                      {dateMutation.isError && (
+                        <span role="alert">
+                          Não foi possível confirmar a data. Atualize a lista
+                          para conferir.
+                        </span>
+                      )}
+                    </form>
+                  ) : (
+                    <button
+                      className="text-button"
+                      type="button"
+                      disabled={busy || !!editing}
+                      aria-label={"Alterar vencimento de " + task.title}
+                      onClick={() =>
+                        setEditing({
+                          id: task.id,
+                          originalDay: task.due_date,
+                          date: task.due_date ?? "",
+                        })
+                      }
+                    >
+                      Alterar data
+                    </button>
+                  ))}
                 {manager && (
                   <button
+                    disabled={busy || editing?.id === task.id}
                     className="text-button text-red-700"
                     type="button"
                     onClick={() => {
@@ -1515,7 +1767,11 @@ export function TasksPage() {
           })
         )}
         {!tasksQuery.isPending && !tasksQuery.isError && rows.length === 0 && (
-          <EmptyResults noun="tarefa" />
+          <p className="empty-state">
+            {taskId !== null
+              ? "Tarefa indisponível neste escritório."
+              : "Nenhuma tarefa nesta seleção."}
+          </p>
         )}
       </div>
       <ErrorMessage error={statusMutation.error ?? removeMutation.error} />

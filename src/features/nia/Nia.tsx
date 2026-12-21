@@ -1,0 +1,399 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { useSections } from "../../app/providers/useSections";
+import { Icon } from "../../components/ui/Icon";
+import { useTaskToday } from "../workspace/useTaskToday";
+import { Brief } from "./Brief";
+import {
+  readPreferences,
+  writePreferences,
+  type Preferences,
+  type Tour,
+} from "./preferences";
+import "./nia.css";
+
+type View =
+  "welcome" | "day" | "week" | "help" | "guide" | "saved" | "settings";
+const poses = {
+  welcome: "01-boas-vindas",
+  guide: "02-orientacao",
+  draft: "03-anotacao",
+  week: "04-concentracao",
+  saved: "05-conclusao",
+  help: "06-duvida",
+  day: "07-lembrete",
+  settings: "avatar",
+} as const;
+
+// Observe only the presence of the existing guide targets, never the field contents.
+function observeSteps(update: () => void) {
+  const root = document.getElementById("main-content");
+  if (!root) return () => {};
+  const observer = new MutationObserver(update);
+  observer.observe(root, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-nia"],
+  });
+  return () => observer.disconnect();
+}
+function currentStep() {
+  for (const name of [
+    "task-title",
+    "new-task",
+    "document-search",
+    "document-list",
+  ]) {
+    if (document.querySelector(`#main-content [data-nia="${name}"]`))
+      return name;
+  }
+  return "";
+}
+const inactive = () => () => {};
+const steps: Record<string, string> = {
+  "task-title":
+    "Preencha o título, confira a data e selecione “Salvar tarefa”.",
+  "new-task": "Selecione “Nova tarefa” para começar.",
+  "document-search":
+    "Use o campo de busca acima da lista para localizar um arquivo.",
+  "document-list": "Consulte a seção “Arquivos do escritório” abaixo.",
+};
+
+export default function Nia({
+  org,
+  account,
+}: {
+  org: string;
+  account: string;
+}) {
+  const { can } = useSections();
+  const { pathname, key: page } = useLocation();
+  const today = useTaskToday();
+  const key = `neka.nia:${account}:${org}`;
+  const [prefs, setPrefs] = useState(() => readPreferences(key));
+  const [open, setOpen] = useState(
+    () =>
+      prefs.display === "auto" &&
+      prefs.seenOn !== today &&
+      !window.matchMedia?.("(max-width: 860px)").matches,
+  );
+  const [view, setView] = useState<View>("welcome");
+  const [settings, setSettings] = useState(false);
+  const [confirmedPage, setConfirmedPage] = useState<string | null>(null);
+  const [sheetReady, setSheetReady] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const tasks = can("tarefas");
+  const docs = can("documentos");
+  const onTasks = tasks && pathname === "/tarefas";
+  const guideHere =
+    (prefs.tour === "tasks" && onTasks) ||
+    (prefs.tour === "docs" && docs && pathname === "/documentos");
+  const screen = settings
+    ? "settings"
+    : (view === "guide" && !guideHere) ||
+        (view === "saved" && (!onTasks || confirmedPage !== page))
+      ? "welcome"
+      : view;
+  const guiding = open && screen === "guide";
+  const step = useSyncExternalStore(
+    guiding ? observeSteps : inactive,
+    guiding ? currentStep : () => "",
+  );
+  const pose = step === "task-title" ? "draft" : screen;
+  const still =
+    prefs.reduced || prefs.display !== "auto" || screen === "settings";
+
+  // Only replace the still after decoding the sheet. A failed request keeps the pose visible.
+  useEffect(() => {
+    if (!open || still || sheetReady) return;
+    const motion = window.matchMedia?.(
+      "(prefers-reduced-motion: no-preference)",
+    );
+    if (!motion) return;
+    let active = true;
+    function prepare() {
+      if (!motion?.matches) return;
+      const image = new Image();
+      image.src = "/nia/movimentos.webp";
+      image
+        .decode()
+        .then(() => {
+          if (active) setSheetReady(true);
+        })
+        .catch(() => {
+          /* Keep the static version. */
+        });
+    }
+    prepare();
+    motion.addEventListener("change", prepare);
+    return () => {
+      active = false;
+      motion.removeEventListener("change", prepare);
+    };
+  }, [open, sheetReady, still]);
+
+  function remember(patch: Partial<Preferences>) {
+    const next = { ...prefs, ...patch };
+    setPrefs(next);
+    writePreferences(key, next);
+  }
+  function collapse(display = prefs.display) {
+    remember({ display, introDone: true, seenOn: today });
+    setOpen(false);
+    setSettings(false);
+    setView("welcome");
+    requestAnimationFrame(() => trigger.current?.focus());
+  }
+  function guide(tour: Tour) {
+    remember({ tour, introDone: true });
+    setView("guide");
+  }
+  useEffect(() => {
+    if (!guiding || !onTasks) return;
+    const confirm = (event: Event) => {
+      if (!(event instanceof CustomEvent)) return;
+      if (
+        event.detail?.organizationId === org &&
+        event.detail?.userId === account
+      ) {
+        setConfirmedPage(page);
+        const next = { ...prefs, tour: null };
+        setPrefs(next);
+        writePreferences(key, next);
+        setView("saved");
+      }
+    };
+    window.addEventListener("neka:task-created", confirm);
+    return () => window.removeEventListener("neka:task-created", confirm);
+  }, [account, org, guiding, onTasks, key, page, prefs]);
+
+  if (prefs.display === "off")
+    return pathname === "/configuracoes" || pathname === "/ajuda" ? (
+      <button
+        className="nia-reopen"
+        type="button"
+        onClick={() => {
+          remember({ display: "auto" });
+          setOpen(true);
+        }}
+      >
+        Ativar NIA
+      </button>
+    ) : null;
+  if (!open)
+    return (
+      <button
+        className="nia-reopen"
+        ref={trigger}
+        type="button"
+        aria-label="Abrir NIA"
+        aria-expanded={false}
+        onClick={() => {
+          setOpen(true);
+          requestAnimationFrame(() => close.current?.focus());
+        }}
+      >
+        <img src="/nia/avatar.webp" width="64" height="56" alt="" /> NIA{" "}
+        <Icon name="chevron" size={14} />
+      </button>
+    );
+
+  const choices = (
+    <>
+      {tasks && (
+        <Link to="/tarefas" onClick={() => guide("tasks")}>
+          {prefs.tour === "tasks" ? "Retomar orientação" : "Criar uma tarefa"}
+        </Link>
+      )}
+      {docs && (
+        <Link to="/documentos" onClick={() => guide("docs")}>
+          {prefs.tour === "docs" ? "Retomar busca" : "Localizar documento"}
+        </Link>
+      )}
+    </>
+  );
+
+  return (
+    <aside
+      className="nia-panel"
+      aria-label="Assistente NIA"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          collapse();
+        }
+      }}
+    >
+      <div
+        key={pose}
+        aria-hidden="true"
+        className={`nia-figure${still || !sheetReady ? "" : " nia-motion"}`}
+        data-pose={pose}
+      >
+        <img src={`/nia/${poses[pose]}.webp`} width="64" height="56" alt="" />
+      </div>
+      <div className="nia-body">
+        <div className="nia-tools">
+          <button
+            type="button"
+            aria-label="Preferências da NIA"
+            title="Preferências da NIA"
+            aria-pressed={screen === "settings"}
+            onClick={() => setSettings(!settings)}
+          >
+            <Icon name="settings" />
+          </button>
+          <button
+            type="button"
+            ref={close}
+            aria-label="Recolher NIA"
+            title="Recolher NIA"
+            aria-expanded={true}
+            onClick={() => collapse()}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+        {screen === "welcome" && (
+          <>
+            <h2>{prefs.introDone ? "Como posso ajudar?" : "Oi, sou a NIA!"}</h2>
+            <p>Posso mostrar seu resumo ou te guiar pelo escritório.</p>
+            <div className="nia-actions">
+              <button type="button" onClick={() => setView("day")}>
+                Resumo de hoje
+              </button>
+              {tasks && (
+                <Link to="/tarefas" onClick={() => guide("tasks")}>
+                  {prefs.tour === "tasks"
+                    ? "Retomar orientação"
+                    : "Criar uma tarefa"}
+                </Link>
+              )}
+              <button type="button" onClick={() => setView("help")}>
+                Ajuda
+              </button>
+            </div>
+          </>
+        )}
+        {(screen === "day" || screen === "week") && (
+          <>
+            <Brief org={org} today={today} week={screen === "week"} />
+            <div className="nia-actions">
+              <button
+                type="button"
+                onClick={() => setView(screen === "day" ? "week" : "day")}
+              >
+                {screen === "day" ? "Ver semana" : "Ver hoje"}
+              </button>
+              <button type="button" onClick={() => setView("welcome")}>
+                Voltar
+              </button>
+            </div>
+          </>
+        )}
+        {screen === "help" && (
+          <>
+            <h2>Por onde começamos?</h2>
+            <p>
+              Eu sigo os passos da tela e só mostro o que seu perfil pode
+              consultar. Você confirma cada ação.
+            </p>
+            <div className="nia-actions">
+              {choices}
+              <button type="button" onClick={() => setView("welcome")}>
+                Voltar
+              </button>
+            </div>
+          </>
+        )}
+        {screen === "guide" && (
+          <>
+            <h2>{onTasks ? "Criar uma tarefa" : "Localizar documento"}</h2>
+            <p aria-live="polite">
+              {steps[step] ??
+                "Aguarde a seção carregar para seguir a orientação."}
+            </p>
+            <div className="nia-actions">
+              <button type="button" onClick={() => collapse()}>
+                Continuar depois
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  remember({ tour: null });
+                  setView("welcome");
+                }}
+              >
+                Encerrar orientação
+              </button>
+            </div>
+          </>
+        )}
+        {screen === "saved" && (
+          <>
+            <h2 role="status">Tarefa salva!</h2>
+            <p>Você pode conferir os detalhes na lista de tarefas.</p>
+            <div className="nia-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  remember({ tour: null });
+                  setView("day");
+                }}
+              >
+                Ver resumo
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  remember({ tour: null, seenOn: today });
+                  setView("welcome");
+                }}
+              >
+                Concluir
+              </button>
+            </div>
+          </>
+        )}
+        {screen === "settings" && (
+          <>
+            <h2>Preferências da NIA</h2>
+            <div className="nia-options">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={prefs.reduced}
+                  onChange={(e) => remember({ reduced: e.target.checked })}
+                />
+                Pausar animações
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={prefs.display === "quiet"}
+                  onChange={(e) =>
+                    e.target.checked
+                      ? collapse("quiet")
+                      : remember({ display: "auto" })
+                  }
+                />
+                Modo concentração
+              </label>
+            </div>
+            <p>Se desativar a NIA, você pode reativá-la em Configurações.</p>
+            <div className="nia-actions">
+              <button type="button" onClick={() => setSettings(false)}>
+                Voltar
+              </button>
+              <button type="button" onClick={() => collapse("off")}>
+                Desativar NIA
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </aside>
+  );
+}

@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import {
+  taskFilterPath,
+  taskHour,
+  taskTimeZone,
+} from "../workspace/taskFilters";
+import { useTaskNow } from "../workspace/useTaskToday";
 import { Link } from "react-router-dom";
 import { useOrganization } from "../../app/providers/OrganizationContext";
 import { Icon } from "../../components/ui/Icon";
@@ -10,6 +16,7 @@ import {
 import { CalendarPanel } from "./CalendarPanel";
 
 const dashboardDate = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: taskTimeZone,
   weekday: "long",
   day: "2-digit",
   month: "long",
@@ -17,7 +24,7 @@ const dashboardDate = new Intl.DateTimeFormat("pt-BR", {
 });
 
 function getGreeting(date: Date) {
-  const hour = date.getHours();
+  const hour = taskHour(date);
   if (hour < 12) return "Bom dia";
   if (hour < 18) return "Boa tarde";
   return "Boa noite";
@@ -27,7 +34,7 @@ const statLinks = {
   leads: "/leads",
   clients: "/clientes",
   cases: "/casos",
-  tasks: "/tarefas",
+  tasks: taskFilterPath("pendentes"),
 } as const;
 
 const leadStatusLabels: Record<string, string> = {
@@ -49,7 +56,6 @@ export function DashboardPage() {
   const { organization, profileName } = useOrganization();
   const organizationId = organization?.id ?? "";
   const queryClient = useQueryClient();
-  const [today, setToday] = useState(() => new Date());
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["dashboard", organizationId],
     queryFn: () => getDashboardData(organizationId),
@@ -67,24 +73,7 @@ export function DashboardPage() {
       ]),
     [queryClient, organizationId],
   );
-  useEffect(() => {
-    function refresh() {
-      setToday(new Date());
-      void refreshTasks();
-    }
-    function onVisibilityChange() {
-      if (document.visibilityState === "visible") refresh();
-    }
-
-    const midnight = new Date(today);
-    midnight.setHours(24, 0, 0, 0);
-    const timer = window.setTimeout(refresh, midnight.getTime() - Date.now());
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  }, [today, refreshTasks]);
+  const today = useTaskNow(refreshTasks);
 
   const taskMutation = useMutation({
     mutationFn: (taskId: string) =>
@@ -136,7 +125,7 @@ export function DashboardPage() {
         </div>
       )}
 
-      {data && (
+      {data && !isError && (
         <>
           <section className="stats-grid" aria-label="Resumo do escritório">
             {data.stats.map((stat) => (
@@ -174,7 +163,7 @@ export function DashboardPage() {
                   <div className="panel-title-row">
                     <h2>Suas tarefas</h2>
                     <span className="soft-badge">
-                      {data.tasks.length} próximas
+                      {data.tasks.length} em destaque
                     </span>
                   </div>
                   <p>Atividades pendentes do escritório</p>

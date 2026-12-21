@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
 import { useAuth } from "../../app/providers/useAuth";
 import { useOrganization } from "../../app/providers/OrganizationContext";
 import { PushInbox } from "./PushInbox";
@@ -104,73 +103,6 @@ export function BarForm() {
   );
 }
 
-export function Deadline({
-  source,
-  task,
-}: {
-  source: string;
-  task: string | null;
-}) {
-  const { client, org, cache, refresh } = useOffice();
-  const save = useMutation({
-    mutationFn: async (data: FormData) => {
-      const { error } = await client.rpc("schedule_djen_task", {
-        p_org: org,
-        p_source: source,
-        p_title: data.get("title"),
-        p_date: data.get("due"),
-      });
-      if (error) throw error;
-    },
-    onSuccess: async () => {
-      await Promise.all([
-        refresh(),
-        cache.invalidateQueries({ queryKey: ["tasks", org] }),
-        cache.invalidateQueries({ queryKey: ["dashboard", org] }),
-      ]);
-    },
-  });
-  if (task || save.isSuccess)
-    return <Link to="/tarefas">Ver prazo nas tarefas</Link>;
-  return (
-    <details>
-      <summary>Agendar prazo</summary>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          save.mutate(new FormData(e.currentTarget));
-        }}
-      >
-        <p>
-          A data escolhida aparecerá na agenda e nas tarefas de alta prioridade.
-          Confira a contagem na fonte oficial.
-        </p>
-        <label>
-          Tarefa
-          <input
-            name="title"
-            minLength={3}
-            maxLength={160}
-            required
-            defaultValue={"Conferir intimação DJEN #" + source}
-          />
-        </label>
-        <label>
-          Vencimento conferido
-          <input type="date" name="due" required />
-        </label>
-        <button disabled={save.isPending} type="submit">
-          Adicionar à agenda
-        </button>
-        {save.isError && (
-          <p role="alert">
-            Confira se a intimação já tem uma tarefa ou foi cancelada.
-          </p>
-        )}
-      </form>
-    </details>
-  );
-}
 type Options = {
   institution: boolean;
   email: boolean;

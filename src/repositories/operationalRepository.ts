@@ -1,5 +1,6 @@
 import { supabase } from "../lib/supabase/client";
 import type { DashboardData } from "../types/dashboard";
+import { shiftTaskDay, taskToday } from "../features/workspace/taskFilters";
 
 export type LeadStatusDb =
   "new" | "contacted" | "qualified" | "converted" | "lost";
@@ -128,13 +129,6 @@ function initials(name: string): string {
 
 function toneForIndex(index: number): "lavender" | "mint" | "peach" | "blue" {
   return (["lavender", "mint", "peach", "blue"] as const)[index % 4];
-}
-
-function localDateKey(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 }
 
 function formatDueDate(
@@ -458,8 +452,24 @@ export async function createTask(
     })
     .select("*")
     .single();
-  throwIfError(error);
+  if (error || !data?.id || data.organization_id !== organizationId) {
+    throw new Error(
+      "Não consegui confirmar o salvamento. Confira a lista antes de repetir.",
+    );
+  }
   return data as TaskRecord;
+}
+
+// Sem uma linha autorizada de volta, o cliente não pode confirmar a alteração.
+function confirmTaskChange(
+  result: { data: { id: string } | null; error: unknown },
+  taskId: string,
+) {
+  if (result.error || result.data?.id !== taskId) {
+    throw new Error(
+      "Não foi possível confirmar a alteração. Confira o acesso e atualize a lista.",
+    );
+  }
 }
 
 export async function updateTaskStatus(
@@ -467,35 +477,54 @@ export async function updateTaskStatus(
   taskId: string,
   status: TaskStatusDb,
 ): Promise<void> {
-  const { error } = await getClient()
+  const result = await getClient()
     .from("tasks")
     .update({ status })
     .eq("organization_id", organizationId)
-    .eq("id", taskId);
-  throwIfError(error);
+    .eq("id", taskId)
+    .select("id")
+    .single();
+  confirmTaskChange(result, taskId);
+}
+
+export async function updateTaskDueDate(
+  organizationId: string,
+  taskId: string,
+  originalDay: string | null,
+  newDay: string | null,
+): Promise<void> {
+  const query = getClient()
+    .from("tasks")
+    .update({ due_date: newDay })
+    .eq("organization_id", organizationId)
+    .eq("id", taskId)
+    .in("status", ["pending", "in_progress"]);
+  const current = originalDay
+    ? query.eq("due_date", originalDay)
+    : query.is("due_date", null);
+  confirmTaskChange(await current.select("id").single(), taskId);
 }
 
 export async function deleteTask(
   organizationId: string,
   taskId: string,
 ): Promise<void> {
-  const { error } = await getClient()
+  const result = await getClient()
     .from("tasks")
     .delete()
     .eq("organization_id", organizationId)
-    .eq("id", taskId);
-  throwIfError(error);
+    .eq("id", taskId)
+    .select("id")
+    .single();
+  confirmTaskChange(result, taskId);
 }
 
 export async function getDashboardData(
   organizationId: string,
 ): Promise<DashboardData> {
   const db = getClient();
-  const today = new Date();
-  const todayKey = localDateKey(today);
-  const tomorrowKey = localDateKey(
-    new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1),
-  );
+  const todayKey = taskToday();
+  const tomorrowKey = shiftTaskDay(todayKey, 1);
   const openStatuses: TaskStatusDb[] = ["pending", "in_progress"];
   const countOpenTasks = () =>
     db
