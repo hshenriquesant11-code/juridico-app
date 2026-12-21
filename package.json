@@ -59,7 +59,8 @@
   },
   "overrides": {
     "@capacitor/cli": {
-      "tar": "8.1.4"
+      "tar": "8.1.4",
+      "plist": "5.0.1"
     }
   },
   "description": "Plataforma SaaS jurídica com foco inicial em Direito Previdenciário.",
