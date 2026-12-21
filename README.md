@@ -42,7 +42,7 @@ A autenticação, onboarding e o núcleo operacional usam o projeto Supabase já
 ## Rodar localmente (Windows / PowerShell)
 
 ```powershell
-cd C:\Users\hshen\juridico-app
+Set-Location (Join-Path $HOME 'juridico-app')
 npm ci
 npm run dev
 ```
