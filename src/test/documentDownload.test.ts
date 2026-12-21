@@ -40,3 +40,63 @@ it("nao inicia download quando o link expirou", async () => {
   ).rejects.toThrow("Não foi possível baixar");
   expect(click).not.toHaveBeenCalled();
 });
+
+it("descarta bytes recebidos depois de perder o acesso e impede o clique", async () => {
+  const controller = new AbortController();
+  const fakeFetch = vi.fn().mockResolvedValue({
+    ok: true,
+    blob: async () => {
+      controller.abort();
+      return new Blob(["arquivo fictício"]);
+    },
+  });
+  vi.stubGlobal("fetch", fakeFetch);
+  const click = vi
+    .spyOn(HTMLAnchorElement.prototype, "click")
+    .mockImplementation(() => undefined);
+  const create = vi.fn();
+  vi.stubGlobal("URL", { createObjectURL: create });
+  const url = "https://example.invalid/test";
+  await expect(
+    saveDocumentDownload(url, "arquivo.pdf", controller.signal),
+  ).rejects.toMatchObject({ name: "AbortError" });
+  expect(fakeFetch).toHaveBeenCalledWith(
+    url,
+    expect.objectContaining({
+      signal: controller.signal,
+      cache: "no-store",
+      referrerPolicy: "no-referrer",
+      credentials: "omit",
+    }),
+  );
+  expect(create).not.toHaveBeenCalled();
+  expect(click).not.toHaveBeenCalled();
+});
+
+it("libera imediatamente o blob ao deixar o escritório", async () => {
+  vi.useFakeTimers();
+  const controller = new AbortController();
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue({ ok: true, blob: async () => new Blob(["teste"]) }),
+  );
+  const revoke = vi.fn();
+  vi.stubGlobal("URL", {
+    createObjectURL: () => "blob:doc",
+    revokeObjectURL: revoke,
+  });
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+    () => undefined,
+  );
+  await saveDocumentDownload(
+    "https://example.invalid/signed",
+    "arquivo.pdf",
+    controller.signal,
+  );
+  controller.abort();
+  expect(revoke).toHaveBeenCalledWith("blob:doc");
+  vi.advanceTimersByTime(60_000);
+  expect(revoke).toHaveBeenCalledTimes(1);
+});

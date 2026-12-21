@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSessionQueryClient } from "../../app/providers/useSessionQueryClient";
 import { useAuth } from "../../app/providers/useAuth";
 
 export function MfaGate({ children }: { children: ReactNode }) {
@@ -71,7 +72,7 @@ function MfaForm({
   onDone: () => Promise<void>;
 }) {
   const { authClient } = useAuth();
-  const cache = useQueryClient();
+  const cache = useSessionQueryClient();
   const [factor, setFactor] = useState<{
     id: string;
     qr?: string;

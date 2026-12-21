@@ -13,8 +13,8 @@ from unnest(array['qa.a','qa.b']) org;
 insert into public.organization_members(organization_id,user_id,role)
 values(current_setting('qa.a')::uuid,'00000000-0000-4000-8000-000000000003','collaborator');
 with c as (insert into public.clients(organization_id,full_name) values(current_setting('qa.a')::uuid,'QA Client') returning *)
-insert into public.cases(organization_id,client_id,benefit_type)
-select organization_id,id,'QA' from c;
+insert into public.cases(organization_id,client_id,benefit_type,protocol_reference)
+select organization_id,id,'QA','00000011020268140001' from c;
 set local role authenticated;
 do $$
 begin
@@ -71,13 +71,17 @@ do $$ declare w record;begin
  if (select count(*) from public.djen_notices)<>2 then raise exception 'duplicate by OAB';end if;
 end $$;
 set local role authenticated;
-select public.schedule_djen_task(current_setting('qa.a')::uuid,'2','Conferir documento',(now() at time zone 'America/Sao_Paulo')::date+1);
+select public.create_djen_task(current_setting('qa.a')::uuid,'2',
+ (select watch_id from public.djen_notices where source_id='2'),(select id from public.cases),
+ 'Conferir documento',(now() at time zone 'America/Sao_Paulo')::date+1,auth.uid(),gen_random_uuid(),0);
 do $$ begin
  if not exists(select from public.tasks where title='Conferir documento' and case_id is not null and priority='high') then raise exception 'not scheduled';end if;
  begin
- perform public.schedule_djen_task(current_setting('qa.a')::uuid,'2','Duplicata',current_date);
+ perform public.create_djen_task(current_setting('qa.a')::uuid,'2',
+ (select watch_id from public.djen_notices where source_id='2'),(select id from public.cases),
+ 'Duplicata',current_date,auth.uid(),gen_random_uuid(),0);
  raise exception 'duplicate accepted';
- exception when others then if sqlerrm <> 'task already scheduled' then raise; end if; end;
+ exception when serialization_failure then null; end;
 end $$;
 update public.judicial_preferences set whatsapp_enabled=false;
 reset role;
@@ -95,7 +99,7 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002'
 do $$ begin
  if exists(select from public.judicial_preferences) or exists(select from public.case_movements) then raise exception 'tenant leak';end if;
  begin
- perform public.schedule_djen_task(current_setting('qa.a')::uuid,'2','Vazamento',current_date);
+ perform public.create_djen_task(current_setting('qa.a')::uuid,'2',gen_random_uuid(),gen_random_uuid(),'Vazamento',current_date,auth.uid(),gen_random_uuid(),0);
  raise exception 'cross tenant scheduling';exception when insufficient_privilege then null;end;
 end $$;
 reset role;

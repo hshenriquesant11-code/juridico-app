@@ -1,7 +1,7 @@
 import { useSections } from "../../app/providers/useSections";
 import "../../styles/office.css";
 import { TrialBanner } from "../../app/providers/Trial";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { getPageTitle, navItems } from "../../app/navigation";
 import { useAuth } from "../../app/providers/useAuth";
@@ -9,6 +9,17 @@ import { useOrganization } from "../../app/providers/OrganizationContext";
 import { Icon } from "../ui/Icon";
 import { DjenBadge } from "../../features/djen/DjenBadge";
 import { QuickNavigation } from "./QuickNavigation";
+
+const Nia = lazy(() => import("../../features/nia/Nia"));
+const niaSetting = import.meta.env.VITE_NIA_ENABLED;
+const niaEnabled =
+  niaSetting === "true" ||
+  (niaSetting === undefined &&
+    import.meta.env.PROD &&
+    [
+      "https://neka-staging.pages.dev",
+      "https://app.nekajuridico.com.br",
+    ].includes(window.location.origin));
 
 const organizationRoleLabels: Record<string, string> = {
   owner: "Proprietário",
@@ -37,8 +48,13 @@ export function AppShell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
-  const { organization, organizations, profileName, selectOrganization } =
-    useOrganization();
+  const {
+    organization,
+    organizations,
+    profileName,
+    selectOrganization,
+    subscriptionStatus,
+  } = useOrganization();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
@@ -336,6 +352,27 @@ export function AppShell() {
 
         <div className="page-content" id="main-content" tabIndex={-1}>
           <TrialBanner key={organization?.id} />
+          {niaEnabled &&
+            organization &&
+            user &&
+            subscriptionStatus === "active" &&
+            !restricted &&
+            !failed &&
+            !loading &&
+            section !== "leads" && (
+              <Suspense fallback={null}>
+                <Nia
+                  key={JSON.stringify([
+                    user.id,
+                    organization.id,
+                    organization.role,
+                    keys,
+                  ])}
+                  org={organization.id}
+                  account={user.id}
+                />
+              </Suspense>
+            )}
           {loading ? (
             <p role="status">Verificando permissões…</p>
           ) : failed ? (

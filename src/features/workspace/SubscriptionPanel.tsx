@@ -18,7 +18,54 @@ interface CheckoutResponse {
   renewalAmountMinor?: number;
   currency?: string;
   paymentUrl?: string | null;
-  message?: string;
+}
+
+// O checkout só devolve instruções conhecidas. Mensagens arbitrárias podem
+// conter dados do titular e identificadores dos serviços de pagamento.
+const checkoutHints = new Set([
+  "Confirme o segundo fator antes de contratar.",
+  "Confirme seu e-mail antes de contratar.",
+  "Sessão inválida ou expirada.",
+  "Informe um CPF ou CNPJ válido do titular da cobrança.",
+  "Os valores do plano precisam de conferência. Nenhuma cobrança foi criada.",
+  "A oferta já foi utilizada. Escolha o plano Anual para renovar.",
+  "As 20 vagas da oferta fundador já foram reservadas.",
+  "A contratação já está sendo processada. Aguarde alguns instantes antes de tentar novamente.",
+  "Já existe uma tentativa de assinatura em andamento para este escritório.",
+  "Já existe uma tentativa de contratação para este escritório com outro plano ou forma de pagamento. Resolva essa tentativa antes de iniciar outra.",
+  "Este escritório já possui uma assinatura vigente. Regularize ou cancele a assinatura existente antes de criar outra.",
+]);
+
+function checkoutHint(message: unknown) {
+  return typeof message === "string" && checkoutHints.has(message)
+    ? message
+    : "Consulte a situação da assinatura ou fale com o suporte antes de repetir a operação.";
+}
+
+function paymentLink(value: unknown) {
+  if (typeof value !== "string") return null;
+  try {
+    const target = new URL(value);
+    if (
+      target.username ||
+      target.password ||
+      target.protocol !== "https:" ||
+      target.port
+    )
+      return null;
+    const sandbox = target.hostname === "sandbox.asaas.com";
+    const live = ["www.asaas.com", "asaas.com"].includes(target.hostname);
+    if (!sandbox && !live) return null;
+    const origin = window.location.origin;
+    if (
+      (origin === "https://app.nekajuridico.com.br" && !live) ||
+      (origin === "https://neka-staging.pages.dev" && !sandbox)
+    )
+      return null;
+    return target.href;
+  } catch {
+    return null;
+  }
 }
 
 const plans = [
@@ -146,9 +193,8 @@ export function SubscriptionPanel() {
         throw new Error("Nenhum escritório está selecionado.");
       }
 
-      const { data, error } = await supabase.functions.invoke<CheckoutResponse>(
-        "create-asaas-subscription",
-        {
+      const { data, error } = await supabase.functions
+        .invoke<CheckoutResponse>("create-asaas-subscription", {
           body: {
             organizationId: organization.id,
             planCode,
@@ -159,11 +205,13 @@ export function SubscriptionPanel() {
           headers: {
             Authorization: `Bearer ${session.access_token}`,
           },
-        },
-      );
+        })
+        .catch(() => {
+          throw new Error(checkoutHint(null));
+        });
 
       if (error) {
-        let message = error.message;
+        let message: unknown;
         const context = "context" in error ? error.context : undefined;
 
         if (context instanceof Response) {
@@ -181,16 +229,14 @@ export function SubscriptionPanel() {
           }
         }
 
-        throw new Error(message);
+        throw new Error(checkoutHint(message));
       }
 
-      if (!data?.success) {
-        throw new Error(
-          data?.error ?? "Não foi possível iniciar a contratação.",
-        );
+      if (data?.success !== true) {
+        throw new Error(checkoutHint(data?.error));
       }
 
-      return data;
+      return { success: true, paymentUrl: paymentLink(data.paymentUrl) };
     },
     onSuccess: () => {
       setCustomerDocument("");
@@ -206,7 +252,7 @@ export function SubscriptionPanel() {
   const slots = availability.isError ? null : availability.data;
   const plan = plans.find((item) => item.code === selectedPlan);
   const checkoutResult = checkoutMutation.data;
-  const paymentUrl = checkoutResult?.paymentUrl?.trim();
+  const paymentUrl = checkoutResult?.paymentUrl;
   const busy = checkoutMutation.isPending;
   const documentId = customerDocument.toUpperCase().replace(/[.\s/-]/g, "");
   const validShape = /^(?:[0-9]{11}|[A-Z0-9]{12}[0-9]{2})$/.test(documentId);
@@ -658,7 +704,12 @@ export function SubscriptionPanel() {
               <h2 id="billing-title" tabIndex={-1} ref={focusHeading}>
                 Solicitação de assinatura criada.
               </h2>
-              {paymentUrl && <p>{checkoutResult.message}</p>}
+              {paymentUrl && (
+                <p>
+                  Conclua o pagamento no Asaas. O acesso pago começa após a
+                  confirmação.
+                </p>
+              )}
               {billingType === "CREDIT_CARD" && !manual && (
                 <p>
                   R$ 59,90 no primeiro mês. Renovação automática de R$ 115,00

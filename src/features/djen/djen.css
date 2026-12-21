@@ -249,3 +249,19 @@
 .djen .dj-wa button {
   white-space: normal;
 }
+.dj-linked-tasks {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.dj-linked-tasks form {
+  padding: 16px;
+  background: #f7f6fc;
+  border-radius: 12px;
+  border-top: 0;
+}
+.dj-linked-tasks form p {
+  margin: 0;
+}
+.djen #caixa-equipe {
+  scroll-margin-block-start: 90px;
+}

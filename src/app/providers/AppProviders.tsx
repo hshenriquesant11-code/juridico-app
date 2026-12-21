@@ -21,10 +21,12 @@ export function AppProviders({
 function AccountBoundary({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   // O cache e o estado dos formulários pertencem à conta, não apenas ao escritório.
-  return <AccountQueries key={user?.id ?? "guest"}>{children}</AccountQueries>;
+  return <ScopedQueries key={user?.id ?? "guest"}>{children}</ScopedQueries>;
 }
 
-function AccountQueries({ children }: { children: ReactNode }) {
+// Ao mudar a chave, a próxima árvore já nasce com cache vazio. Uma resposta
+// do cliente anterior nunca chega aos novos observadores, nem no primeiro render.
+export function ScopedQueries({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({

@@ -83,7 +83,7 @@ vi.mock("../lib/supabase/client", () => ({
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.setSystemTime(new Date(2026, 11, 31, 23, 59, 59));
+  vi.setSystemTime(new Date("2026-12-31T23:59:59-03:00"));
   rows = [];
 });
 
@@ -143,7 +143,7 @@ describe("Resumo de tarefas do escritório", () => {
     ]);
   });
 
-  it("usa a mesma data local para o indicador e os rótulos na virada de ano", async () => {
+  it("usa a mesma data de Brasília para o indicador e os rótulos na virada de ano", async () => {
     rows = [task("A"), task("B", tomorrow), task("C", null)];
     const data = await getDashboardData("org-a");
     expect(data.stats.find((stat) => stat.icon === "tasks")).toMatchObject({
@@ -210,7 +210,7 @@ describe("Agenda no painel", () => {
     ).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("vira o dia local, atualiza os rótulos e acompanha hoje sem escolha manual", async () => {
+  it("vira o dia em Brasília, atualiza os rótulos e acompanha hoje sem escolha manual", async () => {
     rows = [task("A"), task("B", tomorrow), task("C", tomorrow)];
     await mount(<DashboardPage />);
     expect(screen.getByText("1 para hoje")).toBeInTheDocument();
@@ -238,7 +238,7 @@ describe("Agenda no painel", () => {
       task("B", tomorrow),
       task("C", tomorrow),
     ];
-    vi.setSystemTime(new Date(2027, 0, 1, 8));
+    vi.setSystemTime(new Date("2027-01-01T08:00:00-03:00"));
     fireEvent(document, new Event("visibilitychange"));
     await advance(10);
     expect(screen.getByText("2 para hoje")).toBeInTheDocument();
