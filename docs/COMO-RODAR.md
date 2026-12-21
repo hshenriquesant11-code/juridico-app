@@ -4,7 +4,7 @@
 
 ## 1. Atualizar a pasta do projeto
 
-1. Faça uma cópia de segurança da pasta atual `C:\Users\hshen\juridico-app`.
+1. Faça uma cópia de segurança da pasta atual `$HOME\juridico-app`.
 2. Extraia o pacote NEKA sobre a pasta existente. A entrega não inclui `.git`, `node_modules`, `dist`, `.env.local` nem metadados locais do Supabase; esses itens existentes não devem ser apagados.
 3. Preserve seu `.env.local` atual. Ele é local e não é incluído no pacote.
 
@@ -23,7 +23,7 @@ npm -v
 ## 3. Executar no computador
 
 ```powershell
-cd C:\Users\hshen\juridico-app
+Set-Location (Join-Path $HOME 'juridico-app')
 npm ci
 npm run dev
 ```

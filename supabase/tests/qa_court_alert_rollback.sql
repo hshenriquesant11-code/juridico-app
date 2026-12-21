@@ -81,7 +81,9 @@ begin
   if not public.finish_djen(w,tok,today,rows,0) then raise exception 'retry';end if;
   if (select count(distinct court) from public.djen_notices where organization_id=org)<>8
     or (select count(*) from public.djen_notices where organization_id=org)<>8 then raise exception 'eight expected';end if;
-  perform public.schedule_djen_task(org,'1','QA nacional',today+1);
+  perform public.create_djen_task(org,'1',
+    (select watch_id from public.djen_notices where organization_id=org and source_id='1'),
+    cid,'QA nacional',today+1,auth.uid(),gen_random_uuid(),0);
   update public.djen_notices set reviewed=true where organization_id=org and source_id='1';
   tok:=gen_random_uuid();
   update public.djen_watches set lease=tok,due_at=now()+interval '1 minute' where id=w;

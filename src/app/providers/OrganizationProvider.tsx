@@ -4,6 +4,9 @@ import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./useAuth";
 import { OrganizationContext } from "./OrganizationContext";
 import type { OrganizationSummary } from "./auth-context";
+import { ScopedQueries } from "./AppProviders";
+import { OfficeAccessContext, useOfficeAccess } from "./useSections";
+import { SessionQueryContext } from "./useSessionQueryClient";
 
 const ACTIVE_ORGANIZATION_STORAGE_PREFIX = "neka.active-organization.";
 const EMPTY_ORGANIZATIONS: OrganizationSummary[] = [];
@@ -57,7 +60,12 @@ export function OrganizationProvider({ children }: { children?: ReactNode }) {
 
   const query = useQuery({
     queryKey: ["organization-context", userId],
-    queryFn: loadOrganizationContext,
+    queryFn: async ({ signal }) => {
+      const data = await loadOrganizationContext();
+      signal.throwIfAborted();
+      return data;
+    },
+    gcTime: 0,
     enabled: Boolean(userId),
     staleTime: 30_000,
     refetchInterval: 30_000,
@@ -65,7 +73,9 @@ export function OrganizationProvider({ children }: { children?: ReactNode }) {
     retry: 1,
   });
 
-  const organizations = query.data?.organizations ?? EMPTY_ORGANIZATIONS;
+  const organizations = query.isError
+    ? EMPTY_ORGANIZATIONS
+    : (query.data?.organizations ?? EMPTY_ORGANIZATIONS);
   const [selection, setSelection] = useState<OrganizationSelection>(() => ({
     userId,
     organizationId:
@@ -92,24 +102,28 @@ export function OrganizationProvider({ children }: { children?: ReactNode }) {
     organizations[0] ??
     null;
 
+  const access = useOfficeAccess(organization);
   const subscriptionQuery = useQuery({
     queryKey: [
       "organization-subscription-entitlement",
       userId,
       organization?.id,
     ],
-    queryFn: () => {
+    queryFn: async ({ signal }) => {
       if (!organization?.id) {
         throw new Error(
           "Nenhum escritório está selecionado para validar a assinatura.",
         );
       }
-      return checkOrganizationSubscription(organization.id);
+      const active = await checkOrganizationSubscription(organization.id);
+      signal.throwIfAborted();
+      return active;
     },
     enabled: Boolean(userId && organization?.id),
+    gcTime: 0,
     staleTime: 15_000,
     refetchInterval: 30_000,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: "always",
     retry: 1,
   });
 
@@ -157,14 +171,6 @@ export function OrganizationProvider({ children }: { children?: ReactNode }) {
 
     if (organization?.id === target.id) return;
 
-    // Remove consultas em cache associadas aos escritórios carregados.
-    // A seleção visual não concede acesso: o PostgreSQL/RLS continua sendo a autoridade.
-    for (const item of organizations) {
-      queryClient.removeQueries({
-        predicate: (cachedQuery) => cachedQuery.queryKey.includes(item.id),
-      });
-    }
-
     storeOrganization(userId, target.id);
     setSelection({ userId, organizationId: target.id });
   };
@@ -195,9 +201,24 @@ export function OrganizationProvider({ children }: { children?: ReactNode }) {
     selectOrganization,
   };
 
+  // O cliente externo mantém apenas a sessão e os controles de acesso.
+  // Mudanças automáticas de vínculo, papel ou seção têm o mesmo efeito de
+  // uma troca manual. Revalidações sem alteração preservam o rascunho.
+  const scope = JSON.stringify([
+    userId,
+    organization?.id,
+    organization?.role,
+    access.keys,
+    access.failed,
+    subscriptionStatus === "active",
+  ]);
   return (
     <OrganizationContext.Provider value={value}>
-      {children ?? <Outlet />}
+      <OfficeAccessContext.Provider value={access}>
+        <SessionQueryContext.Provider value={queryClient}>
+          <ScopedQueries key={scope}>{children ?? <Outlet />}</ScopedQueries>
+        </SessionQueryContext.Provider>
+      </OfficeAccessContext.Provider>
     </OrganizationContext.Provider>
   );
 }

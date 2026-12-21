@@ -57,6 +57,7 @@ const db = await openLab();
 const reviewed = [
   "accept_organization_invitation(text)",
   "client_identity(uuid,uuid)",
+  "create_djen_task(uuid,text,uuid,uuid,text,date,uuid,uuid,integer)",
   "create_organization(text)",
   "create_organization_invitation(uuid,text,organization_role)",
   "disconnect_wa(uuid)",
@@ -73,7 +74,6 @@ const reviewed = [
   "reserve_judicial_search(uuid)",
   "revoke_organization_invitation(uuid)",
   "save_client_profile(uuid,uuid,jsonb,timestamp with time zone)",
-  "schedule_djen_task(uuid,text,text,date)",
   "start_wa_pair(uuid,text)",
   "update_organization_member_role(uuid,uuid,organization_role)",
   "wa_suffix(uuid)",

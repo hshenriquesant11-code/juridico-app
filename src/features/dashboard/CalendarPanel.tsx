@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { taskToday, validTaskDay } from "../workspace/taskFilters";
 import { useQuery } from "@tanstack/react-query";
 import { useOrganization } from "../../app/providers/OrganizationContext";
 import {
@@ -89,10 +90,16 @@ function DayTasks({ tasks }: { tasks: TaskRecord[] }) {
 export function CalendarPanel({ today = new Date() }: { today?: Date }) {
   const { organization } = useOrganization();
   const organizationId = organization?.id ?? "";
-  const [pickedDate, setPickedDate] = useState<Date | null>(null);
-  const selectedDate = pickedDate ?? today;
-  const selectedKey = dateKey(selectedDate);
-  const todayKey = dateKey(today);
+  const [search, setSearch] = useSearchParams();
+  const todayKey = taskToday(today);
+  const requested = search.get("dia");
+  const selectedKey = validTaskDay(requested) ? requested : todayKey;
+  const selectedDate = new Date(selectedKey + "T12:00:00");
+  function pickDate(date: Date) {
+    const params = new URLSearchParams(search);
+    params.set("dia", dateKey(date));
+    setSearch(params, { replace: true, preventScrollReset: true });
+  }
 
   const tasksQuery = useQuery({
     queryKey: ["tasks", organizationId],
@@ -100,7 +107,10 @@ export function CalendarPanel({ today = new Date() }: { today?: Date }) {
     enabled: Boolean(organizationId),
   });
 
-  const tasks = useMemo(() => tasksQuery.data ?? [], [tasksQuery.data]);
+  const tasks = useMemo(
+    () => (tasksQuery.isSuccess ? tasksQuery.data : []),
+    [tasksQuery.data, tasksQuery.isSuccess],
+  );
   const tasksByDate = useMemo(() => {
     const grouped = new Map<string, TaskRecord[]>();
     for (const task of tasks) {
@@ -143,7 +153,7 @@ export function CalendarPanel({ today = new Date() }: { today?: Date }) {
   const selectedTasks = tasksByDate.get(selectedKey) ?? [];
 
   const changeMonth = (amount: number) => {
-    setPickedDate(new Date(year, month + amount, 1));
+    pickDate(new Date(year, month + amount, 1));
   };
 
   return (
@@ -151,9 +161,12 @@ export function CalendarPanel({ today = new Date() }: { today?: Date }) {
       <div className="panel-heading">
         <div>
           <h2>Agenda</h2>
-          <p>Tarefas e lembretes do escritório</p>
+          <p>Datas em horário de Brasília</p>
         </div>
-        <Link className="text-button calendar-more" to="/tarefas">
+        <Link
+          className="text-button calendar-more"
+          to={"/tarefas?dia=" + selectedKey}
+        >
           Ver tarefas
         </Link>
       </div>
@@ -204,7 +217,7 @@ export function CalendarPanel({ today = new Date() }: { today?: Date }) {
               )}${dayTasks.length ? `, ${taskCount(dayTasks.length)}` : ""}`}
               aria-current={isToday ? "date" : undefined}
               aria-pressed={isSelected}
-              onClick={() => setPickedDate(date)}
+              onClick={() => pickDate(date)}
             >
               {date.getDate()}
             </button>
@@ -218,9 +231,11 @@ export function CalendarPanel({ today = new Date() }: { today?: Date }) {
           <span>
             <strong>{selectedLabel}</strong>
           </span>
-          <span className="calendar-event-count">
-            {taskCount(selectedTasks.length)}
-          </span>
+          {tasksQuery.isSuccess && (
+            <span className="calendar-event-count">
+              {taskCount(selectedTasks.length)}
+            </span>
+          )}
         </div>
 
         {!organizationId && (

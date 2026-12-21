@@ -1,12 +1,15 @@
 import { ProcessSearch } from "./ProcessSearch";
-import { useSearchParams } from "react-router-dom";
-import { useMemo, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useOrganization } from "../../app/providers/OrganizationContext";
 import { useAuth } from "../../app/providers/useAuth";
 import { formatNpu, normalizeNpu } from "./number";
 import type { Notice } from "../../../supabase/functions/_shared/djen";
-import { BarForm, Deadline, OfficeTools } from "./Tools";
+import { BarForm, OfficeTools } from "./Tools";
+import { useSections } from "../../app/providers/useSections";
+import { useDjenTaskLinks } from "./useDjenTaskLinks";
+import { NoticeTasks } from "./NoticeTasks";
 import { courtGroups } from "./courts";
 import "./djen.css";
 
@@ -23,13 +26,14 @@ type Watch = {
   failed: boolean;
 };
 type Entry = Notice & {
-  task_id: string | null;
   watch_id: string;
   reviewed: boolean;
 };
 type Case = {
   id: string;
   benefit_type: string;
+  status: string;
+  stage: string;
   protocol_reference: string | null;
   clients: { full_name: string } | null;
 };
@@ -52,10 +56,21 @@ export default function DjenPage() {
   const { organization } = useOrganization();
   const { user } = useAuth();
   const [params] = useSearchParams();
+  const location = useLocation();
   const originId = params.get("caso") ?? "";
+  const publication = params.get("publicacao");
+  const pending = params.get("filtro") === "pendentes";
   return organization ? (
     <Inbox
-      key={organization.id + user?.id + originId}
+      key={JSON.stringify([
+        organization.id,
+        user?.id,
+        originId,
+        publication,
+        pending && location.key,
+      ])}
+      publication={publication}
+      jump={pending || publication !== null}
       org={organization.id}
       role={organization.role}
       originId={originId}
@@ -66,12 +81,28 @@ function Inbox({
   org,
   role,
   originId,
+  publication,
+  jump,
 }: {
+  publication: string | null;
+  jump: boolean;
   org: string;
   role: string;
   originId: string;
 }) {
   const { authClient: client, user } = useAuth();
+  const { can } = useSections();
+  const canCases = can("casos");
+  const canClients = can("clientes");
+  const canTasks = can("tarefas");
+  const { links, failed: linksFailed, retry: retryLinks } = useDjenTaskLinks();
+  const inboxSection = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (jump) {
+      inboxSection.current?.focus({ preventScroll: true });
+      inboxSection.current?.scrollIntoView?.({ block: "start" });
+    }
+  }, [jump]);
   const manager = ["admin", "owner"].includes(role);
   const cache = useQueryClient();
   const key = ["djen", org, user?.id];
@@ -107,14 +138,18 @@ function Inbox({
     },
   });
   const cases = useQuery({
-    queryKey: [...key, "cases"],
+    queryKey: [...key, "cases", canCases, canClients],
+    enabled: canCases,
+    gcTime: 0,
     queryFn: async () => {
       const all: Case[] = [];
       for (let offset = 0; ; offset += 250) {
         const { data, error } = await client!
           .from("cases")
           .select(
-            "id,benefit_type,protocol_reference,clients!cases_client_organization_fkey(full_name)",
+            canClients
+              ? "id,benefit_type,protocol_reference,status,stage,clients!cases_client_organization_fkey(full_name)"
+              : "id,benefit_type,protocol_reference,status,stage",
           )
           .eq("organization_id", org)
           .order("id")
@@ -125,10 +160,12 @@ function Inbox({
       }
     },
   });
+  const visibleCases = canCases && cases.isSuccess ? cases.data : undefined;
+  const visibleWatches = watches.isSuccess ? watches.data : undefined;
   const { byId, byNpu } = useMemo(() => {
     const byId = new Map<string, Case>();
     const byNpu = new Map<string, string[]>();
-    for (const c of cases.data ?? []) {
+    for (const c of visibleCases ?? []) {
       byId.set(c.id, c);
       const n = normalizeNpu(c.protocol_reference ?? "");
       if (!n) continue;
@@ -137,10 +174,10 @@ function Inbox({
       byNpu.set(n, ids);
     }
     return { byId, byNpu };
-  }, [cases.data]);
+  }, [visibleCases]);
   const watchesById = useMemo(
-    () => new Map(watches.data?.map((w) => [w.id, w])),
-    [watches.data],
+    () => new Map(visibleWatches?.map((w) => [w.id, w])),
+    [visibleWatches],
   );
   const originNpu = normalizeNpu(byId.get(originId)?.protocol_reference ?? "");
   function matched(n: string) {
@@ -159,16 +196,28 @@ function Inbox({
       ? selection
       : "";
   const inbox = useQuery({
-    queryKey: [...key, "inbox", reviewed, court, processFilter, page],
+    queryKey: [
+      ...key,
+      "inbox",
+      reviewed,
+      court,
+      processFilter,
+      page,
+      publication,
+    ],
     refetchInterval: 120000,
     queryFn: async () => {
+      if (publication !== null && !/^[0-9]{1,20}$/.test(publication)) return [];
       let request = client!
         .from("djen_notices")
         .select(
-          "watch_id,source_id,task_id,process_number,court,unit_name,available_on,certificate,canceled,reviewed",
+          "watch_id,source_id,process_number,court,unit_name,available_on,certificate,canceled,reviewed",
         )
-        .eq("organization_id", org)
-        .eq("reviewed", reviewed);
+        .eq("organization_id", org);
+      request =
+        publication !== null
+          ? request.eq("source_id", publication)
+          : request.eq("reviewed", reviewed);
       if (court) request = request.eq("court", court);
       if (processFilter) request = request.eq("process_number", processFilter);
       const { data, error } = await request
@@ -223,10 +272,14 @@ function Inbox({
       await cache.invalidateQueries({ queryKey: key });
     },
   });
-  const duplicate = watches.data?.some((w) => w.npu === npu);
+  const duplicate = visibleWatches?.some((w) => w.npu === npu);
   const label = (c?: Case) =>
     c
-      ? [c.clients?.full_name, c.benefit_type, c.protocol_reference]
+      ? [
+          canClients && c.clients?.full_name,
+          c.benefit_type,
+          c.protocol_reference,
+        ]
           .filter(Boolean)
           .join(" · ")
       : "Caso indisponível";
@@ -234,13 +287,66 @@ function Inbox({
     const watch = watchesById.get(row.watch_id);
     if (watch?.oab)
       return "Recebida pela OAB · Sem caso vinculado à inscrição.";
+    if (!canCases) return null;
     if (watches.isPending || cases.isPending)
       return "Consultando vínculo com o caso…";
     if (!watch?.case_id || !watch.npu || watch.npu !== row.process_number)
       return "Vínculo com o caso não confirmado.";
     return label(byId.get(watch.case_id));
   }
-  const trouble = watches.isError || cases.isError || inbox.isError;
+  const trouble =
+    watches.isError || (canCases && cases.isError) || inbox.isError;
+  function taskActions(row: Entry) {
+    if (!canTasks || !links) return null;
+    const watch = watchesById.get(row.watch_id);
+    const npu = normalizeNpu(row.process_number ?? "");
+    const ids = watch?.oab
+      ? (byNpu.get(npu) ?? [])
+      : watch?.case_id && watch.npu === npu
+        ? [watch.case_id]
+        : [];
+    const candidates = ids.flatMap((id) => {
+      const c = byId.get(id);
+      const reference = normalizeNpu(c?.protocol_reference ?? "");
+      if (
+        !c ||
+        c.status !== "active" ||
+        c.stage === "archived" ||
+        (reference && reference !== npu)
+      )
+        return [];
+      return [{ id, label: label(c) }];
+    });
+    const tasks = (links.byNotice.get(row.source_id) ?? []).map(
+      (item) => item.task_id,
+    );
+    const canCreate =
+      (manager || role === "lawyer") &&
+      canCases &&
+      canClients &&
+      !row.canceled &&
+      !!visibleCases &&
+      !!visibleWatches;
+    return (
+      <>
+        {row.canceled && tasks.length > 0 && (
+          <p role="alert">
+            Revise as tarefas vinculadas. O cancelamento não altera a agenda
+            automaticamente.
+          </p>
+        )}
+        <NoticeTasks
+          org={org}
+          source={row.source_id}
+          watchId={row.watch_id}
+          fixedCase={watch?.case_id ?? ""}
+          candidates={candidates}
+          tasks={tasks}
+          canCreate={canCreate}
+        />
+      </>
+    );
+  }
   const busy = edit.isPending;
   const canAdd =
     manager &&
@@ -300,173 +406,188 @@ function Inbox({
           número do processo.
         </p>
       )}
-      <section id="caixa-equipe">
+      <section id="caixa-equipe" ref={inboxSection} tabIndex={-1}>
         <h2>Caixa do escritório</h2>
         <p id="dj-review-scope">
           Marcar uma intimação como conferida tira a publicação da lista de
           pendências de toda a equipe. Para desfazer, abra “Conferidas” e
           selecione “Voltar para conferência”.
         </p>
-        <p>
-          Estes filtros mostram apenas os registros já recebidos. Para fazer uma
-          nova consulta, use Consultar agora.
-        </p>
-        <div className="dj-actions">
-          {[false, true].map((v) => (
-            <button
-              key={String(v)}
-              aria-pressed={v === reviewed}
-              onClick={() => {
-                showReviewed(v);
-                setPage(0);
-              }}
-            >
-              {v ? "Conferidas" : "Por conferir"}
-            </button>
-          ))}
-        </div>
-        <form
-          className="dj-national"
-          aria-label="Filtrar intimações"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const value = search.trim();
-            const parsed = normalizeNpu(value);
-            if (value && !parsed) {
-              setInvalidFilter(true);
-              return;
-            }
-            setInvalidFilter(false);
-            setSearch(parsed ? formatNpu(parsed) : "");
-            setProcessFilter(parsed);
-            setPage(0);
-          }}
-        >
-          <label>
-            Tribunal ou órgão
-            <select
-              value={court}
-              onChange={(e) => {
-                setCourt(e.target.value);
-                setPage(0);
-              }}
-            >
-              <option value="">Todos os tribunais</option>
-              {Object.entries(courtGroups).map(([group, list]) => (
-                <optgroup label={group} key={group}>
-                  {list.map((code) => (
-                    <option key={code} value={code}>
-                      {code}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          <label>
-            Processo na caixa
-            <input
-              value={search}
-              maxLength={25}
-              placeholder="Número CNJ completo"
-              aria-invalid={invalidFilter}
-              aria-describedby={invalidFilter ? "dj-filter-error" : undefined}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setInvalidFilter(false);
-              }}
-            />
-          </label>
-          <button type="submit">Filtrar processo</button>
-          {(filtered || search) && (
-            <button
-              type="button"
-              onClick={() => {
-                setCourt("");
-                setSearch("");
-                setProcessFilter("");
-                setInvalidFilter(false);
-                setPage(0);
-              }}
-            >
-              Limpar filtros
-            </button>
-          )}
-        </form>
-        {invalidFilter && (
-          <p id="dj-filter-error" role="alert">
-            Número inválido. Confira os dígitos do processo. A busca anterior
-            foi mantida.
+        {linksFailed && (
+          <p role="alert">
+            Não foi possível confirmar as tarefas vinculadas.{" "}
+            <button onClick={() => void retryLinks()}>Tentar novamente</button>
           </p>
         )}
-        {filtered && (
-          <p role="status">
-            Filtro da caixa ·{" "}
-            {[court, processFilter && formatNpu(processFilter)]
-              .filter(Boolean)
-              .join(" · ")}
-            . O acompanhamento continua para todos os cadastros ativos.
+        {publication !== null ? (
+          <p>
+            Publicação de origem ·{" "}
+            <Link to="/intimacoes?filtro=pendentes">Voltar à caixa</Link>
           </p>
+        ) : (
+          <>
+            <p>
+              Estes filtros mostram apenas os registros já recebidos. Para fazer
+              uma nova consulta, use Consultar agora.
+            </p>
+            <div className="dj-actions">
+              {[false, true].map((v) => (
+                <button
+                  key={String(v)}
+                  aria-pressed={v === reviewed}
+                  onClick={() => {
+                    showReviewed(v);
+                    setPage(0);
+                  }}
+                >
+                  {v ? "Conferidas" : "Por conferir"}
+                </button>
+              ))}
+            </div>
+            <form
+              className="dj-national"
+              aria-label="Filtrar intimações"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const value = search.trim();
+                const parsed = normalizeNpu(value);
+                if (value && !parsed) {
+                  setInvalidFilter(true);
+                  return;
+                }
+                setInvalidFilter(false);
+                setSearch(parsed ? formatNpu(parsed) : "");
+                setProcessFilter(parsed);
+                setPage(0);
+              }}
+            >
+              <label>
+                Tribunal ou órgão
+                <select
+                  value={court}
+                  onChange={(e) => {
+                    setCourt(e.target.value);
+                    setPage(0);
+                  }}
+                >
+                  <option value="">Todos os tribunais</option>
+                  {Object.entries(courtGroups).map(([group, list]) => (
+                    <optgroup label={group} key={group}>
+                      {list.map((code) => (
+                        <option key={code} value={code}>
+                          {code}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Processo na caixa
+                <input
+                  value={search}
+                  maxLength={25}
+                  placeholder="Número CNJ completo"
+                  aria-invalid={invalidFilter}
+                  aria-describedby={
+                    invalidFilter ? "dj-filter-error" : undefined
+                  }
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setInvalidFilter(false);
+                  }}
+                />
+              </label>
+              <button type="submit">Filtrar processo</button>
+              {(filtered || search) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCourt("");
+                    setSearch("");
+                    setProcessFilter("");
+                    setInvalidFilter(false);
+                    setPage(0);
+                  }}
+                >
+                  Limpar filtros
+                </button>
+              )}
+            </form>
+            {invalidFilter && (
+              <p id="dj-filter-error" role="alert">
+                Número inválido. Confira os dígitos do processo. A busca
+                anterior foi mantida.
+              </p>
+            )}
+            {filtered && (
+              <p role="status">
+                Filtro da caixa ·{" "}
+                {[court, processFilter && formatNpu(processFilter)]
+                  .filter(Boolean)
+                  .join(" · ")}
+                . O acompanhamento continua para todos os cadastros ativos.
+              </p>
+            )}
+          </>
         )}
         {inbox.isPending && <p role="status">Carregando intimações…</p>}
         {!trouble && inbox.data?.length === 0 && (
           <p>
-            {filtered
-              ? "Nenhuma intimação nesta lista com esses filtros. Confira também o estado dos acompanhamentos e as fontes oficiais."
-              : "Nenhum registro nesta lista. Verifique abaixo quando cada processo ou inscrição foi consultado."}
+            {publication !== null
+              ? "Publicação indisponível neste escritório."
+              : filtered
+                ? "Nenhuma intimação nesta lista com esses filtros. Confira também o estado dos acompanhamentos e as fontes oficiais."
+                : "Nenhum registro nesta lista. Verifique abaixo quando cada processo ou inscrição foi consultado."}
           </p>
         )}
-        {inbox.data?.slice(0, 20).map((row) => (
-          <article key={row.watch_id + row.source_id}>
-            <div>
-              <strong>
-                {row.canceled ? "Cancelamento informado · " : ""}
-                {row.court} ·{" "}
-                {row.process_number
-                  ? formatNpu(row.process_number)
-                  : "Processo"}
-              </strong>
-              <p>
-                {row.unit_name} · Disponibilização em {date(row.available_on)} ·
-                DJEN #{row.source_id}
-              </p>
-              <p>{noticeLabel(row)}</p>
-              {row.certificate && (
-                <a
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  href={
-                    "https://comunicaapi.pje.jus.br/api/v1/comunicacao/" +
-                    encodeURIComponent(row.certificate) +
-                    "/certidao"
-                  }
+        {inbox.isSuccess &&
+          inbox.data.slice(0, 20).map((row) => (
+            <article key={row.watch_id + ":" + row.source_id}>
+              <div>
+                <strong>
+                  {row.canceled ? "Cancelamento informado · " : ""}
+                  {row.court} ·{" "}
+                  {row.process_number
+                    ? formatNpu(row.process_number)
+                    : "Processo"}
+                </strong>
+                <p>
+                  {row.unit_name} · Disponibilização em {date(row.available_on)}{" "}
+                  · DJEN #{row.source_id}
+                </p>
+                {publication !== null && (
+                  <p>{row.reviewed ? "Conferida" : "Por conferir"}</p>
+                )}
+                <p>{noticeLabel(row)}</p>
+                {row.certificate && (
+                  <a
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href={
+                      "https://comunicaapi.pje.jus.br/api/v1/comunicacao/" +
+                      encodeURIComponent(row.certificate) +
+                      "/certidao"
+                    }
+                  >
+                    Abrir certidão oficial ↗
+                  </a>
+                )}
+              </div>
+              {(manager || role === "lawyer") && (
+                <button
+                  disabled={busy}
+                  aria-describedby="dj-review-scope"
+                  onClick={() => edit.mutate({ kind: "review", row })}
                 >
-                  Abrir certidão oficial ↗
-                </a>
+                  {row.reviewed
+                    ? "Voltar para conferência"
+                    : "Marcar como conferida"}
+                </button>
               )}
-            </div>
-            {(manager || role === "lawyer") && (
-              <button
-                disabled={busy}
-                aria-describedby="dj-review-scope"
-                onClick={() => edit.mutate({ kind: "review", row })}
-              >
-                {row.reviewed
-                  ? "Voltar para conferência"
-                  : "Marcar como conferida"}
-              </button>
-            )}
-            {(manager || role === "lawyer") && !row.canceled && (
-              <Deadline source={row.source_id} task={row.task_id} />
-            )}
-            {row.canceled && row.task_id && (
-              <p role="alert">
-                Revise a tarefa vinculada. O cancelamento não altera a agenda
-                automaticamente.
-              </p>
-            )}
-          </article>
-        ))}
+              {taskActions(row)}
+            </article>
+          ))}
         <div className="dj-actions">
           {page > 0 && (
             <button onClick={() => setPage(page - 1)}>Anterior</button>
@@ -479,16 +600,16 @@ function Inbox({
       <section>
         <h2>Processos e inscrições acompanhados</h2>
         {manager && <BarForm />}
-        {watches.data?.length === 0 && (
+        {visibleWatches?.length === 0 && (
           <p>O escritório ainda não acompanha processos pelo DJEN.</p>
         )}
-        {watches.data?.map((w) => (
+        {visibleWatches?.map((w) => (
           <article key={w.id}>
             <div>
               <strong>
                 {w.npu ? formatNpu(w.npu) : "OAB/" + w.uf + " " + w.oab}
               </strong>
-              {w.case_id && <p>{label(byId.get(w.case_id))}</p>}
+              {canCases && w.case_id && <p>{label(byId.get(w.case_id))}</p>}
               <b>{status(w, watches.dataUpdatedAt)}</b>
               {w.checked_at && (
                 <p>
@@ -540,7 +661,7 @@ function Inbox({
                 }}
               >
                 <option value="">Selecione o caso</option>
-                {cases.data?.map((c) => (
+                {visibleCases?.map((c) => (
                   <option key={c.id} value={c.id}>
                     {label(c)}
                   </option>
@@ -597,12 +718,12 @@ function Inbox({
         )}
       </section>
       <OfficeTools
-        cases={(cases.data ?? []).map((c) => ({
+        cases={(visibleCases ?? []).map((c) => ({
           id: c.id,
           label: label(c),
           protocol: c.protocol_reference,
         }))}
-        watches={watches.data ?? []}
+        watches={canCases ? (visibleWatches ?? []) : []}
         canEdit={manager || role === "lawyer"}
       />
     </section>
