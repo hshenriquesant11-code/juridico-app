@@ -2314,6 +2314,8 @@ button.billing-plan-card:hover,
 }
 .team-created-invite {
   display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 10px;
   border: 1px solid #d9e9df;
   border-radius: 9px;
@@ -2326,8 +2328,16 @@ button.billing-plan-card:hover,
 }
 .team-created-invite-footer span,
 .team-created-invite small {
-  color: #6f7d73;
-  font-size: 10px;
+  color: #545f57;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.team-created-invite:not([data-status="sent"]) {
+  border-color: #dedcf1;
+  background: #fff;
+}
+.team-created-invite:not([data-status="sent"]) > strong {
+  color: #5551a0;
 }
 .team-section-heading {
   margin-top: 2px;
@@ -2486,6 +2496,13 @@ button.billing-plan-card:hover,
   }
   .team-member-row {
     flex-wrap: wrap;
+  }
+  .team-invitation-row,
+  .team-created-invite-footer {
+    flex-wrap: wrap;
+  }
+  .team-invitation-row > div {
+    flex-basis: 100%;
   }
   .team-member-identity {
     flex-basis: calc(100% - 58px);

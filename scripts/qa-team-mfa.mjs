@@ -65,6 +65,7 @@ const reviewed = [
   "has_active_organization_subscription(uuid)",
   "list_organization_invitations(uuid)",
   "list_organization_members(uuid)",
+  "list_team_invitation_emails(uuid)",
   "office_sections(uuid,uuid,text[])",
   "office_trial(uuid,boolean)",
   "publish_case_document_upload(uuid)",
@@ -78,10 +79,15 @@ const reviewed = [
   "update_organization_member_role(uuid,uuid,organization_role)",
   "wa_suffix(uuid)",
 ];
+const serviceOnly = [
+  "finish_team_invitation_email(uuid,text)",
+  "reserve_team_invitation_email(uuid,uuid,text,text)",
+];
 const rpc = (
   await db.query(
     `select n.nspname as schema, p.oid::regprocedure::text as signature,
             p.prosecdef as elevated, p.prosqlbody is not null as bound,
+            has_function_privilege('service_role',p.oid,'execute') as service,
             has_function_privilege('anon',p.oid,'execute') as anonymous,
             has_function_privilege('authenticated',p.oid,'execute') as signed_in,
             p.proconfig @> array['search_path=""'] as fixed_path
@@ -93,12 +99,13 @@ const exposed = rpc.filter((fn) => fn.schema === "public");
 for (const fn of exposed.filter((fn) => fn.elevated)) {
   assert.equal(fn.anonymous || fn.signed_in, false, fn.signature);
 }
-for (const signature of reviewed) {
+for (const signature of [...reviewed, ...serviceOnly]) {
   const fn = exposed.find((item) => item.signature === signature);
   assert.ok(fn, signature);
   assert.equal(fn.elevated, false, signature);
   assert.equal(fn.anonymous, false, signature);
-  assert.equal(fn.signed_in, true, signature);
+  assert.equal(fn.signed_in, reviewed.includes(signature), signature);
+  assert.equal(fn.service, serviceOnly.includes(signature), signature);
   assert.equal(fn.fixed_path, true, signature);
   if (signature !== "has_active_organization_subscription(uuid)") {
     assert.equal(fn.bound, true, signature);
@@ -107,14 +114,17 @@ for (const signature of reviewed) {
 const internal = rpc.filter((fn) => fn.schema === "neka_guard");
 assert.deepEqual(
   internal.map((fn) => fn.signature).sort(),
-  reviewed
+  [...reviewed, ...serviceOnly]
+    .sort()
     .filter((s) => s !== "has_active_organization_subscription(uuid)")
     .map((s) => "neka_guard." + s),
 );
 for (const fn of internal) {
   assert.equal(fn.elevated, true, fn.signature);
   assert.equal(fn.anonymous, false, fn.signature);
-  assert.equal(fn.signed_in, true, fn.signature);
+  const signature = fn.signature.slice("neka_guard.".length);
+  assert.equal(fn.signed_in, reviewed.includes(signature), fn.signature);
+  assert.equal(fn.service, serviceOnly.includes(signature), fn.signature);
   assert.equal(fn.fixed_path, true, fn.signature);
 }
 for (const role of ["anon", "authenticated", "service_role"]) {
@@ -125,7 +135,7 @@ for (const role of ["anon", "authenticated", "service_role"]) {
   assert.equal(rows[0].access, false, role);
 }
 console.log(
-  "PASS — 22 operações públicas sem privilégios elevados e esquema interno isolado.",
+  `PASS — ${reviewed.length} operações autenticadas e ${serviceOnly.length} de serviço sem privilégios elevados na API. Esquema interno isolado.`,
 );
 
 const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];

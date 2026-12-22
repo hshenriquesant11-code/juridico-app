@@ -1,10 +1,11 @@
 import { SectionEditor } from "./SectionEditor";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../app/providers/useAuth";
 import { ProtectedRoute } from "../../app/providers/ProtectedRoute";
 import { useOrganization } from "../../app/providers/OrganizationContext";
+import type { OrganizationSummary } from "../../app/providers/auth-context";
 import { supabase } from "../../lib/supabase/client";
 
 type TeamRole = "owner" | "admin" | "lawyer" | "collaborator";
@@ -29,6 +30,23 @@ type CreatedInvitation = {
   token: string;
   expires_at: string;
 };
+type InvitationInput = {
+  email: string;
+  role: EditableTeamRole;
+  resendId?: string;
+};
+const emailLabels = {
+  reserved: "Envio em processamento",
+  sent: "E-mail aceito para envio",
+  failed: "Falha no envio do e-mail",
+  limited: "Limite de envios atingido",
+  unknown: "Envio de e-mail sem confirmação",
+};
+type EmailStatus = keyof typeof emailLabels;
+type InvitationEmail = {
+  invitation_id: string;
+  email_status: EmailStatus;
+};
 
 const roleLabels: Record<TeamRole, string> = {
   owner: "Proprietário",
@@ -47,6 +65,35 @@ function getClient() {
   if (!supabase)
     throw new Error("A conexão com o Supabase não está disponível.");
   return supabase;
+}
+
+async function sendInvitation({
+  invitation_id,
+  token,
+}: CreatedInvitation): Promise<EmailStatus> {
+  try {
+    const { data, error } = await getClient().functions.invoke(
+      "send-team-invite",
+      {
+        body: { invitation_id, token },
+        timeout: 15000,
+      },
+    );
+    if (error) return "unknown";
+    switch (data?.status) {
+      case "sent":
+      case "limited":
+      case "failed":
+        return data.status;
+      case "unavailable":
+        return "failed";
+      default:
+        return "unknown";
+    }
+  } catch {
+    // Uma falha de rede pode ocorrer depois que o provedor aceitou o e-mail.
+    return "unknown";
+  }
 }
 
 function formatDate(value: string): string {
@@ -71,19 +118,31 @@ function initials(value: string): string {
 
 export function TeamManagementPanel() {
   const { organization } = useOrganization();
+  if (!organization?.id) return null;
+  return (
+    <OfficeTeam
+      key={`${organization.id}:${organization.role}`}
+      organization={organization}
+    />
+  );
+}
+
+function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const organizationId = organization?.id ?? "";
-  const actorRole = organization?.role as TeamRole | undefined;
+  const organizationId = organization.id;
+  const actorRole = organization.role;
   const canManageTeam = actorRole === "owner" || actorRole === "admin";
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<EditableTeamRole>("lawyer");
   const [createdInvite, setCreatedInvite] = useState<{
     id: string;
-    organizationId: string;
+    email: string;
     url: string;
     expiresAt: string;
+    status: EmailStatus;
   } | null>(null);
+  const creating = useRef(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const membersQuery = useQuery({
@@ -116,8 +175,31 @@ export function TeamManagementPanel() {
     },
   });
 
+  const emailsQuery = useQuery({
+    queryKey: ["organization-team-emails", organizationId],
+    enabled: Boolean(
+      canManageTeam && supabase && invitationsQuery.data?.length,
+    ),
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await getClient().rpc(
+        "list_team_invitation_emails",
+        {
+          p_organization_id: organizationId,
+        },
+      );
+      if (error) throw error;
+      return new Map(
+        ((data as InvitationEmail[] | null) ?? []).map(
+          ({ invitation_id, email_status }) => [invitation_id, email_status],
+        ),
+      );
+    },
+  });
+
   const createInvitationMutation = useMutation({
-    mutationFn: async (input: { email: string; role: EditableTeamRole }) => {
+    retry: false,
+    mutationFn: async (input: InvitationInput) => {
       const { data, error } = await getClient().rpc(
         "create_organization_invitation",
         {
@@ -131,24 +213,34 @@ export function TeamManagementPanel() {
       if (!result?.token || !result.invitation_id) {
         throw new Error("O banco não retornou o link do convite.");
       }
-      return result;
-    },
-    onSuccess: (result) => {
+      // O link fica disponível mesmo com o envio lento ou indisponível.
+      // Mantemos o token no painel atual, fora do cache de mutações.
       const url = new URL("/convite/aceitar", window.location.origin);
-      url.searchParams.set("token", result.token);
+      url.hash = new URLSearchParams({ token: result.token }).toString();
       setCreatedInvite({
         id: result.invitation_id,
-        organizationId,
+        email: input.email,
         url: url.toString(),
         expiresAt: result.expires_at,
+        status: "reserved",
       });
-      setEmail("");
-      setFeedback("Convite criado. Copie o link e envie ao colaborador.");
+      if (!input.resendId) setEmail("");
+      const status = await sendInvitation(result);
+      setCreatedInvite((current) =>
+        current?.id === result.invitation_id ? { ...current, status } : current,
+      );
+    },
+    onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ["organization-team-invitations", organizationId],
       });
+      void queryClient.invalidateQueries({
+        queryKey: ["organization-team-emails", organizationId],
+      });
     },
-    onError: () => setFeedback(null),
+    onSettled: () => {
+      creating.current = false;
+    },
   });
 
   const updateRoleMutation = useMutation({
@@ -208,11 +300,29 @@ export function TeamManagementPanel() {
     },
   });
 
+  const invite = (input: InvitationInput) => {
+    if (creating.current || revokeInvitationMutation.isPending) return;
+    const replaces =
+      input.resendId ||
+      invitationsQuery.data?.some(
+        (item) =>
+          item.status === "pending" && item.email.toLowerCase() === input.email,
+      );
+    if (
+      replaces &&
+      !window.confirm(
+        `Reenviar o convite a ${input.email} como ${roleLabels[input.role]}? O link anterior perderá a validade mesmo se o envio atingir o limite. Você poderá copiar o novo link.`,
+      )
+    )
+      return;
+    creating.current = true;
+    setFeedback(null);
+    createInvitationMutation.mutate(input);
+  };
+
   const submitInvitation = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setFeedback(null);
-    setCreatedInvite(null);
-    createInvitationMutation.mutate({
+    invite({
       email: email.trim().toLowerCase(),
       role: inviteRole,
     });
@@ -228,7 +338,8 @@ export function TeamManagementPanel() {
     }
   };
 
-  if (!organizationId) return null;
+  const busy =
+    createInvitationMutation.isPending || revokeInvitationMutation.isPending;
 
   const inviteStatus = invitationsQuery.data?.find(
     (invitation) => invitation.id === createdInvite?.id,
@@ -265,8 +376,8 @@ export function TeamManagementPanel() {
           <div>
             <h3>Convidar colaborador</h3>
             <p>
-              O convite vale por 7 dias e só pode ser aceito pela conta que usa
-              o e-mail convidado.
+              A NEKA envia o convite por e-mail. Ele vale por 7 dias e só pode
+              ser aceito pela conta que usa o endereço convidado.
             </p>
           </div>
           <form className="team-invite-form" onSubmit={submitInvitation}>
@@ -274,6 +385,7 @@ export function TeamManagementPanel() {
               <span>E-mail do colaborador</span>
               <input
                 type="email"
+                disabled={busy}
                 required
                 maxLength={254}
                 autoComplete="off"
@@ -285,6 +397,7 @@ export function TeamManagementPanel() {
             <label className="team-field team-role-field">
               <span>Função</span>
               <select
+                disabled={busy}
                 value={inviteRole}
                 onChange={(event) =>
                   setInviteRole(event.target.value as EditableTeamRole)
@@ -300,44 +413,50 @@ export function TeamManagementPanel() {
             <button
               className="team-button team-button-primary"
               type="submit"
-              disabled={createInvitationMutation.isPending}
+              disabled={busy}
             >
-              {createInvitationMutation.isPending
-                ? "Gerando…"
-                : "Gerar convite"}
+              {createInvitationMutation.isPending &&
+              !createInvitationMutation.variables.resendId
+                ? "Enviando…"
+                : "Convidar por e-mail"}
             </button>
           </form>
           <p className="team-security-note">
-            O link é gerado pelo banco, armazenado apenas como hash e pode ser
-            revogado. O colaborador precisa entrar ou criar uma conta usando
-            exatamente o e-mail convidado.
+            Você pode revogar convites pendentes. Um novo convite para o mesmo
+            endereço invalida o link anterior.
           </p>
-          {createdInvite?.organizationId === organizationId &&
-            (!inviteStatus || inviteStatus === "pending") && (
-              <div className="team-created-invite" role="status">
-                <strong>Convite pronto para compartilhar</strong>
-                <input
-                  aria-label="Link do convite"
-                  readOnly
-                  value={createdInvite.url}
-                  onFocus={(event) => event.currentTarget.select()}
-                />
-                <div className="team-created-invite-footer">
-                  <span>Expira em {formatDate(createdInvite.expiresAt)}</span>
-                  <button
-                    className="team-button team-button-secondary"
-                    type="button"
-                    onClick={() => void copyInvitation()}
-                  >
-                    Copiar link
-                  </button>
-                </div>
-                <small>
-                  O envio automático de e-mail ainda não está conectado. Copie o
-                  link e envie por e-mail ou outro canal seguro.
-                </small>
+          {createdInvite && (!inviteStatus || inviteStatus === "pending") && (
+            <div
+              className="team-created-invite"
+              role="status"
+              data-status={createdInvite.status}
+            >
+              <strong>
+                {emailLabels[createdInvite.status]} · {createdInvite.email}
+              </strong>
+              <small>
+                {createdInvite.status === "sent"
+                  ? "Se o e-mail não chegar, peça à pessoa que confira o spam ou compartilhe o link com ela."
+                  : "O convite foi criado. Você pode copiar o link e compartilhá-lo com a pessoa convidada por um canal seguro."}
+              </small>
+              <input
+                aria-label="Link do convite"
+                readOnly
+                value={createdInvite.url}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+              <div className="team-created-invite-footer">
+                <span>Expira em {formatDate(createdInvite.expiresAt)}</span>
+                <button
+                  className="team-button team-button-secondary"
+                  type="button"
+                  onClick={() => void copyInvitation()}
+                >
+                  Copiar link
+                </button>
               </div>
-            )}
+            </div>
+          )}
         </div>
       )}
 
@@ -459,8 +578,11 @@ export function TeamManagementPanel() {
             <button
               className="team-refresh-button"
               type="button"
-              onClick={() => void invitationsQuery.refetch()}
-              disabled={invitationsQuery.isFetching}
+              onClick={() => {
+                void invitationsQuery.refetch();
+                if (invitationsQuery.data?.length) void emailsQuery.refetch();
+              }}
+              disabled={invitationsQuery.isFetching || emailsQuery.isFetching}
             >
               Atualizar
             </button>
@@ -476,8 +598,10 @@ export function TeamManagementPanel() {
           ) : (
             <div className="team-invitation-list">
               {(invitationsQuery.data ?? []).map((invitation) => {
-                const canRevoke =
+                const emailStatus = emailsQuery.data?.get(invitation.id);
+                const canManageInvitation =
                   invitation.status === "pending" &&
+                  invitation.role !== "owner" &&
                   (actorRole === "owner" || invitation.role !== "admin");
                 return (
                   <article className="team-invitation-row" key={invitation.id}>
@@ -492,23 +616,45 @@ export function TeamManagementPanel() {
                           ? `Expira em ${formatDate(invitation.expires_at)}`
                           : `Criado em ${formatDate(invitation.created_at)}`}
                       </small>
+                      {emailStatus && <small>{emailLabels[emailStatus]}</small>}
                     </div>
-                    {canRevoke && (
-                      <button
-                        className="team-button team-button-danger"
-                        type="button"
-                        disabled={revokeInvitationMutation.isPending}
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              `Revogar o convite de ${invitation.email}?`,
+                    {canManageInvitation && (
+                      <>
+                        <button
+                          className="team-button team-button-secondary"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            if (invitation.role !== "owner")
+                              invite({
+                                email: invitation.email,
+                                role: invitation.role,
+                                resendId: invitation.id,
+                              });
+                          }}
+                        >
+                          {createInvitationMutation.isPending &&
+                          createInvitationMutation.variables.resendId ===
+                            invitation.id
+                            ? "Reenviando…"
+                            : "Reenviar"}
+                        </button>
+                        <button
+                          className="team-button team-button-danger"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `Revogar o convite de ${invitation.email}?`,
+                              )
                             )
-                          )
-                            revokeInvitationMutation.mutate(invitation.id);
-                        }}
-                      >
-                        Revogar
-                      </button>
+                              revokeInvitationMutation.mutate(invitation.id);
+                          }}
+                        >
+                          Revogar
+                        </button>
+                      </>
                     )}
                   </article>
                 );
@@ -550,11 +696,17 @@ function InvitationPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const token = new URLSearchParams(location.search).get("token")?.trim() ?? "";
+  const fragment = new URLSearchParams(location.hash.slice(1)).get("token");
+  const token =
+    (fragment ?? new URLSearchParams(location.search).get("token"))?.trim() ??
+    "";
+  const params = new URLSearchParams({ token }).toString();
   const inviteState = {
     from: {
       pathname: "/convite/aceitar",
-      search: "?" + new URLSearchParams({ token }).toString(),
+      ...(fragment === null
+        ? { search: "?" + params }
+        : { hash: "#" + params }),
     },
   };
 
