@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSessionQueryClient } from "../../app/providers/useSessionQueryClient";
 import { useAuth } from "../../app/providers/useAuth";
@@ -71,7 +71,8 @@ function MfaForm({
   enrollment: boolean;
   onDone: () => Promise<void>;
 }) {
-  const { authClient } = useAuth();
+  const { authClient, user } = useAuth();
+  const guidanceId = useId();
   const cache = useSessionQueryClient();
   const [factor, setFactor] = useState<{
     id: string;
@@ -82,6 +83,14 @@ function MfaForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [enabled, setEnabled] = useState(false);
+  // O estado da sessão serve só para a orientação nas configurações.
+  // O acesso continua dependendo da verificação feita por MfaGate.
+  const active =
+    enrollment &&
+    (enabled ||
+      user?.factors?.some(
+        (f) => f.factor_type === "totp" && f.status === "verified",
+      ));
   async function start() {
     if (!authClient || busy) return;
     setBusy(true);
@@ -162,30 +171,43 @@ function MfaForm({
   return (
     <section aria-label="Autenticação em duas etapas">
       <h3>Autenticação em duas etapas</h3>
-      <p>
-        O autenticador é opcional. Você pode entrar com e-mail e senha. Se
-        ativar esta proteção, também precisará do código do aplicativo nos
-        próximos acessos.
-      </p>
-      {enabled ? (
-        <p role="status">Autenticador ativo nesta conta.</p>
+      {active ? (
+        <>
+          <p role="status">
+            <strong>Autenticador ativo nesta conta.</strong>
+          </p>
+          <p>
+            Antes de trocar de celular, transfira o autenticador e confira o
+            acesso no novo aparelho. Redefinir a senha não substitui o código.
+          </p>
+        </>
       ) : !factor ? (
-        <button
-          className="primary-button"
-          disabled={busy || !authClient}
-          onClick={() => void start()}
-        >
-          {enrollment
-            ? "Configurar autenticador"
-            : "Confirmar com autenticador"}
-        </button>
+        <>
+          <p id={guidanceId}>
+            {enrollment
+              ? "Recomendamos ativar esta proteção opcional. Mesmo que alguém descubra sua senha, precisará também do código do aplicativo para entrar. Use um dispositivo ao qual só você tenha acesso."
+              : "Para concluir o acesso, confirme sua identidade com o aplicativo autenticador desta conta."}
+          </p>
+          <button
+            className="primary-button"
+            aria-describedby={guidanceId}
+            disabled={busy || !authClient}
+            onClick={() => void start()}
+          >
+            {enrollment
+              ? "Configurar autenticador"
+              : "Confirmar com autenticador"}
+          </button>
+        </>
       ) : (
         <form onSubmit={confirm}>
+          <p id={guidanceId}>
+            {factor.qr
+              ? "Escaneie o QR com o autenticador. Você precisará do aplicativo nos próximos acessos. Nunca compartilhe o QR, a chave ou os códigos, nem com o suporte."
+              : "Digite o código atual do aplicativo. Nunca o compartilhe, nem com o suporte."}
+          </p>
           {factor.qr && (
             <>
-              <p>
-                Escaneie no seu aplicativo autenticador e confirme o código.
-              </p>
               <img
                 width="180"
                 height="180"
@@ -201,6 +223,7 @@ function MfaForm({
           <label className="auth-field">
             Código de seis dígitos
             <input
+              aria-describedby={guidanceId}
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               inputMode="numeric"

@@ -53,7 +53,7 @@ async function openLab() {
 }
 const db = await openLab();
 
-// Revisar a lista antes de expor uma nova operação privilegiada no esquema público.
+// Contrato da API. Uma nova função privilegiada nunca deve ficar acessível em public.
 const reviewed = [
   "accept_organization_invitation(text)",
   "client_identity(uuid,uuid)",
@@ -78,25 +78,55 @@ const reviewed = [
   "update_organization_member_role(uuid,uuid,organization_role)",
   "wa_suffix(uuid)",
 ];
-const exposed = (
-  await db.query(`
-  select p.oid::regprocedure::text as signature,
-         has_function_privilege('anon',p.oid,'execute') as anonymous,
-         has_function_privilege('authenticated',p.oid,'execute') as signed_in,
-         p.proconfig @> array['search_path=""'] as fixed_path
-  from pg_proc p join pg_namespace n on p.pronamespace=n.oid
-  where n.nspname='public' and p.prosecdef and p.prokind='f'
-    and (has_function_privilege('anon',p.oid,'execute')
-         or has_function_privilege('authenticated',p.oid,'execute'))
-`)
+const rpc = (
+  await db.query(
+    `select n.nspname as schema, p.oid::regprocedure::text as signature,
+            p.prosecdef as elevated, p.prosqlbody is not null as bound,
+            has_function_privilege('anon',p.oid,'execute') as anonymous,
+            has_function_privilege('authenticated',p.oid,'execute') as signed_in,
+            p.proconfig @> array['search_path=""'] as fixed_path
+       from pg_proc p join pg_namespace n on p.pronamespace = n.oid
+      where p.prokind='f' and n.nspname in ('public','neka_guard')`,
+  )
 ).rows;
-assert.deepEqual(exposed.map((r) => r.signature).sort(), reviewed);
-for (const fn of exposed) {
+const exposed = rpc.filter((fn) => fn.schema === "public");
+for (const fn of exposed.filter((fn) => fn.elevated)) {
+  assert.equal(fn.anonymous || fn.signed_in, false, fn.signature);
+}
+for (const signature of reviewed) {
+  const fn = exposed.find((item) => item.signature === signature);
+  assert.ok(fn, signature);
+  assert.equal(fn.elevated, false, signature);
+  assert.equal(fn.anonymous, false, signature);
+  assert.equal(fn.signed_in, true, signature);
+  assert.equal(fn.fixed_path, true, signature);
+  if (signature !== "has_active_organization_subscription(uuid)") {
+    assert.equal(fn.bound, true, signature);
+  }
+}
+const internal = rpc.filter((fn) => fn.schema === "neka_guard");
+assert.deepEqual(
+  internal.map((fn) => fn.signature).sort(),
+  reviewed
+    .filter((s) => s !== "has_active_organization_subscription(uuid)")
+    .map((s) => "neka_guard." + s),
+);
+for (const fn of internal) {
+  assert.equal(fn.elevated, true, fn.signature);
   assert.equal(fn.anonymous, false, fn.signature);
   assert.equal(fn.signed_in, true, fn.signature);
   assert.equal(fn.fixed_path, true, fn.signature);
 }
-console.log("PASS — Permissões das funções privilegiadas revisadas.");
+for (const role of ["anon", "authenticated", "service_role"]) {
+  const { rows } = await db.query(
+    "select has_schema_privilege($1::name,'neka_guard','USAGE,CREATE') as access",
+    [role],
+  );
+  assert.equal(rows[0].access, false, role);
+}
+console.log(
+  "PASS — 22 operações públicas sem privilégios elevados e esquema interno isolado.",
+);
 
 const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
 const role = async (name, user = "") => {
