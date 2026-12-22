@@ -91,7 +91,7 @@ function useAuthReturn() {
   const location = useLocation();
   const from = (location.state as { from?: ReturnLocation } | null)?.from;
   const returnPath = getSafeReturnPath(from);
-  const invitationState = returnPath.startsWith("/convite/aceitar?")
+  const invitationState = /^\/convite\/aceitar[?#]/.test(returnPath)
     ? { from }
     : undefined;
   return { returnPath, invitationState };
