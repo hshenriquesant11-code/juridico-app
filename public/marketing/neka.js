@@ -67,6 +67,9 @@ function updateSample() {
     ? "Conferida pela equipe"
     : "Pendente na equipe";
   dot.hidden = checkDemo.disabled;
+  document.querySelector("[data-nia-notices]").textContent = checkDemo.disabled
+    ? "0"
+    : "1";
   result.textContent = readDemo.disabled
     ? checkDemo.disabled
       ? "Tudo conferido. O aviso foi lido e a equipe não tem mais essa pendência."
@@ -136,20 +139,34 @@ const detail = document.querySelector("#detail");
 const heading = detail.querySelector("h2");
 const list = detail.querySelector(".records");
 const items = document.querySelector(".todos");
-const checks = Array.from(items.querySelectorAll("input"));
 const buttons = Array.from(demo.querySelectorAll(".modules button"));
 function updateCounts() {
+  const checks = Array.from(items.querySelectorAll("input"));
   const remaining = checks.filter((check) => !check.checked);
   document.querySelector("[data-count]").textContent = String(
     remaining.length,
   ).padStart(2, "0");
-  const today = checks.slice(0, 2).filter((check) => !check.checked).length;
-  document.querySelector("[data-today]").textContent = [
+  const dueToday = (check) => check.closest("[data-due='today']");
+  const today = remaining.filter(dueToday).length;
+  const message = [
     "Tudo concluído por hoje",
     "1 tarefa para hoje",
     "2 tarefas para hoje",
   ][today];
+  document.querySelector("[data-today]").textContent = message;
+  document.querySelector("[data-nia-greeting]").textContent = today
+    ? "Você tem " + message + "."
+    : message + "!";
+  document.querySelector("[data-nia-today]").textContent = today;
+  // Só há tarefas de hoje e amanhã. No domingo, amanhã já é outra semana.
+  const week = now.getDay() === 0 ? checks.filter(dueToday) : checks;
+  const done = week.filter((check) => check.checked).length;
+  document.querySelector("[data-nia-pending]").textContent = week.length - done;
+  document.querySelector("[data-nia-done]").textContent = done;
+  document.querySelector("[data-nia-next]").textContent =
+    remaining.length - today;
 }
+updateCounts();
 items.addEventListener("change", updateCounts);
 function showView(id) {
   const active = buttons.find((button) => button.dataset.open === id);
@@ -202,7 +219,9 @@ demo.addEventListener("click", (event) => {
   if (item) showView(item.dataset.open);
 });
 document.querySelector("#reset").addEventListener("click", () => {
-  checks.forEach((check) => (check.checked = false));
+  niaTask.remove();
+  items.querySelectorAll("input").forEach((check) => (check.checked = false));
+  showNia("day");
   readDemo.disabled = checkDemo.disabled = false;
   updateSample();
   updateCounts();
@@ -215,6 +234,92 @@ document.querySelector("#tryNotice").addEventListener("click", (event) => {
   updateSample();
   showView("intimacoes");
 });
+
+// Os exemplos da NIA usam apenas o estado da demonstração acima.
+const niaFigure = document.querySelector("#niaResult .nia-figure");
+const niaChoices = document.querySelectorAll("[data-nia-demo]");
+const niaPanels = document.querySelectorAll("[data-nia-panel]");
+const niaPoses = {
+  day: "07-lembrete",
+  week: "04-concentracao",
+  guide: "02-orientacao",
+  draft: "03-anotacao",
+  saved: "05-conclusao",
+};
+const niaTask = items.lastElementChild.cloneNode(true);
+niaTask.querySelector("span").textContent =
+  document.querySelector("#niaTaskTitle").textContent;
+const niaSave = document.querySelector("#niaSave");
+const taskIntro = document.querySelector('[data-nia-panel="task"] .nia-intro');
+const draftMessage = taskIntro.querySelector("p").textContent;
+function showNia(view) {
+  const saved = niaTask.isConnected;
+  const pose = {
+    day: "day",
+    week: "week",
+    documents: "guide",
+    task: saved ? "saved" : "draft",
+  }[view];
+  for (const button of niaChoices)
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.niaDemo === view),
+    );
+  for (const panel of niaPanels) panel.hidden = panel.dataset.niaPanel !== view;
+  taskIntro.querySelector("h3").textContent = saved
+    ? "Tarefa salva!"
+    : "Criar uma tarefa";
+  taskIntro.querySelector("p").textContent = saved
+    ? "O retorno já aparece na lista de tarefas desta demonstração."
+    : draftMessage;
+  niaSave.textContent = saved ? "Ver tarefas" : "Salvar tarefa";
+  niaFigure.dataset.pose = pose;
+  niaFigure.querySelector("img").src = "/nia/" + niaPoses[pose] + ".webp";
+  for (const animation of niaFigure.getAnimations?.({ subtree: true }) ?? [])
+    animation.currentTime = 0;
+}
+for (const button of niaChoices)
+  button.addEventListener("click", () => showNia(button.dataset.niaDemo));
+document.querySelector(".nia-choices").hidden = false;
+niaSave.addEventListener("click", () => {
+  if (niaTask.isConnected) return showView("tarefas");
+  niaTask.querySelector("input").checked = false;
+  items.append(niaTask);
+  updateCounts();
+  showNia("task");
+});
+
+// Carrega a folha de 17 quadros quando a personagem entra na tela.
+// A pose estática continua visível se a imagem não puder ser decodificada.
+function prepareNiaMotion() {
+  const motion = window.matchMedia?.("(prefers-reduced-motion: no-preference)");
+  if (!motion || !window.IntersectionObserver) return;
+  let sheet;
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting || !motion.matches) continue;
+      observer.unobserve(entry.target);
+      if (!sheet) {
+        const image = new Image();
+        image.src = "/nia/movimentos.webp";
+        sheet = image.decode();
+      }
+      sheet
+        .then(() => entry.target.classList.add("nia-motion"))
+        .catch(() => {});
+    }
+  });
+  function sync() {
+    observer.disconnect();
+    if (motion.matches)
+      document
+        .querySelectorAll(".nia-figure")
+        .forEach((el) => observer.observe(el));
+  }
+  sync();
+  motion.addEventListener("change", sync);
+}
+prepareNiaMotion();
 
 // Count each stage once per visible page load. No cookies, storage or free-form URLs.
 // Only publishable browser keys. A preview must never write to production.
@@ -311,7 +416,7 @@ function measureSite() {
       if (
         event.target instanceof Element &&
         event.target.closest(
-          '.demo button, .demo input, #tryNotice, .ctas a[href="#plataforma"]',
+          '.demo button, .demo input, .nia-link, #nia button, #tryNotice, .ctas a[href="#plataforma"]',
         )
       )
         record("demo");

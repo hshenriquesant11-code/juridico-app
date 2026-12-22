@@ -96,6 +96,10 @@
       <symbol id="reset-icon" viewBox="0 0 24 24">
         <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
       </symbol>
+      <symbol id="search" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="7" />
+        <path d="m15 15 6 6" />
+      </symbol>
     </svg>
     <a class="skip" href="#conteudo">Ir ao conteúdo</a>
     <header>
@@ -106,7 +110,7 @@
           ></a
         >
         <nav id="menu" aria-label="Navegação principal">
-          <a href="#plataforma">Plataforma</a
+          <a href="#plataforma">Plataforma</a><a href="#nia">NIA</a
           ><a href="#intimacoes">Intimações</a><a href="#recursos">Recursos</a
           ><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a>
         </nav>
@@ -226,6 +230,16 @@
                         Abrir tarefas <svg><use href="#arrow" /></svg>
                       </button>
                     </div>
+                    <a class="nia-link" href="#nia">
+                      <span class="nia-figure" data-pose="welcome" aria-hidden="true">
+                        <img src="/nia/01-boas-vindas.webp" alt="" loading="lazy" width="64" height="56" />
+                      </span>
+                      <span>
+                        <strong>Oi, sou a NIA!</strong>
+                        <span data-nia-greeting>Você tem 2 tarefas para hoje.</span>
+                      </span>
+                      <b>Conheça a NIA <svg aria-hidden="true"><use href="#arrow" /></svg></b>
+                    </a>
                     <div class="counters">
                       <button data-open="leads">
                         Leads ativos<svg><use href="#leads" /></svg><b>08</b>
@@ -251,12 +265,12 @@
                           </button>
                         </h3>
                         <div class="todos">
-                          <label
+                          <label data-due="today"
                             ><input type="checkbox" /><span
                               >Revisar contrato de locação</span
                             ><small>Hoje</small></label
                           >
-                          <label
+                          <label data-due="today"
                             ><input type="checkbox" /><span
                               >Enviar proposta de honorários</span
                             ><small>Hoje</small></label
@@ -327,6 +341,98 @@
             cadastro estão disponíveis abaixo.</noscript
           >
         </div>
+      </section>
+
+      <section class="section wrap nia-layout" id="nia" aria-labelledby="nia-title">
+        <div class="copy">
+          <span class="eyeline">Assistente da NEKA</span>
+          <h2 id="nia-title">Conheça a <em>NIA.</em></h2>
+          <p>
+            A NIA resume suas pendências e mostra como encontrar documentos
+            e criar tarefas. Você confirma cada ação.
+          </p>
+          <div class="nia-choices" role="group" aria-label="Experimente a NIA" hidden>
+            <button data-nia-demo="day" aria-pressed="true" aria-controls="niaResult">
+              <svg aria-hidden="true"><use href="#grid" /></svg>Resumo do dia
+            </button>
+            <button data-nia-demo="week" aria-pressed="false" aria-controls="niaResult">
+              <svg aria-hidden="true"><use href="#date" /></svg>Minha semana
+            </button>
+            <button data-nia-demo="documents" aria-pressed="false" aria-controls="niaResult">
+              <svg aria-hidden="true"><use href="#search" /></svg>Localizar documentos
+            </button>
+            <button data-nia-demo="task" aria-pressed="false" aria-controls="niaResult">
+              <svg aria-hidden="true"><use href="#check" /></svg>Criar uma tarefa
+            </button>
+          </div>
+        </div>
+        <div class="nia-preview">
+          <div id="niaResult" aria-live="polite" aria-atomic="true">
+            <div class="nia-figure" data-pose="day" aria-hidden="true">
+              <img src="/nia/07-lembrete.webp" alt="" loading="lazy" width="64" height="56" />
+            </div>
+            <div data-nia-panel="day">
+              <div class="nia-intro">
+                <h3>Resumo do dia</h3>
+                <p>Ana, veja o que precisa da sua atenção hoje.</p>
+              </div>
+              <div class="nia-card">
+                <dl class="nia-rows">
+                  <div><dt>Tarefas para hoje</dt><dd data-nia-today>2</dd></div>
+                  <div><dt>Tarefas atrasadas</dt><dd>0</dd></div>
+                  <div><dt>Intimações por conferir</dt><dd data-nia-notices>1</dd></div>
+                </dl>
+              </div>
+            </div>
+            <div data-nia-panel="week" hidden>
+              <div class="nia-intro">
+                <h3>Minha semana</h3>
+                <p>Confira o que vence de segunda a domingo e nos próximos 7 dias.</p>
+              </div>
+              <div class="nia-card">
+                <dl class="nia-rows">
+                  <div><dt>Pendentes nesta semana</dt><dd data-nia-pending></dd></div>
+                  <div><dt>Concluídas com vencimento nesta semana</dt><dd data-nia-done></dd></div>
+                  <div><dt>Pendentes nos próximos 7 dias</dt><dd data-nia-next></dd></div>
+                </dl>
+              </div>
+            </div>
+            <div data-nia-panel="documents" hidden>
+              <div class="nia-intro">
+                <h3>Localizar documentos</h3>
+                <p>Em Documentos, busque pelo cliente ou pelo nome do arquivo.</p>
+              </div>
+              <div class="nia-card">
+                <div class="nia-search">
+                  <svg aria-hidden="true"><use href="#search" /></svg>
+                  <span>André Pires</span>
+                </div>
+                <small>1 documento encontrado</small>
+                <div class="nia-file">
+                  <svg aria-hidden="true"><use href="#file" /></svg>
+                  <div><strong>Contrato de locação.pdf</strong>André Pires</div>
+                </div>
+              </div>
+            </div>
+            <div data-nia-panel="task" hidden>
+              <div class="nia-intro">
+                <h3>Criar uma tarefa</h3>
+                <p>Em Tarefas, escolha “Nova tarefa”. Confira o título e a data.</p>
+              </div>
+              <div class="nia-card">
+                <dl class="nia-rows">
+                  <div><dt>Título</dt><dd id="niaTaskTitle">Ligar para André Pires</dd></div>
+                  <div><dt>Vencimento</dt><dd>Amanhã</dd></div>
+                </dl>
+                <button class="btn compact" id="niaSave">Salvar tarefa</button>
+              </div>
+            </div>
+          </div>
+          <small>Demonstração com dados fictícios</small>
+        </div>
+        <a class="btn" href="/cadastro"
+          >Testar 7 dias grátis <svg aria-hidden="true"><use href="#arrow" /></svg
+        ></a>
       </section>
 
       <section

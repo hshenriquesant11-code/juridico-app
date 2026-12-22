@@ -21,12 +21,20 @@ if (page.includes("noindex") || !page.includes(`href="${app}/cadastro"`))
   );
 
 mkdirSync(join(out, "marketing"), { recursive: true });
+mkdirSync(join(out, "nia"), { recursive: true });
 for (const asset of [
   "favicon.svg",
   "neka-arcadas.svg",
   "marketing/neka.css",
   "marketing/neka.js",
   "marketing/portico.svg",
+  "nia/01-boas-vindas.webp",
+  "nia/02-orientacao.webp",
+  "nia/03-anotacao.webp",
+  "nia/04-concentracao.webp",
+  "nia/05-conclusao.webp",
+  "nia/07-lembrete.webp",
+  "nia/movimentos.webp",
 ]) {
   copyFileSync(join("public", asset), join(out, asset));
 }

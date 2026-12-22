@@ -275,3 +275,138 @@
     margin: 0 0 6px;
   }
 }
+
+.nia-actions button,
+.nia-history button,
+.nia-teaser span {
+  gap: 6px;
+}
+.nia-new-label,
+.nia-teaser span,
+.nia-news time,
+.nia-history > span {
+  color: #6345a1;
+  font-size: 12px;
+  font-weight: 650;
+}
+.nia-new-label {
+  background: #eee7ff;
+  border-radius: 20px;
+  padding: 2px 7px;
+}
+.nia-teaser {
+  margin-top: 14px;
+  padding: 8px 0 0;
+  border-top: 1px solid #e5def4;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  clear: both;
+}
+.nia-teaser span {
+  display: inline-flex;
+  align-items: center;
+}
+.nia-teaser strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.nia-teaser > div {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+}
+.nia-teaser button:first-child {
+  background: #eee7ff;
+}
+.nia-teaser button:first-child:hover {
+  background: #e3d8ff;
+}
+.nia-news h2:focus-visible {
+  outline: 2px solid #9075d0;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+@media (min-width: 621px) {
+  .nia-news h2 {
+    width: fit-content;
+    max-width: calc(100% - 82px);
+  }
+}
+.nia-news article {
+  clear: both;
+  margin: 12px 0 8px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #e6def9;
+  border-radius: 12px;
+}
+.nia-news h3 {
+  font-size: 16px;
+  color: #392658;
+  margin: 3px 0 6px;
+}
+.nia-news ul {
+  padding-left: 19px;
+  margin: 8px 0 0;
+  color: #544c66;
+}
+.nia-news li + li,
+.nia-news p + p {
+  margin-top: 4px;
+}
+.nia-news li::marker {
+  color: #8263c2;
+}
+.nia-news .nia-actions:empty {
+  display: none;
+}
+.nia-history {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  padding: 0 4px;
+}
+.nia-history button {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.nia-history small {
+  font-size: 12px;
+  color: #635975;
+  font-weight: 500;
+}
+.nia-news .nia-sync {
+  font-size: 13px;
+  margin: 6px 0;
+}
+.nia-news button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+@media (max-width: 620px) {
+  .nia-teaser {
+    gap: 7px;
+    padding-top: 12px;
+  }
+  .nia-teaser > div {
+    margin-left: 0;
+  }
+  .nia-news h2:focus-visible {
+    outline: 2px solid #9075d0;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  @media (min-width: 621px) {
+    .nia-news h2 {
+      width: fit-content;
+      max-width: calc(100% - 82px);
+    }
+  }
+  .nia-news article {
+    padding: 12px;
+  }
+}

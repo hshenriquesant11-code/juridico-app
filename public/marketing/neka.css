@@ -1560,3 +1560,389 @@ footer small {
     padding-inline: 10px;
   }
 }
+
+/* NIA no painel e na demonstração guiada. */
+.nia-figure {
+  display: block;
+  position: relative;
+  flex: none;
+  width: 64px;
+  aspect-ratio: 8 / 7;
+}
+.nia-figure img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.nia-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 7px 20px 7px 10px;
+  color: var(--sub);
+  border: 1px solid #dfd7f8;
+  border-radius: 13px;
+  background:
+    radial-gradient(ellipse 170px 105px at left center, #ece3ff, transparent),
+    #fdfcff;
+}
+.nia-link:hover {
+  border-color: #a794e5;
+}
+.nia-link strong {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  margin-bottom: 2px;
+}
+.nia-link b {
+  margin-left: auto;
+  color: var(--violet);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.nia-link svg {
+  margin-left: 4px;
+}
+.nia-layout {
+  display: grid;
+  grid-template-columns: 0.92fr 1fr;
+  column-gap: 8%;
+  row-gap: 28px;
+  align-items: end;
+}
+.nia-layout .copy p {
+  max-width: 465px;
+  text-wrap: pretty;
+}
+.nia-layout > .btn {
+  justify-self: start;
+  align-self: start;
+}
+.nia-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 26px;
+}
+.nia-choices button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #dad6e9;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.nia-choices svg {
+  color: var(--violet);
+  width: 20px;
+  height: 20px;
+}
+.nia-choices button:hover {
+  border-color: #a28cde;
+}
+.nia-choices button[aria-pressed="true"] {
+  color: #4e319f;
+  background: #f2edff;
+  border-color: #8669d8;
+  box-shadow: inset 0 0 0 1px #8669d8;
+  font-weight: 700;
+}
+.nia-preview {
+  grid-area: 1 / 2 / 3;
+  align-self: center;
+  border: 1px solid #e0daf5;
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse at left top, #e9dfff, transparent 65%),
+    linear-gradient(155deg, #faf8ff, #f3f0ff);
+  box-shadow: 0 20px 48px -20px #3c25783b;
+  padding: 0 20px 16px;
+}
+.nia-preview > small {
+  display: block;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--sub);
+  text-align: center;
+}
+#niaResult {
+  position: relative;
+  --nia-head: 160px;
+}
+#niaResult::before {
+  content: "";
+  position: absolute;
+  inset: 12px auto auto 0;
+  width: 165px;
+  height: calc(var(--nia-head) - 24px);
+  background: radial-gradient(#7155c348 1px, transparent 1.25px) 0 0 / 12px 12px;
+  mask-image: radial-gradient(ellipse, black 25%, transparent 74%);
+}
+#niaResult .nia-figure {
+  width: 128px;
+  position: absolute;
+  left: 14px;
+  top: calc(var(--nia-head) / 2 - 56px);
+}
+.nia-intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--nia-head);
+  padding: 16px 12px 16px 165px;
+}
+.nia-intro h3 {
+  font-size: clamp(22px, 2vw, 27px);
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+.nia-intro p {
+  font-size: 15px;
+  line-height: 1.5;
+  margin-top: 7px;
+  text-wrap: pretty;
+}
+.nia-card {
+  background: white;
+  border-radius: 16px;
+  padding: 12px 22px;
+  min-height: 208px;
+  box-shadow: 0 4px 16px #42238309;
+}
+.nia-card small {
+  display: block;
+  margin-top: 18px;
+  color: var(--sub);
+}
+.nia-rows {
+  margin: 0;
+}
+.nia-rows div,
+.nia-file,
+.nia-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nia-rows div {
+  min-height: 58px;
+  justify-content: space-between;
+  padding-block: 8px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.nia-rows div + div {
+  border-top: 1px solid #eeebf6;
+}
+.nia-rows dd {
+  margin: 0;
+  padding: 5px;
+  min-width: 36px;
+  border-radius: 10px;
+  background: #f1edff;
+  color: #5338a8;
+  font-size: 18px;
+  text-align: center;
+  font-weight: 700;
+}
+[data-nia-panel="task"] dd {
+  background: transparent;
+  padding: 0;
+  text-align: right;
+  color: var(--ink);
+  font-size: 15px;
+}
+#niaSave {
+  margin-top: 6px;
+}
+.nia-search {
+  margin-top: 6px;
+  border: 1px solid #baace2;
+  box-shadow: 0 0 0 3px #f1ecff;
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 15px;
+}
+.nia-search svg {
+  color: var(--violet);
+}
+.nia-file {
+  margin-top: 10px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.nia-file strong {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.nia-file svg {
+  color: #6243ba;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  background: #f1ecff;
+  border-radius: 12px;
+}
+@media (max-width: 1120px) {
+  .nia-layout {
+    column-gap: 4%;
+  }
+  .nia-choices button {
+    font-size: 14px;
+    padding-inline: 10px;
+    gap: 7px;
+  }
+}
+@media (max-width: 870px) {
+  .nia-layout {
+    grid-template-columns: 1fr;
+    max-width: 560px;
+    gap: 22px;
+  }
+  .nia-layout .copy p {
+    max-width: none;
+  }
+  .nia-preview {
+    grid-area: auto;
+  }
+}
+@media (max-width: 560px), (min-width: 871px) and (max-width: 1040px) {
+  .nia-preview {
+    padding-inline: 12px;
+    border-radius: 20px;
+  }
+  #niaResult {
+    --nia-head: 148px;
+  }
+  #niaResult .nia-figure {
+    width: 96px;
+    left: 0;
+    top: calc(var(--nia-head) / 2 - 42px);
+  }
+  #niaResult::before {
+    width: 90px;
+  }
+  .nia-intro {
+    padding-inline: 103px 4px;
+  }
+  .nia-intro p {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .nia-card {
+    padding-inline: 16px;
+    min-height: 190px;
+  }
+  .nia-rows div {
+    min-height: 54px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 560px) {
+  .nia-link {
+    font-size: 12px;
+    margin-top: 10px;
+    padding: 8px;
+    gap: 6px;
+  }
+  .nia-link strong {
+    font-size: 14px;
+  }
+  .nia-link .nia-figure {
+    width: 48px;
+  }
+  .nia-link b {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    font-size: 0;
+    background: #ede7fd;
+    border-radius: 9px;
+    flex: none;
+  }
+  .nia-link svg {
+    margin: 0;
+    width: 16px;
+    height: 16px;
+  }
+  .nia-choices {
+    margin-top: 20px;
+    gap: 8px;
+  }
+  .nia-choices button {
+    line-height: 1.25;
+    padding-block: 11px;
+    min-height: 56px;
+  }
+  .nia-layout > .btn {
+    justify-self: stretch;
+  }
+}
+@media (max-width: 359px) {
+  #niaResult .nia-figure {
+    width: 64px;
+    top: calc(var(--nia-head) / 2 - 28px);
+  }
+  .nia-intro {
+    padding-inline: 72px 0;
+  }
+}
+@media (max-width: 390px) {
+  .nia-intro h3 {
+    font-size: 20px;
+  }
+  .nia-choices button {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .nia-choices svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nia-motion[data-pose="guide"] {
+    --nia-row: 16.666667%;
+  }
+  .nia-motion[data-pose="draft"] {
+    --nia-row: 33.333333%;
+  }
+  .nia-motion[data-pose="week"] {
+    --nia-row: 50%;
+  }
+  .nia-motion[data-pose="saved"] {
+    --nia-row: 66.666667%;
+  }
+  .nia-motion[data-pose="day"] {
+    --nia-row: 100%;
+  }
+  .nia-motion::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    image-rendering: pixelated;
+    background: url("/nia/movimentos.webp") no-repeat 0 var(--nia-row, 0%);
+    background-size: 1700% 700%;
+    animation: nia-frames 1.6s steps(16, end) both;
+  }
+  .nia-motion img {
+    visibility: hidden;
+  }
+}
+@keyframes nia-frames {
+  to {
+    background-position-x: 100%;
+  }
+}
