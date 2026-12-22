@@ -55,6 +55,7 @@ const db = await openLab();
 
 // Contrato da API. Uma nova função privilegiada nunca deve ficar acessível em public.
 const reviewed = [
+  "nia_help(uuid,text)",
   "accept_organization_invitation(text)",
   "client_identity(uuid,uuid)",
   "create_djen_task(uuid,text,uuid,uuid,text,date,uuid,uuid,integer)",

@@ -1,3 +1,4 @@
+import { AskNia } from "./AskNia";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useSections } from "../../app/providers/useSections";
@@ -346,6 +347,7 @@ export default function Nia({
         {screen === "help" && (
           <>
             <h2>Por onde começamos?</h2>
+            <AskNia key={key} org={org} can={can} />
             <p>
               Eu sigo os passos da tela e só mostro o que seu perfil pode
               consultar. Você confirma cada ação.
