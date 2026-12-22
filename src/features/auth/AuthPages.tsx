@@ -8,22 +8,28 @@ import {
 } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { z } from "zod";
+import { checkPasswordList, predictablePassword } from "./passwordPolicy";
 import { readVisit, rememberVisit } from "./attribution";
 import { useAuth } from "../../app/providers/useAuth";
 
 const emailSchema = z.string().trim().email("Informe um e-mail válido.");
 const passwordHint =
-  "Use pelo menos 15 caracteres, com maiúscula, minúscula, número e símbolo.";
-const passwordSchema = z
-  .string()
-  .refine(
-    (value) => Array.from(value).length >= 15,
-    "A senha deve ter pelo menos 15 caracteres.",
-  )
-  .regex(/[A-Z]/, "Inclua uma letra maiúscula de A a Z.")
-  .regex(/[a-z]/, "Inclua uma letra minúscula de a a z.")
-  .regex(/[0-9]/, "Inclua um número na senha.")
-  .regex(/[!-/:-@[-\x60{-~]/, "Inclua um símbolo como !, @ ou #.");
+  "Use pelo menos 15 caracteres, com maiúscula, minúscula, número e símbolo. Evite sequências e repetições.";
+const passwordSchema = (email?: string) =>
+  z
+    .string()
+    .refine(
+      (value) => Array.from(value).length >= 15,
+      "A senha deve ter pelo menos 15 caracteres.",
+    )
+    .regex(/[A-Z]/, "Inclua uma letra maiúscula de A a Z.")
+    .regex(/[a-z]/, "Inclua uma letra minúscula de a a z.")
+    .regex(/[0-9]/, "Inclua um número na senha.")
+    .regex(/[!-/:-@[-\x60{-~]/, "Inclua um símbolo como !, @ ou #.")
+    .refine(
+      (value) => !predictablePassword(value, email),
+      "Essa senha é previsível. Escolha uma frase exclusiva com palavras diferentes ou use um gerenciador de senhas.",
+    );
 
 function NewPasswordField({
   label,
@@ -410,6 +416,8 @@ export function RegisterPage() {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
     setError(null);
     const schema = z
       .object({
@@ -419,7 +427,7 @@ export function RegisterPage() {
           .min(2, "Informe seu nome completo.")
           .max(120, "O nome é muito longo."),
         email: emailSchema,
-        password: passwordSchema,
+        password: passwordSchema(email),
         confirmation: z.string(),
         accepted: z.literal(true, {
           error: "É necessário aceitar os termos e a política de privacidade.",
@@ -444,6 +452,12 @@ export function RegisterPage() {
     }
     setBusy(true);
     try {
+      const problem = await checkPasswordList(parsed.data.password);
+      if (!form.isConnected) return;
+      if (problem) {
+        setError(problem);
+        return;
+      }
       const result = await signUp(
         parsed.data.fullName,
         parsed.data.email,
@@ -735,9 +749,14 @@ export function ResetPasswordPage() {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
     setError(null);
     const schema = z
-      .object({ password: passwordSchema, confirmation: z.string() })
+      .object({
+        password: passwordSchema(user.email),
+        confirmation: z.string(),
+      })
       .refine((value) => value.password === value.confirmation, {
         path: ["confirmation"],
         message: "As senhas não coincidem.",
@@ -749,6 +768,12 @@ export function ResetPasswordPage() {
     }
     setBusy(true);
     try {
+      const problem = await checkPasswordList(parsed.data.password);
+      if (!form.isConnected) return;
+      if (problem) {
+        setError(problem);
+        return;
+      }
       await updatePassword(parsed.data.password);
       setSuccess(true);
     } catch (cause) {

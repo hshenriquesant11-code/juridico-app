@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetOperationalFixtures } from "./operationalRepositoryMock";
@@ -34,6 +34,15 @@ describe("páginas de autenticação", () => {
     ).toBeInTheDocument();
   });
 
+  it("mantém o login de quem já usa uma senha bloqueada para cadastro", async () => {
+    const user = userEvent.setup();
+    const { mock } = renderApp("/entrar", { authenticated: false });
+    await user.type(await screen.findByLabelText("E-mail"), "teste@neka.local");
+    await user.type(await screen.findByLabelText("Senha"), "MinhaSenha!2026");
+    await user.click(await screen.findByRole("button", { name: "Entrar" }));
+    expect(mock.auth.signInWithPassword).toHaveBeenCalledTimes(1);
+  });
+
   it("barra uma senha curta no cadastro antes de enviar ao provedor", async () => {
     const user = userEvent.setup();
     const { mock } = renderApp("/cadastro", { authenticated: false });
@@ -65,6 +74,8 @@ describe("páginas de autenticação", () => {
     ["CADERNO!VENTO39", "minúscula"],
     ["Caderno!VentoAr", "número"],
     ["Caderno1Vento39", "símbolo"],
+    ["MinhaSenha!2026", "senha é previsível"],
+    ["Teste!123456789", "senha é previsível"],
   ])(
     "orienta na recuperação sem enviar a senha inválida, cenário %#",
     async (password, hint) => {
@@ -85,6 +96,63 @@ describe("páginas de autenticação", () => {
       expect(mock.auth.updateUser).not.toHaveBeenCalled();
     },
   );
+  it("recusa um padrão comum no cadastro e permite corrigi-lo por colagem", async () => {
+    const user = userEvent.setup();
+    const { mock } = renderApp("/cadastro", { authenticated: false });
+    await user.type(
+      await screen.findByLabelText("Nome completo"),
+      "Pessoa Teste",
+    );
+    await user.type(
+      await screen.findByLabelText("E-mail"),
+      "pessoa@exemplo.test",
+    );
+    const field = await screen.findByLabelText("Senha");
+    const confirmation = await screen.findByLabelText("Confirme sua senha");
+    expect(field).toHaveAttribute("autocomplete", "new-password");
+    await user.click(await screen.findByRole("checkbox"));
+    const submit = await screen.findByRole("button", { name: "Criar conta" });
+    const weak = "MinhaSenha!2026";
+    for (const input of [field, confirmation]) {
+      await user.click(input);
+      await user.paste(weak);
+    }
+    await user.click(submit);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("senha é previsível");
+    expect(alert).not.toHaveTextContent(weak);
+    expect(mock.auth.signUp).not.toHaveBeenCalled();
+    const strong = " Café-7! / Trilha e Sol ";
+    for (const input of [field, confirmation]) {
+      await user.clear(input);
+      await user.paste(strong);
+    }
+    await user.click(submit);
+    await waitFor(() =>
+      expect(mock.auth.signUp).toHaveBeenCalledWith(
+        expect.objectContaining({ password: strong }),
+      ),
+    );
+    expect(mock.auth.signUp).toHaveBeenCalledTimes(1);
+  });
+
+  it("recusa a base conhecida também ao redefinir e não expõe o valor", async () => {
+    const user = userEvent.setup();
+    const { mock } = renderApp("/redefinir-senha", {
+      authenticated: true,
+      passwordRecovery: true,
+    });
+    const value = "Football!20261234";
+    for (const label of ["Nova senha", "Confirme a nova senha"]) {
+      await user.click(await screen.findByLabelText(label));
+      await user.paste(value);
+    }
+    await user.click(screen.getByRole("button", { name: "Redefinir senha" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("lista de senhas comuns");
+    expect(alert).not.toHaveTextContent(value);
+    expect(mock.auth.updateUser).not.toHaveBeenCalled();
+  });
   it("exige aceite dos documentos antes de criar a conta", async () => {
     const user = userEvent.setup();
     const { mock } = renderApp("/cadastro", { authenticated: false });
