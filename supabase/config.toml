@@ -457,3 +457,7 @@ verify_jwt = false
 # Inbound Meta challenge or signed payload. No user JWT.
 [functions.wa-confirm]
 verify_jwt = false
+
+# Auth verifies the user and signed claims inside the function (also for asymmetric JWTs).
+[functions.send-team-invite]
+verify_jwt = false
