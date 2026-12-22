@@ -435,3 +435,26 @@
 .nia-ask button:disabled {
   opacity: 0.6;
 }
+.nia-ask [role="status"]:not(:empty) {
+  background: #f1edff;
+  color: #493686;
+  border-radius: 12px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.nia-ask small {
+  display: block;
+  color: #615b72;
+}
+.nia-ask .nia-next button,
+.nia-ask div button {
+  color: #523795;
+  background: white;
+  border: 1px solid #ddd5f4;
+  font-size: 12px;
+  margin: 3px;
+}
+.nia-ask summary {
+  cursor: pointer;
+  color: #493686;
+}
