@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 function parse(file) {
   return new DOMParser().parseFromString(
@@ -24,6 +24,13 @@ describe("Apresentação pública da NEKA", () => {
       3,
     );
     expect(preview.querySelector("form")).toBeNull();
+  });
+  it("leva à NIA pelo menu e pela demonstração e identifica os dados fictícios", () => {
+    expect(preview.querySelector('#menu a[href="#nia"]')).not.toBeNull();
+    expect(preview.querySelector('.demo a[href="#nia"]')).not.toBeNull();
+    const nia = preview.querySelector("#nia");
+    expect(nia.textContent).toMatch(/fictíci/i);
+    expect(nia.querySelector('a[href="/cadastro"]')).not.toBeNull();
   });
   it("mostra os valores dos termos e as condições de renovação", () => {
     const plans = preview
@@ -54,6 +61,26 @@ describe("Apresentação pública da NEKA", () => {
       "https://nekajuridico.com.br/",
     );
     expect(page.querySelector('meta[name="robots"]')).toBeNull();
+    expect(
+      page.querySelector(
+        '#nia a[href="https://app.nekajuridico.com.br/cadastro"]',
+      ),
+    ).not.toBeNull();
+    const figures = page.querySelectorAll(".nia-figure img");
+    expect(figures.length).toBeGreaterThanOrEqual(2);
+    for (const path of [
+      ...Array.from(figures, (img) => img.getAttribute("src")),
+      "/nia/02-orientacao.webp",
+      "/nia/03-anotacao.webp",
+      "/nia/04-concentracao.webp",
+      "/nia/05-conclusao.webp",
+      "/nia/movimentos.webp",
+    ]) {
+      expect(path).toMatch(/^\/nia\/.*\.webp$/);
+      expect(readFileSync(`dist-site${path}`)).toEqual(
+        readFileSync(`public${path}`),
+      );
+    }
     for (const [ext, selector, attribute] of [
       ["css", 'link[rel="stylesheet"][href^="/marketing/"]', "href"],
       ["js", 'script[src^="/marketing/"]', "src"],
@@ -100,13 +127,27 @@ it("apresenta DJEN, conferência humana e limites dos canais", () => {
   expect(faq).toContain("não acessa inquéritos sigilosos");
   expect(faq).not.toContain("Não. A agenda organiza");
 });
-it("mantém a leitura pessoal separada da conferência e permite reiniciar a demonstração", async () => {
-  document.body.innerHTML = preview.body.innerHTML;
-  const prev = Element.prototype.scrollIntoView;
-  Element.prototype.scrollIntoView = () => {};
-  try {
+describe("Demonstração interativa", () => {
+  const get = (selector) => document.querySelector(selector);
+  const option = (id) => get(`#nia button[data-nia-demo="${id}"]`);
+  const result = () => get("#niaResult [data-nia-panel]:not([hidden])");
+  let events;
+
+  beforeEach(async () => {
+    // O script instala os eventos no documento ao carregar.
+    vi.resetModules();
+    document.body.innerHTML = preview.body.innerHTML;
+    get(".demo").scrollIntoView = () => {};
+    events = vi.spyOn(document, "addEventListener");
     await import("../public/marketing/neka.js");
-    const get = (s) => document.querySelector(s);
+  });
+  afterEach(() => {
+    for (const args of events.mock.calls) document.removeEventListener(...args);
+    events.mockRestore();
+    document.body.replaceChildren();
+  });
+
+  it("mantém a leitura pessoal separada da conferência e permite reiniciar a demonstração", () => {
     get("#tryNotice").click();
     expect(get("#mockNotice").hidden).toBe(false);
     get("#readDemo").click();
@@ -118,10 +159,70 @@ it("mantém a leitura pessoal separada da conferência e permite reiniciar a dem
     expect(get("#checkDemo").disabled).toBe(false);
     get('.modules [data-open="tarefas"]').click();
     expect(get(".records .todos")).not.toBeNull();
-  } finally {
-    Element.prototype.scrollIntoView = prev;
-    document.body.replaceChildren();
-  }
+  });
+  it("mostra uma resposta da NIA por vez e indica a opção selecionada", () => {
+    expect(get("#niaResult")).toHaveAttribute("aria-live", "polite");
+    const options = ["week", "documents", "task", "day"];
+    expect(result().dataset.niaPanel).toBe("day");
+    for (const id of options) {
+      expect(option(id)).toBeVisible();
+      expect(option(id)).toHaveAttribute("aria-controls", "niaResult");
+      option(id).click();
+      for (const key of options) {
+        expect(option(key)).toHaveAttribute("aria-pressed", String(key === id));
+      }
+      expect(
+        document.querySelectorAll("#niaResult [data-nia-panel]:not([hidden])"),
+      ).toHaveLength(1);
+      expect(result().dataset.niaPanel).toBe(id);
+    }
+  });
+  it("atualiza o resumo e a semana ao concluir tarefas ou conferir intimações", () => {
+    expect(get("[data-nia-today]")).toHaveTextContent("2");
+    expect(get("[data-nia-notices]")).toHaveTextContent("1");
+    get("#tryNotice").click();
+    get("#readDemo").click();
+    expect(get("[data-nia-notices]")).toHaveTextContent("1");
+    get("#checkDemo").click();
+    expect(get("[data-nia-notices]")).toHaveTextContent("0");
+    option("week").click();
+    const pending = Number(get("[data-nia-pending]").textContent);
+    expect(get("[data-nia-done]")).toHaveTextContent("0");
+    get('.modules [data-open="tarefas"]').click();
+    get(".records .todos input").click();
+    expect(Number(get("[data-nia-pending]").textContent)).toBe(pending - 1);
+    expect(get("[data-nia-done]")).toHaveTextContent("1");
+    option("day").click();
+    expect(get("[data-nia-today]")).toHaveTextContent("1");
+    expect(get("[data-nia-greeting]")).toHaveTextContent("1 tarefa para hoje");
+  });
+  it("localiza um documento fictício e só adiciona a tarefa após confirmação", () => {
+    option("documents").click();
+    expect(result()).toHaveTextContent("André Pires");
+    expect(result()).toHaveTextContent("Contrato de locação.pdf");
+    expect(result().querySelector("a[download]")).toBeNull();
+    option("task").click();
+    expect(result()).toHaveTextContent("Ligar para André Pires");
+    expect(get(".todos")).not.toHaveTextContent("Ligar para André Pires");
+    expect(get("[data-count]")).toHaveTextContent("03");
+    get("#niaSave").click();
+    expect(result()).toHaveTextContent(/tarefa salva/i);
+    expect(get(".todos")).toHaveTextContent("Ligar para André Pires");
+    expect(get("[data-count]")).toHaveTextContent("04");
+    expect(get("#niaSave")).toHaveTextContent("Ver tarefas");
+    get("#niaSave").click();
+    expect(get(".records .todos")).toHaveTextContent("Ligar para André Pires");
+    expect(get("[data-count]")).toHaveTextContent("04");
+    option("week").click();
+    expect(get("[data-nia-next]")).toHaveTextContent("2");
+    get("#reset").click();
+    expect(result().dataset.niaPanel).toBe("day");
+    expect(get(".todos")).not.toHaveTextContent("Ligar para André Pires");
+    expect(get("[data-count]")).toHaveTextContent("03");
+    option("task").click();
+    expect(get("#niaSave")).toHaveTextContent("Salvar tarefa");
+    expect(get("#niaSave")).toBeEnabled();
+  });
 });
 it("oferece teste opcional sem cartão com acesso ao cadastro", () => {
   expect(preview.querySelector(".ctas a").getAttribute("href")).toBe(
