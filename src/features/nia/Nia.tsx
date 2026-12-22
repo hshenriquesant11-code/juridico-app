@@ -10,10 +10,13 @@ import {
   type Preferences,
   type Tour,
 } from "./preferences";
+import { News, NewsTeaser } from "./News";
+import { useNews } from "./useNews";
+import { currentRelease, type Release } from "./releases";
 import "./nia.css";
 
 type View =
-  "welcome" | "day" | "week" | "help" | "guide" | "saved" | "settings";
+  "welcome" | "day" | "week" | "help" | "guide" | "saved" | "settings" | "news";
 const poses = {
   welcome: "01-boas-vindas",
   guide: "02-orientacao",
@@ -78,6 +81,14 @@ export default function Nia({
       prefs.seenOn !== today &&
       !window.matchMedia?.("(max-width: 860px)").matches,
   );
+  const news = useNews(
+    account,
+    org,
+    prefs.display === "auto" || (prefs.display === "quiet" && open),
+  );
+  const [selected, setSelected] = useState<Release>(currentRelease);
+  const newsButton = useRef<HTMLButtonElement>(null);
+  const showTeaser = news.visible && prefs.display === "auto";
   const [view, setView] = useState<View>("welcome");
   const [settings, setSettings] = useState(false);
   const [confirmedPage, setConfirmedPage] = useState<string | null>(null);
@@ -101,7 +112,8 @@ export default function Nia({
     guiding ? observeSteps : inactive,
     guiding ? currentStep : () => "",
   );
-  const pose = step === "task-title" ? "draft" : screen;
+  const pose =
+    screen === "news" ? "saved" : step === "task-title" ? "draft" : screen;
   const still =
     prefs.reduced || prefs.display !== "auto" || screen === "settings";
 
@@ -138,6 +150,11 @@ export default function Nia({
     const next = { ...prefs, ...patch };
     setPrefs(next);
     writePreferences(key, next);
+  }
+  function showNews(id: Release) {
+    setSelected(id);
+    setView("news");
+    void news.mark(id);
   }
   function collapse(display = prefs.display) {
     remember({ display, introDone: true, seenOn: today });
@@ -189,6 +206,7 @@ export default function Nia({
         ref={trigger}
         type="button"
         aria-label="Abrir NIA"
+        aria-description={showTeaser ? "Há novidades para você." : undefined}
         aria-expanded={false}
         onClick={() => {
           setOpen(true);
@@ -196,6 +214,7 @@ export default function Nia({
         }}
       >
         <img src="/nia/avatar.webp" width="64" height="56" alt="" /> NIA{" "}
+        {showTeaser && <span className="nia-new-label">Novo</span>}
         <Icon name="chevron" size={14} />
       </button>
     );
@@ -274,8 +293,39 @@ export default function Nia({
               <button type="button" onClick={() => setView("help")}>
                 Ajuda
               </button>
+              <button
+                type="button"
+                ref={newsButton}
+                onClick={() => showNews(currentRelease)}
+              >
+                <Icon name="bell" size={15} /> Novidades
+              </button>
             </div>
+            {showTeaser && (
+              <NewsTeaser
+                open={() => showNews(currentRelease)}
+                defer={() => {
+                  news.defer();
+                  newsButton.current?.focus({ preventScroll: true });
+                }}
+              />
+            )}
           </>
+        )}
+        {screen === "news" && (
+          <News
+            news={news}
+            selected={selected}
+            select={showNews}
+            guides={choices}
+            summary={() => setView("day")}
+            back={() => {
+              setView("welcome");
+              requestAnimationFrame(() =>
+                newsButton.current?.focus({ preventScroll: true }),
+              );
+            }}
+          />
         )}
         {(screen === "day" || screen === "week") && (
           <>
