@@ -2028,11 +2028,6 @@ export function SettingsPage() {
               </span>
               <div>
                 <h2>Segurança da conta</h2>
-                <p>
-                  Proteja sua conta com um aplicativo autenticador. A
-                  recuperação de senha e o encerramento de sessão permanecem
-                  disponíveis.
-                </p>
                 <MfaSettings />
               </div>
             </article>

@@ -16,6 +16,29 @@ beforeEach(() => resetOperationalFixtures());
 
 import { renderApp } from "./renderApp";
 
+describe("Segurança da conta", () => {
+  it.each(["owner", "admin", "lawyer", "collaborator"])(
+    "permite a %s configurar o próprio autenticador mesmo sem assinatura ativa",
+    async (role) => {
+      renderApp("/configuracoes", {
+        organizations: [
+          { id: "org-test-001", name: "Escritório de teste", role },
+        ],
+        subscriptionActive: false,
+        sections: [],
+      });
+      const security = await screen.findByRole("region", {
+        name: "Autenticação em duas etapas",
+      });
+      expect(
+        within(security).getByRole("button", {
+          name: "Configurar autenticador",
+        }),
+      ).toBeEnabled();
+    },
+  );
+});
+
 describe("Módulos operacionais", () => {
   it("filtra leads por nome e status", async () => {
     const user = userEvent.setup();
