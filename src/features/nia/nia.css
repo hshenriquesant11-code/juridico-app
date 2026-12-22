@@ -410,3 +410,28 @@
     padding: 12px;
   }
 }
+.nia-ask {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.nia-ask input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  margin-top: 5px;
+  border: 1px solid #aca3c8;
+  border-radius: 10px;
+  background: white;
+  color: #27213c;
+}
+.nia-ask button {
+  background: #493686;
+  color: white;
+  padding: 9px;
+  border-radius: 10px;
+}
+.nia-ask button:disabled {
+  opacity: 0.6;
+}
