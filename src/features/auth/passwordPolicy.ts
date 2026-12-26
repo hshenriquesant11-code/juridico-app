@@ -24,6 +24,16 @@ const common = new Set([
   "nekajuridico",
   "juridico",
   "advocacia",
+  "senhadoescritorio",
+  "senhapadrao",
+  "senhatemporaria",
+  "senhaprovisoria",
+  "minhasenhasegura",
+  "senhadeacesso",
+  "alterarsenha",
+  "changeme",
+  "passwordadmin",
+  "adminpassword",
   "escritorio",
 ]);
 

@@ -102,3 +102,12 @@ it("gera após aprovação e sem texto do usuário, falha fechada e respeita lim
   await click("Desativar IA local");
   expect(destroy).toHaveBeenCalled();
 });
+
+it("explica limites antes de consumir a cota", async () => {
+  const { ask } = setup();
+  await ask("Resuma a sentença");
+  expect(screen.getByRole("status")).toHaveTextContent("Ainda não leio");
+  await ask("Qual o prazo da intimação?");
+  expect(screen.getByRole("status")).toHaveTextContent("Não calculo prazos");
+  expect(rpc).not.toHaveBeenCalled();
+});

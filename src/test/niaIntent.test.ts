@@ -12,3 +12,10 @@ it("classifica dúvidas e recusa ambiguidades e identificadores", () => {
   ])
     expect(classify(s)).toBeNull();
 });
+
+it("reconhece dúvidas da rotina do escritório", () => {
+  expect(classify("Fui intimada")).toBe("intimacoes");
+  expect(classify("Onde consulto o DJE?")).toBe("intimacoes");
+  expect(classify("Como anexar um PDF?")).toBe("documentos");
+  expect(classify("Onde vejo meus lembretes?")).toBe("tarefas");
+});

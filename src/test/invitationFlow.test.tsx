@@ -448,6 +448,9 @@ describe("envio automático de convites", () => {
         p_organization_id: office.id,
       }),
     );
+    expect(
+      await screen.findByText("Histórico de envio indisponível"),
+    ).toBeVisible();
     expect(screen.getByText("Administrador · Pendente")).toBeVisible();
     expect(screen.getByText("Advogado · Revogado")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Reenviar" })).toBeNull();
