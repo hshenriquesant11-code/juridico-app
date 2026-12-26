@@ -101,11 +101,15 @@ export function AskNia({
       .replace(/[?!.]+$/, "");
     const follow =
       /^(e depois|e agora|qual o primeiro passo|por onde comeco|o que conferir|pode simplificar|explique melhor|nao entendi|como assim|mais simples|passo a passo)$/;
-    if (/\b(resumir|resuma|analise|analisar|leia|resumo)\b/.test(normalized)) {
+    if (
+      /\b(resumir|resuma|analise|analisar|leia|resumo|ocr|escaneado|digitalizado)\b/.test(
+        normalized,
+      )
+    ) {
       setNotice(
         can("documentos")
-          ? "Abra Documentos e escolha Analisar PDF do dispositivo ou Analisar com a NIA em um PDF salvo. Evite colar dados do processo aqui."
-          : "A análise de PDFs requer acesso a Documentos. Evite colar dados do processo aqui.",
+          ? "Abra Documentos e escolha Analisar PDF do dispositivo ou Analisar com a NIA em um PDF salvo. Use o OCR para páginas escaneadas e Perguntar à NIA para localizar trechos. Evite colar dados do processo aqui."
+          : "A análise de PDFs requer acesso a Documentos. Use o OCR para páginas escaneadas e Perguntar à NIA para localizar trechos. Evite colar dados do processo aqui.",
       );
       return;
     }

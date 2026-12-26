@@ -43,7 +43,8 @@ export function selectPage(text: string, page: number) {
       const labels = patterns
         .filter(([, regex]) => regex.test(value))
         .map(([label]) => label);
-      if (!labels.length && (hits.length || fragment.length < 12)) continue;
+      if (!labels.length && (hits.length >= 2 || fragment.length < 12))
+        continue;
       const score = labels.reduce(
         (n, label) => n + [9, 7, 6, 4, 3][filters.indexOf(label)],
         0,

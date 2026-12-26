@@ -2,6 +2,10 @@ import { selectPage, type Hit } from "./niaSummary";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 export type Report = {
   pages: Hit[][];
+  source?: Blob;
+  texts?: string[];
+  ocr?: number[];
+  uncertain?: number[];
   skipped: number[];
   thin: number[];
   failed: number[];
@@ -31,6 +35,65 @@ export async function readPdf(
   } else file = input;
   if (!file.size || file.size > max)
     throw new ReadError("Escolha um PDF não vazio de até 20 MB.");
+  return withPdf(file, signal, async (doc) => {
+    const texts: string[] = [];
+    const result: Report = {
+      source: file,
+      texts,
+      pages: [],
+      skipped: [],
+      thin: [],
+      failed: [],
+    };
+    let total = 0;
+    for (let n = 1; n <= doc.numPages; n++) {
+      signal.throwIfAborted();
+      progress("Lendo página " + n + " de " + doc.numPages + "…");
+      let text: string;
+      try {
+        const page = await doc.getPage(n);
+        try {
+          const content = await page.getTextContent();
+          text = content.items
+            .map((item) => ("str" in item ? item.str : ""))
+            .join(" ")
+            .trim();
+        } finally {
+          page.cleanup();
+        }
+      } catch {
+        signal.throwIfAborted();
+        result.failed.push(n);
+        texts.push("");
+        result.pages.push([]);
+        continue;
+      }
+      texts.push(text);
+      total += text.length;
+      if (text.length > 200000 || total > 8000000)
+        throw new ReadError(
+          "Texto muito extenso. Divida o PDF em partes menores.",
+        );
+      const letters = text.match(/\p{L}/gu)?.length ?? 0;
+      if (!letters) result.skipped.push(n);
+      else if (letters < 45 || text.includes("�")) result.thin.push(n);
+      result.pages.push(letters ? selectPage(text, n) : []);
+    }
+    signal.throwIfAborted();
+    if (result.failed.length === doc.numPages)
+      throw new ReadError(
+        "Falha na extração de todas as páginas. Confira o PDF original.",
+      );
+
+    return result;
+  });
+}
+export async function withPdf<T>(
+  file: Blob,
+  signal: AbortSignal,
+  run: (doc: import("pdfjs-dist").PDFDocumentProxy) => Promise<T>,
+) {
+  signal.throwIfAborted();
   const data = new Uint8Array(await file.arrayBuffer());
   if (!new TextDecoder().decode(data.subarray(0, 1024)).includes("%PDF-"))
     throw new ReadError("O arquivo não parece ser um PDF válido.");
@@ -56,49 +119,7 @@ export async function readPdf(
       throw new ReadError(
         "O limite é de 600 páginas por análise. Divida o PDF em partes.",
       );
-    const result: Report = { pages: [], skipped: [], thin: [], failed: [] };
-    let total = 0;
-    for (let n = 1; n <= doc.numPages; n++) {
-      signal.throwIfAborted();
-      progress("Lendo página " + n + " de " + doc.numPages + "…");
-      let text = "";
-      try {
-        const page = await doc.getPage(n);
-        try {
-          const content = await page.getTextContent();
-          text = content.items
-            .map((item) => ("str" in item ? item.str : ""))
-            .join(" ")
-            .trim();
-        } finally {
-          page.cleanup();
-        }
-      } catch {
-        signal.throwIfAborted();
-        result.failed.push(n);
-        result.pages.push([]);
-        continue;
-      }
-      total += text.length;
-      if (text.length > 200000 || total > 8000000)
-        throw new ReadError(
-          "Texto muito extenso. Divida o PDF em partes menores.",
-        );
-      const letters = text.match(/\p{L}/gu)?.length ?? 0;
-      if (!letters) result.skipped.push(n);
-      else if (letters < 45 || text.includes("�")) result.thin.push(n);
-      result.pages.push(letters ? selectPage(text, n) : []);
-    }
-    signal.throwIfAborted();
-    if (result.failed.length === doc.numPages)
-      throw new ReadError(
-        "Falha na extração de todas as páginas. Confira o PDF original.",
-      );
-    if (result.failed.length + result.skipped.length === doc.numPages)
-      throw new ReadError(
-        "Nenhum texto legível. PDFs escaneados precisam de reconhecimento de texto (OCR).",
-      );
-    return result;
+    return await run(doc);
   } catch (error) {
     if (error instanceof Error && error.name === "PasswordException")
       throw new ReadError(

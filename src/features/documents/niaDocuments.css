@@ -103,3 +103,72 @@
 .document-actions:has(.nia-analyze) {
   flex-wrap: wrap;
 }
+.nia-reader summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #50358d;
+  padding: 10px 0;
+}
+.nia-reader textarea,
+.nia-reader select {
+  border: 1px solid #b9b2ce;
+  border-radius: 10px;
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0;
+  font: inherit;
+  line-height: 1.6;
+  background: white;
+  color: #252337;
+}
+.nia-reader label {
+  display: block;
+  margin: 10px 0;
+  font-weight: 500;
+}
+.nia-reader button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.nia-reader [hidden] {
+  display: none;
+}
+.nia-reader form,
+.nia-scan {
+  padding: 12px 14px;
+  border: 1px solid #e2ddf4;
+  border-radius: 14px;
+  margin: 12px 0;
+}
+.nia-range {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.nia-range input {
+  max-width: 88px;
+  display: block;
+}
+.nia-body h3 {
+  font-weight: 650;
+}
+.nia-reader .nia-tools {
+  margin: 18px 0 12px;
+  border-top: 1px solid #e2ddf4;
+  padding-top: 16px;
+}
+.nia-reader,
+.nia-reader * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.nia-reader textarea {
+  resize: vertical;
+}
+.nia-reader header button {
+  flex: none;
+}
+.nia-reader header h2 {
+  margin: 0;
+}
