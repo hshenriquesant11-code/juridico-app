@@ -1,3 +1,5 @@
+import { ScanPanel } from "./ScanPanel";
+import { NiaTools, type TaskOptions } from "./NiaTools";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   getCaseDocumentSignedUrl,
@@ -9,10 +11,12 @@ import "./niaDocuments.css";
 
 export function NiaDocuments({
   record,
+  options,
   close,
 }: {
   record: CaseDocumentRecord | File;
   close: () => void;
+  options?: TaskOptions;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [status, setStatus] = useState("Preparando leitura local…");
@@ -79,6 +83,8 @@ export function NiaDocuments({
           (!query || fold(h.text).includes(query)),
       );
   }, [report, search, view]);
+  const tools = ["Perguntar à NIA", "Para o cliente", "Tarefas"];
+  const tool = tools.includes(view);
   const summary = view === "Resumo";
   const visible = summary ? overview : hits.slice(0, limit);
   function change(label: string) {
@@ -98,7 +104,7 @@ export function NiaDocuments({
     >
       <header>
         <div>
-          <span>NIA DOCUMENTOS · 0.8</span>
+          <span>NIA DOCUMENTOS · 0.9</span>
           <h2 id="nia-doc-title">{name}</h2>
         </div>
         <button type="button" onClick={close}>
@@ -126,7 +132,7 @@ export function NiaDocuments({
             </strong>
             {report.skipped.length > 0 && (
               <p role="alert">
-                Sem texto detectado. Verifique se é necessário OCR nas páginas{" "}
+                Sem texto detectado. Use o OCR nas páginas{" "}
                 {report.skipped.join(", ")}.
               </p>
             )}
@@ -142,6 +148,27 @@ export function NiaDocuments({
                 {report.thin.join(", ")}.
               </p>
             )}
+            {report.source && (
+              <ScanPanel
+                report={report}
+                apply={(r) => {
+                  setReport(r);
+                  change("Resumo");
+                }}
+              />
+            )}
+            {report.ocr?.length ? (
+              <p>
+                Páginas com OCR: {report.ocr.join(", ")}. Confira o
+                reconhecimento no original.
+              </p>
+            ) : null}
+            {report.uncertain?.length ? (
+              <p role="alert">
+                Baixa confiança no OCR das páginas {report.uncertain.join(", ")}
+                .
+              </p>
+            ) : null}
             <p>
               Seleção automática de trechos. Imagens, tabelas e partes do texto
               podem ficar de fora. Confira o PDF original antes de agir. A NIA
@@ -163,36 +190,62 @@ export function NiaDocuments({
                 </button>
               ))}
             </div>
-            {!summary && (
-              <input
-                type="search"
-                aria-label="Buscar nos trechos"
-                placeholder="Buscar nos trechos selecionados"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setLimit(20);
-                }}
-              />
-            )}
-            <p role="status">
-              {summary ? "Visão geral" : hits.length + " trechos selecionados"}
-            </p>
-            {visible.length === 0 && (
-              <p>Nenhum trecho selecionado nesta visão. Consulte o original.</p>
-            )}
-            {visible.map((hit: Hit, i) => (
-              <article key={i}>
-                <strong>
-                  Pág. {hit.page} · {hit.labels.join(" · ") || "Contexto"}
-                </strong>
-                <p>{hit.text}</p>
-              </article>
-            ))}
-            {!summary && hits.length > limit && (
-              <button type="button" onClick={() => setLimit(limit + 20)}>
-                Mostrar mais trechos
-              </button>
+            <div className="nia-filters nia-tools">
+              {tools.map((label) => (
+                <button
+                  type="button"
+                  key={label}
+                  aria-pressed={view === label}
+                  onClick={() => change(label)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <NiaTools
+              report={report}
+              overview={overview}
+              view={view}
+              options={options}
+            />
+            {!tool && (
+              <>
+                {!summary && (
+                  <input
+                    type="search"
+                    aria-label="Buscar nos trechos"
+                    placeholder="Buscar nos trechos selecionados"
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setLimit(20);
+                    }}
+                  />
+                )}
+                <p role="status">
+                  {summary
+                    ? "Visão geral"
+                    : hits.length + " trechos selecionados"}
+                </p>
+                {visible.length === 0 && (
+                  <p>
+                    Nenhum trecho selecionado nesta visão. Consulte o original.
+                  </p>
+                )}
+                {visible.map((hit: Hit, i) => (
+                  <article key={i}>
+                    <strong>
+                      Pág. {hit.page} · {hit.labels.join(" · ") || "Contexto"}
+                    </strong>
+                    <p>{hit.text}</p>
+                  </article>
+                ))}
+                {!summary && hits.length > limit && (
+                  <button type="button" onClick={() => setLimit(limit + 20)}>
+                    Mostrar mais trechos
+                  </button>
+                )}
+              </>
             )}
           </>
         )}

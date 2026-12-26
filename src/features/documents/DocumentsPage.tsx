@@ -15,6 +15,7 @@ import { useOrganization } from "../../app/providers/OrganizationContext";
 import { useSections } from "../../app/providers/useSections";
 import { Icon } from "../../components/ui/Icon";
 import {
+  createTask,
   getCases,
   getClients,
   type CaseRecord,
@@ -72,6 +73,7 @@ export function DocumentsPage() {
   const { organization } = useOrganization();
   const { user } = useAuth();
   const { can } = useSections();
+  const canTasks = can("tarefas");
   const canDownload = can("documentos");
   const canViewClients = can("clientes");
   const canViewCases = can("casos");
@@ -116,6 +118,7 @@ export function DocumentsPage() {
     organization?.role,
     user?.id,
     canDownload,
+    canTasks,
     canViewClients,
     canViewCases,
   ]);
@@ -160,6 +163,44 @@ export function DocumentsPage() {
 
   const documents =
     canDownload && !documentsQuery.isError ? (documentsQuery.data ?? []) : [];
+  const saved = analysis?.source instanceof File ? undefined : analysis?.source;
+  const linkedCases = cases.filter(
+    (c) =>
+      c.organization_id === organizationId &&
+      (!saved ||
+        (c.client_id === saved.client_id &&
+          (!saved.case_id || saved.case_id === c.id))),
+  );
+  const options =
+    canTasks && canViewClients && canViewCases && linkedCases.length
+      ? {
+          fixed: saved?.case_id ?? undefined,
+          cases: linkedCases.map((c) => ({ id: c.id, name: caseLabel(c) })),
+          async save(id: string, title: string, date: string) {
+            const entry = linkedCases.find((c) => c.id === id);
+            if (
+              !entry ||
+              !analysis ||
+              analysis.scope.aborted ||
+              !canDownload ||
+              !canTasks
+            )
+              throw Error();
+            await createTask(organizationId, {
+              title,
+              case_id: id,
+              client_id: entry.client_id,
+              due_date: date || null,
+            });
+            await queryClient.invalidateQueries({
+              queryKey: ["tasks", organizationId],
+            });
+            void queryClient.invalidateQueries({
+              queryKey: ["dashboard", organizationId],
+            });
+          },
+        }
+      : undefined;
   const term = normalize(search.trim());
   const visibleDocuments = term
     ? documents.filter((record) => {
@@ -321,8 +362,8 @@ export function DocumentsPage() {
             <div>
               <strong>NIA Documentos</strong>
               <p>
-                Resuma um PDF com texto sem enviá-lo ao escritório. Até 20 MB e
-                600 páginas.
+                Resuma, pergunte e reconheça texto em PDFs escaneados. Leitura
+                local até 20 MB e 600 páginas. OCR em lotes de 12 páginas.
               </p>
             </div>
             <input
@@ -352,6 +393,7 @@ export function DocumentsPage() {
               )) && (
               <NiaDocuments
                 record={analysis.source}
+                options={options}
                 close={() => setAnalysis(undefined)}
               />
             )}
