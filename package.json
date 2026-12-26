@@ -1,7 +1,7 @@
 {
   "name": "neka-legaltech",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -23,6 +23,7 @@
     "@supabase/supabase-js": "^2.119.2",
     "@tanstack/react-query": "^5.108.2",
     "@zxcvbn-ts/language-common": "4.2.0",
+    "pdfjs-dist": "6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0",

@@ -1,0 +1,105 @@
+.nia-reader {
+  padding: 0;
+  margin: auto;
+  width: min(760px, 94vw);
+  max-height: 88dvh;
+  background: white;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 20px 80px #09032e33;
+  color: #252337;
+  overflow-wrap: anywhere;
+}
+.nia-reader::backdrop {
+  background: #18163480;
+}
+.nia-reader header,
+.nia-launch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  background: #f4f2ff;
+  color: #453578;
+}
+.nia-launch {
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  font-size: 14px;
+}
+.nia-reader header {
+  position: sticky;
+  top: 0;
+}
+.nia-reader header span {
+  letter-spacing: 0.12em;
+  font-size: 11px;
+  font-weight: 700;
+}
+.nia-reader h2 {
+  font-weight: 650;
+  font-size: 18px;
+  line-height: 1.4;
+  max-height: 4.2em;
+  overflow: auto;
+}
+.nia-reader button,
+.nia-launch button {
+  font: inherit;
+  font-size: 14px;
+  border-radius: 10px;
+  border: 1px solid #dad5ec;
+  padding: 8px 12px;
+  cursor: pointer;
+  background: white;
+  color: #473479;
+}
+.nia-reader button[aria-pressed="true"],
+.nia-launch button {
+  background: #53369d;
+  border-color: #53369d;
+  color: white;
+}
+.nia-reader button:hover,
+.nia-launch button:hover {
+  box-shadow: 0 0 0 2px #c7bcea;
+}
+.nia-body {
+  padding: 0 22px 22px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.nia-body p {
+  margin: 12px 0;
+}
+.nia-body [role="alert"] {
+  background: #fff6da;
+  color: #784300;
+  padding: 12px;
+  border-radius: 10px;
+}
+.nia-body article {
+  border-top: 1px solid #e4e0ee;
+  padding: 14px 0 4px;
+}
+.nia-body article strong {
+  font-size: 13px;
+  color: #58408e;
+}
+.nia-filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.nia-body input {
+  margin-top: 14px;
+  padding: 10px;
+  border: 1px solid #b9b2ce;
+  border-radius: 10px;
+  width: 100%;
+}
+.document-actions:has(.nia-analyze) {
+  flex-wrap: wrap;
+}
