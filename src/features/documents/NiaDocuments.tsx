@@ -1,3 +1,4 @@
+import { NiaReview, type Context } from "./NiaReview";
 import { ScanPanel } from "./ScanPanel";
 import { NiaTools, type TaskOptions } from "./NiaTools";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -12,11 +13,13 @@ import "./niaDocuments.css";
 export function NiaDocuments({
   record,
   options,
+  context,
   close,
 }: {
   record: CaseDocumentRecord | File;
   close: () => void;
   options?: TaskOptions;
+  context?: Context;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [status, setStatus] = useState("Preparando leitura local…");
@@ -83,7 +86,14 @@ export function NiaDocuments({
           (!query || fold(h.text).includes(query)),
       );
   }, [report, search, view]);
-  const tools = ["Perguntar à NIA", "Para o cliente", "Tarefas"];
+  const tools = [
+    "Comparar PDFs",
+    "Contexto do caso",
+    "Leitura jurídica",
+    "Perguntar à NIA",
+    "Para o cliente",
+    "Tarefas",
+  ];
   const tool = tools.includes(view);
   const summary = view === "Resumo";
   const visible = summary ? overview : hits.slice(0, limit);
@@ -104,7 +114,7 @@ export function NiaDocuments({
     >
       <header>
         <div>
-          <span>NIA DOCUMENTOS · 0.9</span>
+          <span>NIA DOCUMENTOS · 1.0</span>
           <h2 id="nia-doc-title">{name}</h2>
         </div>
         <button type="button" onClick={close}>
@@ -153,7 +163,7 @@ export function NiaDocuments({
                 report={report}
                 apply={(r) => {
                   setReport(r);
-                  change("Resumo");
+                  if (view !== "Comparar PDFs") change("Resumo");
                 }}
               />
             )}
@@ -202,6 +212,12 @@ export function NiaDocuments({
                 </button>
               ))}
             </div>
+            <NiaReview
+              report={report}
+              view={view}
+              name={name}
+              context={context}
+            />
             <NiaTools
               report={report}
               overview={overview}

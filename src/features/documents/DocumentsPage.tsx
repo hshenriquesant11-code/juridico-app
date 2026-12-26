@@ -16,6 +16,7 @@ import { useSections } from "../../app/providers/useSections";
 import { Icon } from "../../components/ui/Icon";
 import {
   createTask,
+  getTasks,
   getCases,
   getClients,
   type CaseRecord,
@@ -171,6 +172,29 @@ export function DocumentsPage() {
         (c.client_id === saved.client_id &&
           (!saved.case_id || saved.case_id === c.id))),
   );
+  const reviewContext = {
+    org: organizationId,
+    cases: canViewCases ? linkedCases : [],
+    fixed: saved?.case_id ?? undefined,
+    documents: documents.filter(
+      (d) =>
+        d.id !== saved?.id &&
+        d.organization_id === organizationId &&
+        d.status === "available",
+    ),
+    loadTasks:
+      canTasks && canViewCases && analysis
+        ? async (id: string) => {
+            if (analysis.scope.aborted || !linkedCases.some((c) => c.id === id))
+              throw Error();
+            const rows = await getTasks(organizationId, id);
+            analysis.scope.throwIfAborted();
+            return rows.filter(
+              (t) => t.organization_id === organizationId && t.case_id === id,
+            );
+          }
+        : undefined,
+  };
   const options =
     canTasks && canViewClients && canViewCases && linkedCases.length
       ? {
@@ -362,8 +386,9 @@ export function DocumentsPage() {
             <div>
               <strong>NIA Documentos</strong>
               <p>
-                Resuma, pergunte e reconheça texto em PDFs escaneados. Leitura
-                local até 20 MB e 600 páginas. OCR em lotes de 12 páginas.
+                Compare PDFs, confira o contexto do caso e revise decisões,
+                pedidos e ressalvas. Leitura local até 20 MB e 600 páginas. OCR
+                em lotes de 12 páginas.
               </p>
             </div>
             <input
@@ -393,6 +418,7 @@ export function DocumentsPage() {
               )) && (
               <NiaDocuments
                 record={analysis.source}
+                context={reviewContext}
                 options={options}
                 close={() => setAnalysis(undefined)}
               />

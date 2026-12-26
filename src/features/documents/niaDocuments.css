@@ -172,3 +172,42 @@
 .nia-reader header h2 {
   margin: 0;
 }
+.nia-note {
+  font-size: 14px;
+  background: #f5f3ff;
+  color: #402c71;
+  padding: 10px 14px;
+  border-left: 3px solid #9077cc;
+  border-radius: 6px;
+}
+.nia-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.nia-pair > div {
+  padding: 12px;
+  border-radius: 10px;
+  background: #faf8ff;
+}
+.nia-pair mark {
+  color: inherit;
+  background: #ffe4dc;
+}
+.nia-pair > div + div mark {
+  background: #cefae6;
+}
+.nia-reader header {
+  z-index: 1;
+}
+.nia-reader input[type="file"] {
+  font-size: 14px;
+}
+@media (max-width: 560px) {
+  .nia-pair {
+    grid-template-columns: 1fr;
+  }
+  .nia-body {
+    padding: 0 14px 16px;
+  }
+}
