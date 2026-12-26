@@ -101,6 +101,18 @@ export function AskNia({
       .replace(/[?!.]+$/, "");
     const follow =
       /^(e depois|e agora|qual o primeiro passo|por onde comeco|o que conferir|pode simplificar|explique melhor|nao entendi|como assim|mais simples|passo a passo)$/;
+    if (/\b(resumir|resuma|analise|analisar|leia|resumo)\b/.test(normalized)) {
+      setNotice(
+        "Ainda não leio documentos. Posso ajudar a localizar o arquivo. Evite colar dados do processo aqui.",
+      );
+      return;
+    }
+    if (/\b(prazo|prazos|vencimento)\b/.test(normalized)) {
+      setNotice(
+        "Não calculo prazos. Confira a fonte oficial e o termo inicial. Depois de validar a data, registre um lembrete em Tarefas.",
+      );
+      return;
+    }
     const topic =
       classify(q) ??
       (q.length <= 180 && follow.test(normalized) ? previous?.topic : null);
