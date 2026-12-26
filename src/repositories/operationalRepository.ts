@@ -417,14 +417,19 @@ export async function deleteCase(
   throwIfError(error);
 }
 
-export async function getTasks(organizationId: string): Promise<TaskRecord[]> {
+export async function getTasks(
+  organizationId: string,
+  caseId?: string,
+): Promise<TaskRecord[]> {
   const pageSize = 500;
   const tasks: TaskRecord[] = [];
   for (let from = 0; ; from += pageSize) {
-    const { data, error } = await getClient()
+    let query = getClient()
       .from("tasks")
       .select("*")
-      .eq("organization_id", organizationId)
+      .eq("organization_id", organizationId);
+    if (caseId) query = query.eq("case_id", caseId);
+    const { data, error } = await query
       .order("due_date", { ascending: true, nullsFirst: false })
       .order("created_at", { ascending: false })
       .order("id")

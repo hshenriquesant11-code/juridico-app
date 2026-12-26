@@ -1,7 +1,20 @@
+import { interpret } from "./reviewText";
 import { fold, type Hit } from "./niaSummary";
 import type { Report } from "./niaReader";
 
 const subjects = [
+  {
+    ask: /\b(ressalvas?|condicao|condicoes|excecoes|consequencias?)\b/,
+    find: /\b(exceto|salvo|sob pena|caso nao|desde que|condicionad[oa]|se houver|ressalvad[ao])\b/,
+  },
+  {
+    ask: /\b(negado|negada|indeferido|indeferida|negou|indeferiu|negativa)\b/,
+    find: /\b(indefiro|indeferid[oa]|nego|nao defiro|rejeito|improcedente|negad[oa])\b/,
+  },
+  {
+    ask: /\b(pedidos?|pleiteado|requereu)\b/,
+    find: /\b(requer|requereu|pleiteia|pedido|postula|pede)\b/,
+  },
   {
     ask: /\b(prazo|prazos|dias|vencimento|vence|vencer)\b/,
     find: /\b(prazos?|vencimento|dias?|horas?|meses|ate o dia)\b/,
@@ -59,6 +72,8 @@ export function answer(question: string, report: Report) {
           text.includes(t.length > 5 ? t.replace(/s$/, "") : t),
         );
         const contextual = topics.filter((s) => s.find.test(text));
+        if (topics.includes(subjects[1]) && !subjects[1].find.test(text))
+          continue;
         if (terms.length && !matches.length) continue;
         if (topics.length && !contextual.length) continue;
         const score = matches.length * 5 + contextual.length * 3;
@@ -103,21 +118,36 @@ export function clientDraft(overview: Hit[]) {
   const parts = ["Olá! Separei os principais pontos do documento para você."];
   const explained = new Set<string>();
   for (const hit of overview.slice(0, 5)) {
-    const gloss = /\b(não|nao|nunca|sem)\b/i.test(hit.text)
+    const notes = interpret(hit.text).map((h) => h.label);
+    const qualify = notes.some((x) =>
+      [
+        "Pedido da parte",
+        "Citação ou histórico",
+        "Ressalva ou condição",
+        "Negação",
+      ].includes(x),
+    );
+    const gloss = qualify
       ? undefined
-      : vocabulary.find(
-          ([rule, meaning]) => rule.test(hit.text) && !explained.has(meaning),
-        )?.[1];
+      : /\b(não|nao|nunca|sem)\b/i.test(hit.text)
+        ? undefined
+        : vocabulary.find(
+            ([rule, meaning]) => rule.test(hit.text) && !explained.has(meaning),
+          )?.[1];
     if (gloss) explained.add(gloss);
-    const heading = hit.labels.includes("Decisões")
-      ? "O que o documento diz sobre a decisão"
-      : hit.labels.includes("Providências")
-        ? "O que precisa de atenção"
-        : hit.labels.includes("Prazos e datas")
-          ? "Datas e prazos citados"
-          : hit.labels.includes("Valores")
-            ? "Valores citados"
-            : "Informação do documento";
+    const heading = notes.includes("Citação ou histórico")
+      ? "Trecho que pode se referir a outra decisão"
+      : notes.includes("Pedido da parte")
+        ? "O que foi pedido"
+        : hit.labels.includes("Decisões")
+          ? "O que o documento diz sobre a decisão"
+          : hit.labels.includes("Providências")
+            ? "O que precisa de atenção"
+            : hit.labels.includes("Prazos e datas")
+              ? "Datas e prazos citados"
+              : hit.labels.includes("Valores")
+                ? "Valores citados"
+                : "Informação do documento";
     const simple = hit.text
       .replace(
         /\bintime-se (?:a|o) /gi,
@@ -129,7 +159,7 @@ export function clientDraft(overview: Hit[]) {
       .replace(/\bacostad([oa]s?)\b/gi, "anexad$1")
       .replace(/\bexordial\b/gi, "pedido inicial");
     const note =
-      simple !== hit.text && !hit.text.includes("…")
+      !qualify && simple !== hit.text && !hit.text.includes("…")
         ? "Em outras palavras, " + simple + "\n"
         : "";
     parts.push(
@@ -158,7 +188,16 @@ export function suggestions(report: Report) {
   ];
   const all = report.pages.flat();
   return choices.flatMap(([label, title]) => {
-    const source = all.find((h) => h.labels.includes(label));
+    const source = all.find(
+      (h) =>
+        h.labels.includes(label) &&
+        !interpret(h.text).some(
+          (x) =>
+            x.label === "Citação ou histórico" ||
+            x.label === "Pedido da parte" ||
+            (label === "Providências" && x.label === "Negação"),
+        ),
+    );
     return source ? [{ title, source }] : [];
   });
 }
