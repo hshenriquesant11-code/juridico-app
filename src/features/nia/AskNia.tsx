@@ -103,7 +103,9 @@ export function AskNia({
       /^(e depois|e agora|qual o primeiro passo|por onde comeco|o que conferir|pode simplificar|explique melhor|nao entendi|como assim|mais simples|passo a passo)$/;
     if (/\b(resumir|resuma|analise|analisar|leia|resumo)\b/.test(normalized)) {
       setNotice(
-        "Ainda não leio documentos. Posso ajudar a localizar o arquivo. Evite colar dados do processo aqui.",
+        can("documentos")
+          ? "Abra Documentos e escolha Analisar PDF do dispositivo ou Analisar com a NIA em um PDF salvo. Evite colar dados do processo aqui."
+          : "A análise de PDFs requer acesso a Documentos. Evite colar dados do processo aqui.",
       );
       return;
     }

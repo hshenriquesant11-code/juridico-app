@@ -1,3 +1,4 @@
+import { NiaDocuments } from "./NiaDocuments";
 import { LinkedClient } from "../workspace/ClientProfile";
 import { saveDocumentDownload } from "./saveDocumentDownload";
 import {
@@ -91,10 +92,21 @@ export function DocumentsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
+  const [analysis, setAnalysis] = useState<{
+    source: File | CaseDocumentRecord;
+    scope: AbortSignal;
+  }>();
+  const localPdf = useRef<HTMLInputElement>(null);
+  function analyze(source: File | CaseDocumentRecord) {
+    const scope = downloads.current?.signal;
+    if (scope && !scope.aborted && canDownload) setAnalysis({ source, scope });
+  }
   const downloads = useRef<AbortController | null>(null);
   useLayoutEffect(() => {
     const controller = new AbortController();
     downloads.current = controller;
+    const clear = () => setAnalysis(undefined);
+    controller.signal.addEventListener("abort", clear, { once: true });
     return () => {
       controller.abort();
       downloads.current = null;
@@ -303,6 +315,48 @@ export function DocumentsPage() {
         </div>
       </section>
 
+      {canDownload && organizationId && (
+        <>
+          <section className="nia-launch" aria-label="NIA Documentos">
+            <div>
+              <strong>NIA Documentos</strong>
+              <p>
+                Resuma um PDF com texto sem enviá-lo ao escritório. Até 20 MB e
+                600 páginas.
+              </p>
+            </div>
+            <input
+              hidden
+              ref={localPdf}
+              type="file"
+              accept=".pdf,application/pdf"
+              aria-label="PDF para análise local"
+              onChange={(e) => {
+                const selected = e.currentTarget.files?.[0];
+                e.currentTarget.value = "";
+                if (selected) analyze(selected);
+              }}
+            />
+            <button type="button" onClick={() => localPdf.current?.click()}>
+              Analisar PDF do dispositivo
+            </button>
+          </section>
+          {analysis &&
+            !analysis.scope.aborted &&
+            (analysis.source instanceof File ||
+              documents.some(
+                (d) =>
+                  d.id === (analysis.source as CaseDocumentRecord).id &&
+                  d.status === "available" &&
+                  d.organization_id === organizationId,
+              )) && (
+              <NiaDocuments
+                record={analysis.source}
+                close={() => setAnalysis(undefined)}
+              />
+            )}
+        </>
+      )}
       {!canViewClients ? (
         <p className="mb-5 text-sm" role="status">
           Para enviar documentos, solicite acesso à seção Clientes.
@@ -573,6 +627,18 @@ export function DocumentsPage() {
                     </small>
                   </div>
                   <div className="document-actions">
+                    {record.mime_type === "application/pdf" &&
+                      record.status === "available" &&
+                      record.organization_id === organizationId && (
+                        <button
+                          type="button"
+                          className="text-button nia-analyze"
+                          onClick={() => analyze(record)}
+                          aria-label={`Analisar com a NIA: ${record.original_name}`}
+                        >
+                          Analisar com a NIA
+                        </button>
+                      )}
                     <button
                       className="text-button"
                       type="button"

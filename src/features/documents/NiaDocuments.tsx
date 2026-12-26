@@ -1,0 +1,202 @@
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  getCaseDocumentSignedUrl,
+  type CaseDocumentRecord,
+} from "../../repositories/documentRepository";
+import { filters, fold, summarize, type Hit } from "./niaSummary";
+import { ReadError, readPdf, type Report } from "./niaReader";
+import "./niaDocuments.css";
+
+export function NiaDocuments({
+  record,
+  close,
+}: {
+  record: CaseDocumentRecord | File;
+  close: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [status, setStatus] = useState("Preparando leitura local…");
+  const [error, setError] = useState("");
+  const [report, setReport] = useState<Report>();
+  const [view, setView] = useState("Resumo");
+  const [search, setSearch] = useState("");
+  const [limit, setLimit] = useState(20);
+  const local = record instanceof File;
+  const name = local ? record.name : record.original_name;
+  useLayoutEffect(() => {
+    const node = dialog.current!;
+    node.showModal();
+    const controller = new AbortController();
+    const signal = controller.signal;
+    const timer = setTimeout(() => {
+      controller.abort();
+      setError(
+        "A leitura demorou demais. Divida o PDF em partes e tente de novo.",
+      );
+    }, 180000);
+    async function run() {
+      try {
+        await Promise.resolve();
+        signal.throwIfAborted();
+        const input =
+          record instanceof File
+            ? record
+            : await getCaseDocumentSignedUrl(record);
+        const result = await readPdf(input, signal, (msg) => {
+          if (!signal.aborted) setStatus(msg);
+        });
+        if (!signal.aborted) setReport(result);
+      } catch (e) {
+        if (!signal.aborted)
+          setError(
+            e instanceof ReadError
+              ? e.message
+              : "Não foi possível ler este PDF. Confira o arquivo e tente novamente.",
+          );
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    void run();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+      node.close();
+    };
+  }, [record]);
+  const overview = useMemo(
+    () => (report ? summarize(report.pages) : []),
+    [report],
+  );
+  const hits = useMemo(() => {
+    if (!report) return [];
+    const query = fold(search.trim());
+    return report.pages
+      .flat()
+      .filter(
+        (h) =>
+          (view === "Detalhado" || h.labels.includes(view)) &&
+          (!query || fold(h.text).includes(query)),
+      );
+  }, [report, search, view]);
+  const summary = view === "Resumo";
+  const visible = summary ? overview : hits.slice(0, limit);
+  function change(label: string) {
+    setView(label);
+    setSearch("");
+    setLimit(20);
+  }
+  return (
+    <dialog
+      className="nia-reader"
+      ref={dialog}
+      aria-labelledby="nia-doc-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+    >
+      <header>
+        <div>
+          <span>NIA DOCUMENTOS · 0.8</span>
+          <h2 id="nia-doc-title">{name}</h2>
+        </div>
+        <button type="button" onClick={close}>
+          {report || error ? "Fechar" : "Cancelar"}
+        </button>
+      </header>
+      <div className="nia-body">
+        <p>
+          {local
+            ? "Leitura local, sem upload."
+            : "Leitura local da cópia privada."}{" "}
+          O resumo é descartado ao fechar.
+        </p>
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : !report ? (
+          <p role="status">{status}</p>
+        ) : (
+          <>
+            <strong>
+              {report.pages.length -
+                report.failed.length -
+                report.skipped.length}{" "}
+              de {report.pages.length} páginas com texto
+            </strong>
+            {report.skipped.length > 0 && (
+              <p role="alert">
+                Sem texto detectado. Verifique se é necessário OCR nas páginas{" "}
+                {report.skipped.join(", ")}.
+              </p>
+            )}
+            {report.failed.length > 0 && (
+              <p role="alert">
+                Leitura incompleta. Falha nas páginas {report.failed.join(", ")}
+                .
+              </p>
+            )}
+            {report.thin.length > 0 && (
+              <p role="alert">
+                Texto curto ou possivelmente incompleto nas páginas{" "}
+                {report.thin.join(", ")}.
+              </p>
+            )}
+            <p>
+              Seleção automática de trechos. Imagens, tabelas e partes do texto
+              podem ficar de fora. Confira o PDF original antes de agir. A NIA
+              não calcula vencimentos.
+            </p>
+            <div
+              className="nia-filters"
+              role="group"
+              aria-label="Exibição do resumo"
+            >
+              {["Resumo", "Detalhado", ...filters].map((label) => (
+                <button
+                  type="button"
+                  key={label}
+                  aria-pressed={view === label}
+                  onClick={() => change(label)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {!summary && (
+              <input
+                type="search"
+                aria-label="Buscar nos trechos"
+                placeholder="Buscar nos trechos selecionados"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setLimit(20);
+                }}
+              />
+            )}
+            <p role="status">
+              {summary ? "Visão geral" : hits.length + " trechos selecionados"}
+            </p>
+            {visible.length === 0 && (
+              <p>Nenhum trecho selecionado nesta visão. Consulte o original.</p>
+            )}
+            {visible.map((hit: Hit, i) => (
+              <article key={i}>
+                <strong>
+                  Pág. {hit.page} · {hit.labels.join(" · ") || "Contexto"}
+                </strong>
+                <p>{hit.text}</p>
+              </article>
+            ))}
+            {!summary && hits.length > limit && (
+              <button type="button" onClick={() => setLimit(limit + 20)}>
+                Mostrar mais trechos
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </dialog>
+  );
+}
