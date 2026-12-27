@@ -576,7 +576,7 @@
 }
 .nd-memory {
   margin: 8px 0;
-  background: linear-gradient(120deg, var(--nd-tint), #29a69d13);
+  background: linear-gradient(120deg, var(--nd-tint), #b392ff1f);
   padding: 15px;
   border: 1px solid var(--nd-line);
   border-radius: 14px;
@@ -614,7 +614,7 @@
   color: var(--nd-accent);
 }
 .nd-stats div:nth-child(3) b {
-  color: var(--neka-green, #086552);
+  color: var(--neka-positive, #5540ae);
 }
 .nia-reader .nd-row {
   border-radius: 14px;
@@ -676,7 +676,7 @@
 .neka-dark .nia-launch,
 .neka-dark .nia-reader header {
   background:
-    radial-gradient(ellipse at top right, #0cabae37, transparent 65%),
+    radial-gradient(ellipse at top right, #bd92f33d, transparent 65%),
     linear-gradient(108deg, #45348b8a, #17203ed9);
   border-color: var(--nd-line);
   color: var(--nd-ink);
@@ -688,7 +688,7 @@
   box-shadow: 0 22px 100px #03051199;
 }
 .neka-dark .nia-reader header {
-  background: linear-gradient(120deg, #2e2859, #122d42);
+  background: linear-gradient(120deg, #2e2859, #2c2041);
 }
 .neka-dark .nia-reader::backdrop {
   background: #0305139e;
@@ -874,4 +874,139 @@
   .nd-desk .nd-file:only-child {
     grid-column: 1/-1;
   }
+}
+.nia-launch:focus-visible {
+  outline: 3px solid var(--nd-accent);
+  outline-offset: 4px;
+}
+.nd-notebook {
+  flex: 1 0 100%;
+  width: 100%;
+  min-width: 0;
+  color: var(--nd-ink);
+  border-top: 1px solid var(--nd-line);
+  margin: 6px 0;
+  padding-top: 12px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.nd-notebook summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--nd-accent);
+  padding: 5px 0;
+}
+.nd-notebook > summary::marker {
+  color: var(--nd-accent);
+}
+.nd-notebook summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.nd-notebook p,
+.nd-notebook small {
+  display: block;
+  line-height: 1.55;
+  margin: 8px 0;
+  color: var(--nd-muted);
+}
+.nd-notebook:has(fieldset) {
+  padding-bottom: 6px;
+}
+.nd-notebook fieldset,
+.nd-desk .nd-notebook fieldset {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 0;
+  margin: 12px 0 0;
+  border: 0;
+  background: none;
+}
+.nd-notebook label {
+  display: block;
+  font-weight: 560;
+  line-height: 1.5;
+}
+.nd-notebook :is(select, textarea) {
+  display: block;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  margin-top: 5px;
+  padding: 10px 12px;
+  color: inherit;
+  background: var(--neka-control, #fff);
+  border: 1px solid var(--nd-line);
+  font: inherit;
+  border-radius: 10px;
+  resize: vertical;
+}
+.nd-notebook select option {
+  background: var(--neka-surface, #fff);
+  color: var(--nd-ink);
+}
+.nd-notebook input[type="checkbox"] {
+  width: auto;
+  min-width: auto;
+  margin-right: 5px;
+}
+.nd-notebook .nd-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.nd-notebook blockquote {
+  margin: 4px 0;
+  padding: 12px 15px;
+  background: var(--nd-dim);
+  border-left: 2px solid var(--nd-accent);
+}
+.nd-notebook button {
+  justify-self: start;
+}
+.nd-notebook .nd-actions .nd-save:not(:disabled) {
+  background: #663bb9;
+  color: white;
+  border: 1px solid #996bea;
+  font-weight: 650;
+}
+.nd-notebook button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.nd-notebook [role="alert"] {
+  padding: 12px;
+  background: var(--nd-dim);
+  color: var(--nd-ink);
+}
+.nd-notebook li {
+  list-style: decimal;
+  margin-left: 20px;
+}
+.nd-notebook p:empty {
+  display: none;
+}
+.nd-reading {
+  display: flex;
+  align-items: center;
+  gap: 5px 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--nd-dim);
+  color: var(--nd-ink);
+}
+.nd-reading strong {
+  color: var(--nd-accent);
+}
+.nd-reading small {
+  font-size: 13px;
+  flex-basis: 100%;
+  color: var(--nd-muted);
 }

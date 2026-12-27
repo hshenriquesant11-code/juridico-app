@@ -35,12 +35,12 @@
 .app-shell.neka-dark :is(.nia-panel, .nia-reopen) {
   --nia-card: #0d122790;
   --nia-field: #8985a8;
-  --nia-primary: #7ceada;
-  --nia-primary-hover: #a3f9eb;
-  --nia-on-primary: #0a2430;
-  --nia-orbit: #8ef5ecb0;
+  --nia-primary: #dac5ff;
+  --nia-primary-hover: #eadcff;
+  --nia-on-primary: #24123f;
+  --nia-orbit: #be92ffb0;
   --nia-glow: #8c62ff33;
-  --nia-shadow: #53e4e142;
+  --nia-shadow: #ad85ff52;
 }
 .nia-panel {
   position: relative;
@@ -77,10 +77,6 @@
   margin-inline: auto;
   image-rendering: pixelated;
 }
-.nia-figure nia-walk {
-  display: none;
-  pointer-events: none;
-}
 .nia-reopen {
   cursor: pointer;
   padding: 0 14px;
@@ -107,21 +103,6 @@
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .nia-figure nia-walk {
-    display: block;
-    position: absolute;
-    inset: 0;
-  }
-  .nia-figure nia-walk canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    image-rendering: pixelated;
-  }
-  /* Keep the static pose until the first frame has actually painted. */
-  .nia-motion:has(nia-walk[data-ready]) img {
-    visibility: hidden;
-  }
   .nia-panel:not([data-still]) :is(button, a),
   .nia-reopen[data-animated],
   .nia-reopen[data-animated] img {
@@ -484,5 +465,153 @@
   }
   .nia-actions > :is(a, button) {
     padding-inline: 5px;
+  }
+}
+
+/* Portal attached to the viewport. Only the little actor can receive pointer
+   events, never a screen-sized stage. Keep actual controls usable on arrival. */
+.nia-companion {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 8;
+  display: block;
+  width: 82px;
+  height: 72px;
+  line-height: 1;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 4px 4px #230e4236) drop-shadow(0 0 1px #f6e5ff);
+  transition: opacity 130ms;
+}
+.nia-companion::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 16% 1% 16%;
+  height: 8%;
+  border-radius: 50%;
+  background: #7349c866;
+  filter: blur(3px);
+}
+.nia-companion:focus-visible {
+  outline: 3px solid #8654d8;
+  outline-offset: 2px;
+}
+.nia-companion[data-dragging] {
+  cursor: grabbing;
+}
+.nia-companion nia-walk {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: center / contain no-repeat url(/nia/01-boas-vindas.webp);
+  image-rendering: pixelated;
+}
+.nia-companion nia-walk[data-ready] {
+  background-image: none;
+}
+.nia-companion canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.nia-companion[data-dragging] nia-walk {
+  transform: translateY(-5px) rotate(-8deg);
+}
+.nia-companion[data-muted]:not(:focus-visible, :hover) {
+  opacity: 0.32;
+}
+.nia-companion[data-scrolling],
+.nia-companion[data-yield] {
+  pointer-events: none;
+  opacity: 0.18;
+}
+.nia-companion[data-walking]:is([data-muted], [data-yield]) {
+  opacity: 0.62;
+  pointer-events: none;
+}
+.nia-companion:not([data-positioned]),
+body:has(dialog[open], [aria-modal="true"], [role="dialog"]:not([hidden]))
+  .nia-companion {
+  visibility: hidden;
+  pointer-events: none;
+}
+.nia-beacon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--nia-link);
+  background: var(--nia-hover);
+  border: 1px solid var(--nia-line);
+  border-radius: 50%;
+  font-size: 18px;
+  line-height: 1;
+  box-shadow: 0 0 16px var(--nia-shadow);
+}
+.nia-figure.nia-dock {
+  width: 96px;
+  margin-top: 0;
+  height: auto;
+  align-self: center;
+  display: grid;
+  justify-items: center;
+}
+.nia-dock::before {
+  bottom: 30px;
+}
+.nia-home {
+  display: grid;
+  width: 100%;
+  height: 64px;
+  align-items: end;
+  justify-items: center;
+  padding-bottom: 6px;
+}
+.nia-dock button.nia-call {
+  min-height: 28px;
+  padding: 4px 5px;
+  font-size: 12px;
+}
+@media (max-width: 860px) {
+  .nia-companion {
+    width: 64px;
+    height: 56px;
+  }
+}
+@container nia (max-width:610px) {
+  .nia-figure.nia-dock {
+    top: 9px;
+    left: 10px;
+    width: 95px;
+  }
+  .nia-dock::before,
+  .nia-home {
+    display: none;
+  }
+  .nia-dock button.nia-call {
+    min-height: 44px;
+    margin-top: 4px;
+    border: 1px solid var(--nia-line);
+    background: var(--nia-hover);
+  }
+}
+@container nia (max-width:242px) {
+  .nia-figure.nia-dock {
+    width: calc(100cqi - 115px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nia-companion {
+    display: none;
   }
 }

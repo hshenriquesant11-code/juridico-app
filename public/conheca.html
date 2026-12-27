@@ -6,13 +6,13 @@
     <title>NEKA | Gestão jurídica para advogados e escritórios</title>
     <meta
       name="description"
-      content="Acompanhe intimações públicas do DJEN pela OAB ou pelo número do processo. Organize clientes, tarefas, documentos e honorários na NEKA. Experimente a demonstração."
+      content="Compare até seis PDFs com a NIA, confira os trechos por página e organize as tarefas de cada caso. Experimente a NEKA por 7 dias sem cartão."
     />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#f8f7f3" />
+    <meta name="theme-color" content="#21114f" />
     <meta
       property="og:title"
-      content="NEKA | Sua advocacia, em ordem."
+      content="NEKA | Da intimação à próxima tarefa."
     />
     <meta
       property="og:description"
@@ -112,14 +112,14 @@
           ></a
         >
         <nav id="menu" aria-label="Navegação principal">
-          <a href="#plataforma">Plataforma</a><a href="#nia">NIA</a
+          <a href="#plataforma">Demonstração</a><a href="#nia">NIA</a
           ><a href="#intimacoes">Intimações</a><a href="#recursos">Recursos</a
           ><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a>
         </nav>
         <div class="account">
           <a href="/entrar">Entrar</a
           ><a class="btn compact" href="/cadastro"
-            >Criar conta <svg><use href="#arrow" /></svg
+            >Testar grátis <svg><use href="#arrow" /></svg
           ></a>
           <button
             id="toggle"
@@ -134,29 +134,80 @@
       </div>
     </header>
     <main id="conteudo">
-      <section class="intro wrap" aria-labelledby="lead-title">
-        <div class="lead">
-          <a href="#fundador" class="offer"
-            ><svg aria-hidden="true"><use href="#spark" /></svg>Plano Fundador para até 20 escritórios<svg aria-hidden="true"><use href="#next" /></svg
-          ></a>
-          <h1 id="lead-title">Sua advocacia,<br /><em>em ordem.</em></h1>
-          <p>
-            Organize intimações do DJEN, prazos e documentos de cada caso.
-            Com a NIA, compare os argumentos das partes e confira os trechos que sustentam cada versão.
-          </p>
-          <div class="ctas">
-            <a class="btn" href="/cadastro"
-              >Testar 7 dias grátis <svg aria-hidden="true"><use href="#arrow" /></svg></a
-            ><a class="btn outline" href="#plataforma"
-              >Ver demonstração <svg aria-hidden="true"><use href="#arrow" /></svg></a
-            >
+      <section class="front" aria-labelledby="lead-title">
+        <div class="intro wrap">
+          <div class="lead">
+            <span class="kicker">Gestão jurídica para escritórios</span>
+            <h1 id="lead-title">A defesa diz <span>abril.<svg viewBox="0 0 190 24" aria-hidden="true"><path d="M3 17 Q66 5 180 4 Q103 8 45 21 Q107 13 186 12" /></svg></span><br/><em>E o recibo?</em></h1>
+            <p>Um mês de diferença pode mudar sua réplica. Na NEKA, você acompanha intimações, compara até seis PDFs com a NIA e leva o que precisa conferir para a agenda.</p>
+            <div class="ctas">
+              <a class="btn" href="/cadastro">Testar 7 dias grátis <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+              <a class="btn outline" href="#plataforma">Ver o sistema <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+            </div>
+            <small class="trial-terms"><svg aria-hidden="true"><use href="#tick" /></svg>Sem cartão e sem cobrança automática.</small>
           </div>
-          <small class="trial-terms"
-            ><svg aria-hidden="true"><use href="#tick" /></svg>Sem cartão e sem cobrança automática.</small
-          >
+          <div class="archive" role="region" aria-label="Caso fictício interativo sobre aluguel">
+            <svg class="engraving" aria-hidden="true" viewBox="-300 -300 600 600">
+              <defs>
+                <ellipse id="orbit" rx="284" ry="168" />
+                <g id="bundle">
+                  <use href="#orbit" /><use href="#orbit" transform="rotate(2)" />
+                  <use href="#orbit" transform="rotate(4)" /><use href="#orbit" transform="rotate(6)" />
+                  <use href="#orbit" transform="rotate(8)" /><use href="#orbit" transform="rotate(10)" />
+                  <use href="#orbit" transform="rotate(12)" /><use href="#orbit" transform="rotate(14)" />
+                  <use href="#orbit" transform="rotate(16)" /><use href="#orbit" transform="rotate(18)" />
+                </g>
+              </defs>
+              <use href="#bundle"/><use href="#bundle" transform="rotate(20)" />
+              <use href="#bundle" transform="rotate(40)" /><use href="#bundle" transform="rotate(60)" />
+              <use href="#bundle" transform="rotate(80)" /><use href="#bundle" transform="rotate(100)" />
+              <use href="#bundle" transform="rotate(120)" /><use href="#bundle" transform="rotate(140)" />
+              <use href="#bundle" transform="rotate(160)" />
+            </svg>
+            <div class="folio">
+              <div class="backing"><span>Locação &nbsp; / &nbsp; Caso fictício</span></div>
+              <div id="fileStory" aria-live="polite" aria-atomic="true">
+                <div class="sheet" data-sheet>
+                  <div class="imprint">DJEN <span>01 / 04</span></div>
+                  <h2>Intimação</h2>
+                  <q>Manifeste-se a parte autora sobre o <mark>recibo de pagamento</mark> juntado com a contestação.</q>
+                  <p>O que a defesa alega ter pago?</p>
+                </div>
+                <div class="sheet" data-sheet hidden>
+                  <div class="imprint">Contestação · p. 3 <span>02 / 04</span></div>
+                  <h2>A defesa</h2>
+                  <q>O locatário quitou o aluguel de <mark>abril</mark> em 5 de maio.</q>
+                  <p>Confira a qual mês o recibo se refere.</p>
+                </div>
+                <div class="sheet" data-sheet hidden>
+                  <div class="imprint">Recibo · p. 1 <span>03 / 04</span></div>
+                  <h2>O comprovante</h2>
+                  <q>Recebido em 5 de maio, referente ao mês de <mark>março</mark>.</q>
+                  <p>A data coincide. O mês é outro.</p>
+                </div>
+                <div class="sheet" data-sheet hidden>
+                  <div class="imprint">Revisão com a NIA <span>04 / 04</span></div>
+                  <h2>Março ou abril?</h2>
+                  <p class="contrast">Defesa, p. 3 <mark>abril</mark><br/>Recibo, p. 1 <mark>março</mark></p>
+                  <p>Há outro recibo de abril? Agende essa conferência para amanhã.</p>
+                </div>
+              </div>
+              <svg class="clip" viewBox="0 0 50 98" aria-hidden="true">
+                <defs>
+                  <linearGradient id="metal"><stop stop-color="#aa6b26"/><stop offset=".28" stop-color="#fff3bd"/><stop offset=".51" stop-color="#af773d"/><stop offset=".79" stop-color="#fff4bf"/><stop offset="1" stop-color="#ba8549"/></linearGradient>
+                </defs>
+                <path stroke="url(#metal)" stroke-width="5" d="M6 29V21C6-3 44-3 44 21V76C44 96 14 96 14 76V26C14 11 35 12 35 26V69"/>
+              </svg>
+              <div class="file-actions" hidden>
+                <button id="rewind" aria-label="Voltar um documento" aria-controls="fileStory" disabled><svg aria-hidden="true"><use href="#arrow" /></svg></button>
+                <button id="turn" aria-controls="fileStory"><span>Ler a defesa</span><svg aria-hidden="true"><use href="#arrow" /></svg></button>
+              </div>
+              <noscript><a href="#nia">Ver o exemplo com a NIA</a></noscript>
+            </div>
+          </div>
         </div>
-        <div class="scene">
-          <img src="/marketing/atrio.svg" width="640" height="570" alt="" fetchpriority="high" />
+        <div class="sill wrap">
+          <a href="#fundador" class="offer"><svg aria-hidden="true"><use href="#spark" /></svg>Plano Fundador para até 20 escritórios<svg aria-hidden="true"><use href="#next" /></svg></a>
           <div data-nia-stage><img src="/nia/01-boas-vindas.webp" alt="" width="64" height="56" /></div>
         </div>
       </section>
@@ -164,10 +215,10 @@
         <div class="preview wrap">
           <div class="tour-heading">
             <div>
-              <span class="eyeline">Demonstração interativa</span>
-              <h2 id="tour-title">Um dia na <em>NEKA.</em></h2>
+              <span class="eyeline">Escritório de demonstração</span>
+              <h2 id="tour-title">O que vence <em>hoje?</em></h2>
             </div>
-            <p>Abra <strong>Intimações</strong> ou conclua uma tarefa no painel. Veja o resumo da NIA mudar com as suas escolhas.</p>
+            <p>Abra <strong>Intimações</strong> ou marque uma tarefa como concluída. O resumo da NIA acompanha suas escolhas.</p>
           </div>
           <div class="frame">
             <div
@@ -279,7 +330,7 @@
                         <div class="todos">
                           <label data-due="today"
                             ><input type="checkbox" /><span
-                              >Revisar contrato de locação</span
+                              >Revisar a defesa na ação de locação</span
                             ><small>Hoje</small></label
                           >
                           <label data-due="today"
@@ -324,7 +375,7 @@
                           ><svg><use href="#notice" /></svg> DJEN · TJPA</span
                         ><strong data-shared>Pendente na equipe</strong>
                       </div>
-                      <h3>Revisão de contrato</h3>
+                      <h3>Manifestação sobre recibo de aluguel</h3>
                       <p>Exemplo fictício · Intimação vinculada a um caso</p>
                       <div class="sample-actions">
                         <button id="readDemo">Marcar aviso como lido</button>
@@ -357,10 +408,9 @@
       <section class="section wrap nia-layout" id="nia" aria-labelledby="nia-title">
         <div class="copy">
           <span class="eyeline">NIA · Assistente jurídica</span>
-          <h2 id="nia-title">Do resumo do dia <em>aos argumentos.</em></h2>
+          <h2 id="nia-title">Volte ao trecho <em>que importa.</em></h2>
           <p>
-            Veja o que precisa de atenção e compare trechos de documentos.
-            A NIA sugere pontos para conferir. A interpretação jurídica fica com você.
+            Selecione “Comparar argumentos” e confira a página de cada versão. Na NEKA, você pode salvar os trechos na memória do processo e retomar a leitura antes da audiência. A interpretação jurídica fica com você.
           </p>
           <div class="nia-choices" role="group" aria-label="Experimente a NIA" hidden>
             <button data-nia-demo="compare" aria-pressed="false" aria-controls="niaResult">
@@ -473,11 +523,9 @@
         <div class="wrap notice-grid">
           <div class="copy">
             <span class="eyeline">Intimações · DJEN</span>
-            <h2 id="notice-title">Você leu o aviso. <em>A equipe já conferiu?</em></h2>
+            <h2 id="notice-title">“Alguém já conferiu <em>essa intimação?”</em></h2>
             <p>
-              Ler o aviso atualiza só a sua lista. Depois de conferir a publicação
-              na fonte oficial, marque a intimação como conferida. Ela sai das
-              pendências de toda a equipe.
+              A leitura é individual. Quando alguém confere a publicação na fonte oficial e marca a intimação como conferida na NEKA, a equipe inteira vê a atualização.
             </p>
             <a class="btn" href="#plataforma" id="tryNotice"
               >Testar com um exemplo <svg><use href="#arrow" /></svg
@@ -522,11 +570,9 @@
       <section class="wrap resources section" id="recursos">
         <div class="copy">
           <span class="eyeline">Recursos</span>
-          <h2>Do primeiro contato <em>ao próximo retorno.</em></h2>
+          <h2>O cliente ligou. <em>Onde paramos?</em></h2>
           <p>
-            Escolha suas áreas de atuação e defina quem pode acessar cada
-            seção. Cada pessoa usa uma conta individual e pode ativar a
-            verificação em duas etapas.
+            Abra o caso, localize o contrato e combine a data do retorno com o cliente. A equipe acompanha as tarefas e você escolhe quem pode acessar cada área do escritório.
           </p>
           <a class="arrow-link" href="/cadastro"
             >Testar 7 dias grátis <svg><use href="#arrow" /></svg
@@ -581,9 +627,9 @@
       <section class="pricing section" id="planos">
         <div class="wrap">
           <span class="eyeline">Planos e valores</span>
-          <h2>Os mesmos recursos <em>em todos os planos.</em></h2>
+          <h2>Seu escritório, <em>até cinco pessoas.</em></h2>
           <p>
-            Até cinco pessoas por escritório. Teste por 7 dias sem cartão.
+            Todos os planos incluem os mesmos recursos. Teste por 7 dias sem cartão.
             <br />Crie sua conta e escolha o plano e a forma de pagamento em
             <strong>Configurações → Assinatura</strong>.
           </p>
@@ -716,6 +762,16 @@
             </p>
           </details>
           <details>
+            <summary>Posso retomar a análise de um processo?</summary>
+            <p>
+              Sim. A NIA analisa os PDFs no seu dispositivo. Se você decidir
+              salvar a memória do processo, a NEKA guarda no servidor sua nota,
+              perguntas e os trechos selecionados com o nome do arquivo e a página.
+              Essa memória é privada e vinculada à sua conta, ao escritório e
+              ao processo. Salvar a memória não envia uma cópia do PDF.
+            </p>
+          </details>
+          <details>
             <summary>Quais intimações aparecem na NEKA?</summary>
             <p>
               A NEKA busca intimações públicas no DJEN pela OAB e seccional ou
@@ -781,18 +837,12 @@
       </section>
       <section class="wrap closing">
         <div>
-          <h2>Seu primeiro caso<br /><em>na NEKA.</em></h2>
+          <h2>Qual é o próximo <em>caso na sua mesa?</em></h2>
           <a class="btn" href="/cadastro"
             >Testar 7 dias grátis <svg><use href="#arrow" /></svg
           ></a>
         </div>
-        <img
-          src="/neka-arcadas.svg"
-          alt=""
-          width="520"
-          height="300"
-          loading="lazy"
-        />
+        <div class="scene"><img src="/marketing/atrio.svg" width="640" height="570" alt="" loading="lazy"/></div>
       </section>
     </main>
     <footer>

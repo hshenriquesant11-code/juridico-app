@@ -42,12 +42,12 @@ it("liga nomenclaturas distintas sem confundir contraponto com uma decisão", ()
   expect(pair.right.roles).toEqual(["Contraponto"]);
   expect(pair.right.text).toBe(b);
 });
-it("liga pedido e decisão de páginas distintas com ressalva, citação e negação", () => {
+it("distingue uma ementa citada de um dispositivo e preserva a ressalva e a negação", () => {
   const result = buildMap([
     "Requer o reconhecimento do vínculo de emprego.",
     "Ementa: indefiro o vínculo empregatício, salvo nova prova.",
   ]);
-  expect(result.links[0].kind).toBe("Pedido e decisão");
+  expect(result.links[0].kind).toBe("Pedido e menção indireta");
   expect(result.links[0].right).toMatchObject({
     doc: "A",
     page: 2,

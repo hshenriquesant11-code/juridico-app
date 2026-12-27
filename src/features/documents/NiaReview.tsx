@@ -1,3 +1,4 @@
+import { ReadingNote } from "./ReadingNote";
 import { CaseMemory } from "./CaseMemory";
 import { letters, caseNumbers, sameNumbers, type Source } from "./dossier";
 import { ArgumentPanel } from "./ArgumentPanel";
@@ -32,6 +33,7 @@ import {
 import { fold } from "./niaSummary";
 import { ScanPanel } from "./ScanPanel";
 export type Context = {
+  user?: string;
   org: string;
   client?: string;
   cases: CaseRecord[];
@@ -246,6 +248,7 @@ function Legal({ report }: { report: Report }) {
               {report.ocr?.includes(row.page) ? " · OCR" : ""}
             </strong>
             <p>“{row.text}”</p>
+            <ReadingNote text={row.text} />
             {hints.map((h) => (
               <p className="nia-note" key={h.label}>
                 <b>{h.label}</b> · {h.tip}
@@ -434,6 +437,20 @@ function Desk({ report, context, name, view, initial, change }: DeskProps) {
   );
   const numbers = useMemo(() => all.map((s) => caseNumbers(s.report)), [all]);
   const incompatible = !sameNumbers(numbers);
+  const fixedCase =
+    context?.fixed ??
+    extra.find((s) => s.record?.case_id)?.record?.case_id ??
+    undefined;
+  const client =
+    context?.client ??
+    extra.find((s) => s.record?.client_id)?.record?.client_id;
+  const memoryCases =
+    context?.cases.filter(
+      (c) =>
+        c.organization_id === context.org &&
+        (!client || client === c.client_id) &&
+        (!fixedCase || fixedCase === c.id),
+    ) ?? [];
   const [first, second] = selection;
   const left = all[first],
     right = all[second];
@@ -783,7 +800,24 @@ function Desk({ report, context, name, view, initial, change }: DeskProps) {
           )}
           <div hidden={!multi}>
             <CaseMemory
-              key={version + "." + (report.ocr?.length ?? 0)}
+              key={JSON.stringify([
+                version,
+                report.ocr?.length,
+                context?.user,
+                fixedCase,
+                memoryCases.map((c) => [c.id, c.protocol_reference]),
+              ])}
+              notebook={
+                context?.user && memoryCases.length
+                  ? {
+                      user: context.user,
+                      org: context.org,
+                      cases: memoryCases,
+                      fixed: fixedCase,
+                      numbers,
+                    }
+                  : undefined
+              }
               docs={all}
               select={pick}
               view={view}
@@ -831,6 +865,7 @@ export function NiaReview(props: DeskProps) {
         <Desk
           key={JSON.stringify([
             context?.org,
+            context?.user,
             context?.fixed,
             context?.client,
             props.name,

@@ -14,6 +14,7 @@ import {
   getDashboardData,
   updateTaskStatus,
 } from "../../repositories/operationalRepository";
+import { DayFocus } from "./DayFocus";
 import { CalendarPanel } from "./CalendarPanel";
 import { TaskInsights } from "./TaskInsights";
 import "./dashboard.css";
@@ -85,14 +86,6 @@ export function DashboardPage() {
   });
   const firstName = profileName?.trim().split(/\s+/)[0];
 
-  const maxCount = Math.max(
-    1,
-    ...(data?.stats.map((item) => Number(item.value)) ?? []),
-  );
-  const comparison = data?.stats
-    .map((item) => item.label + " · " + item.value)
-    .join(" / ");
-
   return (
     <div className="insights">
       <section className="insights-welcome">
@@ -151,6 +144,12 @@ export function DashboardPage() {
 
       {data && !isError && (
         <>
+          <DayFocus
+            key={JSON.stringify([organizationId, taskToday(today)])}
+            organizationId={organizationId}
+            today={taskToday(today)}
+            hour={taskHour(today)}
+          />
           <section
             className="insights-metrics"
             aria-label="Resumo do escritório"
@@ -172,29 +171,6 @@ export function DashboardPage() {
                 <span className="insights-metric-note">
                   {stat.foot.map((item) => item.text).join(" · ")}
                 </span>
-                <svg
-                  className="insights-mini"
-                  width="58"
-                  height="33"
-                  viewBox="0 0 58 33"
-                  aria-hidden="true"
-                >
-                  <title>{comparison}</title>
-                  {data.stats.map(({ icon, value }, index) => {
-                    const height = (30 * Number(value)) / maxCount;
-                    return (
-                      <rect
-                        key={icon}
-                        x={index * 15}
-                        y={32 - height}
-                        width="10"
-                        height={height}
-                        rx="2"
-                        opacity={icon === stat.icon ? 1 : 0.32}
-                      />
-                    );
-                  })}
-                </svg>
               </Link>
             ))}
           </section>

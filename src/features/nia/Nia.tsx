@@ -1,4 +1,6 @@
 import { AskNia } from "./AskNia";
+import { createPortal } from "react-dom";
+import { roam } from "./roam";
 import {
   createElement,
   useEffect,
@@ -100,6 +102,7 @@ export default function Nia({
   const [settings, setSettings] = useState(false);
   const [confirmedPage, setConfirmedPage] = useState<string | null>(null);
   const [sheetReady, setSheetReady] = useState(false);
+  const panel = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const actor = useRef<HTMLElement>(null);
@@ -128,28 +131,31 @@ export default function Nia({
     ? "Retomar movimentos da NIA"
     : "Pausar movimentos da NIA";
 
-  // Send only a fixed illustration cue. No text, coordinates or control
-  // values are passed to the character.
+  // Send a fixed illustration cue without any field contents.
   function reaction(detail: "day" | "draft" | "help" | "news" | "hello") {
     actor.current?.dispatchEvent(new CustomEvent("nia-cue", { detail }));
   }
 
   // Only replace the still after decoding the sheet. A failed request keeps the pose visible.
   useEffect(() => {
-    if (!open || still || sheetReady) return;
+    if (still) return;
     const motion = window.matchMedia?.(
       "(prefers-reduced-motion: no-preference)",
     );
     if (!motion) return;
     let active = true;
     function prepare() {
-      if (!motion?.matches) return;
+      if (!motion?.matches) {
+        setSheetReady(false);
+        return;
+      }
       const image = new Image();
+      if (typeof image.decode !== "function") return;
       image.src = "/nia/movimentos.webp";
       image
         .decode()
         .then(() => {
-          if (active) setSheetReady(true);
+          if (active && motion?.matches) setSheetReady(true);
         })
         .catch(() => {
           /* Keep the static version. */
@@ -161,7 +167,62 @@ export default function Nia({
       active = false;
       motion.removeEventListener("change", prepare);
     };
-  }, [open, sheetReady, still]);
+  }, [still]);
+
+  const roaming = !still && sheetReady;
+  useEffect(() => {
+    const walker = actor.current;
+    if (!roaming || !walker) return;
+    return roam(walker);
+  }, [roaming]);
+  useEffect(() => {
+    if (!roaming) return;
+    const character = actor.current;
+    const action =
+      pose === "welcome" ? "hello" : screen === "news" ? "news" : pose;
+    character?.dispatchEvent(new CustomEvent("nia-cue", { detail: action }));
+  }, [pose, screen, page, roaming]);
+
+  function visit() {
+    if (!open) setOpen(true);
+    requestAnimationFrame(() => {
+      panel.current?.scrollIntoView?.({ block: "nearest" });
+      close.current?.focus({ preventScroll: true });
+      actor.current?.dispatchEvent(new CustomEvent("nia-call"));
+    });
+  }
+
+  const companion =
+    roaming &&
+    createPortal(
+      <button
+        type="button"
+        className="nia-companion"
+        aria-label="Chamar a NIA"
+        title="Arraste a NIA ou clique para abrir a assistente"
+        aria-description="Mova com as setas ou arraste. Enter abre o painel e Esc pausa os movimentos."
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            remember({ reduced: true });
+            requestAnimationFrame(() =>
+              (trigger.current ?? close.current)?.focus({
+                preventScroll: true,
+              }),
+            );
+          }
+        }}
+        onClick={visit}
+      >
+        <script src="/marketing/nia-motion.js" async />
+        {createElement("nia-walk", {
+          ref: actor,
+          "aria-hidden": "true",
+          "data-scene": "hello",
+          "data-free": "",
+        })}
+      </button>,
+      document.body,
+    );
 
   function remember(patch: Partial<Preferences>) {
     const next = { ...prefs, ...patch };
@@ -218,23 +279,29 @@ export default function Nia({
     ) : null;
   if (!open)
     return (
-      <button
-        className="nia-reopen"
-        data-animated={still ? undefined : ""}
-        ref={trigger}
-        type="button"
-        aria-label="Abrir NIA"
-        aria-description={showTeaser ? "Há novidades para você." : undefined}
-        aria-expanded={false}
-        onClick={() => {
-          setOpen(true);
-          requestAnimationFrame(() => close.current?.focus());
-        }}
-      >
-        <img src="/nia/avatar.webp" width="64" height="56" alt="" /> NIA{" "}
-        {showTeaser && <span className="nia-new-label">Novo</span>}
-        <Icon name="chevron" size={14} />
-      </button>
+      <>
+        {companion}
+        <button
+          className="nia-reopen"
+          data-animated={still ? undefined : ""}
+          ref={trigger}
+          type="button"
+          aria-label="Abrir NIA"
+          aria-description={showTeaser ? "Há novidades para você." : undefined}
+          aria-expanded={false}
+          onClick={visit}
+        >
+          {roaming ? (
+            <span aria-hidden="true" className="nia-beacon">
+              ✦
+            </span>
+          ) : (
+            <img src="/nia/avatar.webp" width="64" height="56" alt="" />
+          )}{" "}
+          NIA {showTeaser && <span className="nia-new-label">Novo</span>}
+          <Icon name="chevron" size={14} />
+        </button>
+      </>
     );
 
   const choices = (
@@ -252,8 +319,9 @@ export default function Nia({
     </>
   );
 
-  return (
+  const assistant = (
     <aside
+      ref={panel}
       className="nia-panel"
       data-still={still ? "" : undefined}
       aria-label="Assistente NIA"
@@ -264,24 +332,27 @@ export default function Nia({
         }
       }}
     >
-      <div
-        key={screen + pose}
-        aria-hidden="true"
-        className={`nia-figure${still || !sheetReady ? "" : " nia-motion"}`}
-        data-pose={pose}
-        onPointerEnter={() => reaction("hello")}
-      >
-        <img src={`/nia/${poses[pose]}.webp`} width="64" height="56" alt="" />
-        {!still && sheetReady && (
-          <>
-            <script src="/marketing/nia-motion.js" async />
-            {createElement("nia-walk", {
-              ref: actor,
-              "data-scene": screen === "news" ? "news" : pose,
-            })}
-          </>
-        )}
-      </div>
+      {roaming ? (
+        <div className="nia-figure nia-dock">
+          <div className="nia-home" aria-hidden="true">
+            <span className="nia-beacon">✦</span>
+          </div>
+          <button
+            type="button"
+            className="nia-call"
+            title="Traga a NIA para perto ou arraste a personagem pela tela"
+            onClick={() =>
+              actor.current?.dispatchEvent(new CustomEvent("nia-call"))
+            }
+          >
+            Chamar NIA
+          </button>
+        </div>
+      ) : (
+        <div className="nia-figure" aria-hidden="true" data-pose={pose}>
+          <img src={`/nia/${poses[pose]}.webp`} width="64" height="56" alt="" />
+        </div>
+      )}
       <div className="nia-body">
         <div className="nia-tools">
           {prefs.display === "auto" &&
@@ -520,5 +591,11 @@ export default function Nia({
         )}
       </div>
     </aside>
+  );
+  return (
+    <>
+      {companion}
+      {assistant}
+    </>
   );
 }
