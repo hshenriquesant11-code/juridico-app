@@ -1014,7 +1014,14 @@ i {
   min-height: 61px;
   font-size: 14px;
 }
-.records > div {
+.records > .todos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.records > .todos label:first-child {
+  border-top: 0;
+}
+.records > div:not(.todos) {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1023,7 +1030,7 @@ i {
 .records > div + div {
   border-top: 1px solid var(--line);
 }
-.records > div span {
+.records > div:not(.todos) span {
   color: #56439c;
   text-align: right;
   font-size: 13px;
