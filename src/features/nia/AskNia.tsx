@@ -102,14 +102,14 @@ export function AskNia({
     const follow =
       /^(e depois|e agora|qual o primeiro passo|por onde comeco|o que conferir|pode simplificar|explique melhor|nao entendi|como assim|mais simples|passo a passo)$/;
     if (
-      /\b(dossie|memoria contextual|varios pdfs|varios documentos|argumentos?|teses?|contrapontos?|comparar|compare|contexto do caso|leitura juridica|resumir|resuma|analise|analisar|leia|resumo|ocr|escaneado|digitalizado)\b/.test(
+      /\b(dossie|memoria|retomar assunto|varios pdfs|varios documentos|argumentos?|teses?|contrapontos?|comparar|compare|contexto do caso|leitura juridica|resumir|resuma|analise|analisar|leia|resumo|ocr|escaneado|digitalizado)\b/.test(
         normalized,
       )
     ) {
       setNotice(
         can("documentos")
-          ? "Abra Documentos e escolha Analisar PDF do dispositivo ou Analisar com a NIA em um PDF salvo. Em Dossiê, reúna até seis PDFs. Use Perguntar à NIA para continuar pelo mesmo assunto e fixar trechos. A memória é apagada ao fechar. Em Argumentos ou Comparar PDFs, escolha o par para revisão. Use OCR nas páginas escaneadas. Evite colar dados do processo aqui."
-          : "A análise de PDFs requer acesso a Documentos. Em Dossiê, reúna até seis PDFs. Use Perguntar à NIA para continuar pelo mesmo assunto e fixar trechos. A memória é apagada ao fechar. Em Argumentos ou Comparar PDFs, escolha o par para revisão. Use OCR nas páginas escaneadas. Evite colar dados do processo aqui.",
+          ? "Abra Documentos e escolha Analisar PDF do dispositivo ou Analisar com a NIA em um PDF salvo. Em Dossiê, reúna até seis PDFs. Use Perguntar à NIA para continuar pelo mesmo assunto e fixar trechos. Fechar limpa a sessão. Com acesso a Casos e Documentos, abra Memória privada por processo, selecione o caso e escolha o que guardar. Só Salvar memória envia os itens escolhidos ao servidor. Use Retomar assunto para continuar em novos PDFs. Em Argumentos ou Comparar PDFs, escolha o par para revisão. Use OCR nas páginas escaneadas. Evite colar dados do processo aqui."
+          : "A análise de PDFs requer acesso a Documentos. Em Dossiê, reúna até seis PDFs. Use Perguntar à NIA para continuar pelo mesmo assunto e fixar trechos. Fechar limpa a sessão. A memória salva exige acesso a Casos e Documentos. Em Argumentos ou Comparar PDFs, escolha o par para revisão. Use OCR nas páginas escaneadas. Evite colar dados do processo aqui.",
       );
       return;
     }

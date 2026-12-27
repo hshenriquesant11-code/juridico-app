@@ -146,6 +146,7 @@ it("bloqueia vínculo divergente e preserva edições locais em conflito", async
 });
 it("retoma o tema salvo em PDFs diferentes sem reaproveitar a letra da fonte", async () => {
   memory.mockResolvedValue(saved);
+  const change = vi.fn();
   const context: Context = { user, org, cases, fixed: "a", documents: [] };
   const sentence = "A reclamada contesta a jornada extraordinária.";
   const report = {
@@ -159,12 +160,14 @@ it("retoma o tema salvo em PDFs diferentes sem reaproveitar a letra da fonte", a
     <NiaReview
       context={context}
       report={report}
+      change={change}
       name="defesa.pdf"
       view="Perguntar à NIA"
     />,
   );
   open();
   fireEvent.click(await screen.findByText(/Retomar assunto/));
+  expect(change).toHaveBeenCalledWith("Perguntar à NIA");
   const area = within(screen.getByRole("region", { name: "Perguntas locais" }));
   fireEvent.click(area.getByText("E na defesa?"));
   await area.findByText("“" + sentence + "”");

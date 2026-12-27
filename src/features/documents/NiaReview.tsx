@@ -819,6 +819,7 @@ function Desk({ report, context, name, view, initial, change }: DeskProps) {
                   : undefined
               }
               docs={all}
+              onResume={() => change?.("Perguntar à NIA")}
               select={pick}
               view={view}
             />

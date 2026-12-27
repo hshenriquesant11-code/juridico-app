@@ -272,6 +272,10 @@ function Questions({
   const [enabled, setEnabled] = useState(false);
   const [available, setAvailable] = useState(false);
   const current = useRef<AbortController | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (resumed) field.current?.focus();
+  }, [resumed]);
   const previous = turns.find((t) => t.matches.length)?.focus ?? resumed;
   useEffect(() => {
     let active = true;
@@ -348,6 +352,7 @@ function Questions({
             ? "Pergunta sobre o PDF"
             : "Pergunta sobre os PDFs"}
           <input
+            ref={field}
             type="text"
             maxLength={240}
             autoComplete="off"
@@ -461,11 +466,13 @@ function PinnedDraft({ pins }: { pins: Quote[] }) {
   return <Draft route={route} link={excerpts} />;
 }
 export function CaseMemory({
+  onResume,
   notebook,
   view,
   docs,
   select,
 }: {
+  onResume?: () => void;
   notebook?: NotebookOptions;
   view: string;
   docs: Source[];
@@ -552,6 +559,7 @@ export function CaseMemory({
                 setEpoch((n) => n + 1);
               }
               resume(f);
+              if (f) onResume?.();
             },
           }}
         />
