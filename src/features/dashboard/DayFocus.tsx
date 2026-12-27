@@ -1,14 +1,29 @@
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  memo,
+  useCallback,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useOutletContext } from "react-router-dom";
 import { Icon } from "../../components/ui/Icon";
 import type { TaskRecord } from "../../repositories/operationalRepository";
-import { taskFilterPath, type TaskFilter } from "../workspace/taskFilters";
+import { taskFilterPath } from "../workspace/taskFilters";
 import { Arcades } from "./Arcades";
+
+const DayScene = memo(Arcades);
+const topics = {
+  atrasadas: "Atrasos",
+  hoje: "Hoje",
+  intimacoes: "Intimações",
+  "sem-data": "Sem data",
+  futuras: "Próximas",
+} as const;
 
 type Access = { canAnalyzeDocuments: boolean; noticeOwner?: string };
 type Focus = {
-  key: TaskFilter | "intimacoes" | "documentos";
+  key: keyof typeof topics | "pendentes" | "documentos";
   title: string;
   detail: string;
   href: string;
@@ -58,7 +73,7 @@ function focusQueue(
     )
       group.first = task;
   }
-  const queue: Focus[] = [];
+  const queue: (Focus & { key: keyof typeof topics })[] = [];
   function add(
     key: keyof typeof groups,
     one: string,
@@ -197,7 +212,7 @@ export function DayFocus({ today, hour, organizationId }: Props) {
         hour < 6 || hour >= 18 ? "night" : hour < 12 ? "morning" : "afternoon"
       }
     >
-      <Arcades />
+      <DayScene />
       <div className="day-content">
         <div className="day-line">
           <span>{queue.length ? "Em foco" : "Por onde começar"}</span>
@@ -227,7 +242,9 @@ export function DayFocus({ today, hour, organizationId }: Props) {
         </div>
         <div aria-live="polite" aria-atomic="true">
           <h2 key={focus.key}>{focus.title}</h2>
-          <p title={focus.detail}>{focus.detail}</p>
+          <p key={"detail-" + focus.key} title={focus.detail}>
+            {focus.detail}
+          </p>
         </div>
         <div className="day-links">
           <Link to={focus.href}>
@@ -241,6 +258,26 @@ export function DayFocus({ today, hour, organizationId }: Props) {
           )}
         </div>
       </div>
+      {queue.length > 1 && (
+        <div
+          role="group"
+          className="day-topics"
+          aria-label="Escolher prioridade"
+        >
+          {queue.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              aria-label={topics[item.key] + " · " + item.title}
+              aria-pressed={item.key === focus.key}
+              onClick={() => choose(item.key)}
+            >
+              <span aria-hidden="true" />
+              {topics[item.key]}
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

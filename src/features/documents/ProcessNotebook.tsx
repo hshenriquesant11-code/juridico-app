@@ -1,3 +1,4 @@
+import { revisit, signal } from "./chronology";
 import { useEffect, useState } from "react";
 import type { CaseRecord } from "../../repositories/operationalRepository";
 import type { Focus, Turn } from "./dossier";
@@ -202,6 +203,9 @@ function Notebook({ scope, input }: { scope: Scope; input?: Input }) {
           ? "Salva em " + new Date(old.savedAt).toLocaleString("pt-BR")
           : "Ainda não há memória salva para este processo."}
       </p>
+      {old?.quotes.length && fresh.length ? (
+        <ReviewChanges history={old.quotes} current={fresh} />
+      ) : null}
       <fieldset disabled={busy || conflict}>
         <label>
           Minha nota
@@ -216,6 +220,21 @@ function Notebook({ scope, input }: { scope: Scope; input?: Input }) {
             }}
           />
         </label>
+        <div className="nia-controls">
+          {["Hipótese", "Pendência", "Verificar fonte"].map((label) => (
+            <button
+              type="button"
+              key={label}
+              disabled={note.length + label.length + 5 > 2000}
+              onClick={() => {
+                setNote((note ? note + "\n" : "") + "[" + label + "] ");
+                say("");
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         {!!clips.length && <h4>Trechos para guardar · {clips.length}/12</h4>}
         {clips.map((c, i) => (
           <blockquote key={i}>
@@ -346,5 +365,57 @@ function Notebook({ scope, input }: { scope: Scope; input?: Input }) {
       )}
       <p role="status">{busy ? "Aguarde…" : message}</p>
     </section>
+  );
+}
+function ReviewChanges({
+  history,
+  current,
+}: {
+  history: Clip[];
+  current: Clip[];
+}) {
+  const [open, toggle] = useState(false);
+  return (
+    <details onToggle={(e) => toggle(e.currentTarget.open)}>
+      <summary>Comparar memória com trechos fixados</summary>
+      {open && <Changes history={history} current={current} />}
+    </details>
+  );
+}
+function Changes({ history, current }: { history: Clip[]; current: Clip[] }) {
+  const changes = revisit(history, current);
+  return (
+    <>
+      <p>
+        Comparação dos trechos salvos com os novos desta sessão. Confira a
+        obrigação, a parte e o período nas duas fontes antes de atualizar a
+        memória.
+      </p>
+      {!changes.length && (
+        <p>Informação insuficiente para associar novos trechos ao histórico.</p>
+      )}
+      {changes.slice(0, 12).map(({ a, b, kind, prompt }, i) => (
+        <article className="nd-relation" key={i}>
+          <strong data-alert={signal(kind) === "Informação divergente"}>
+            {signal(kind)} · {kind}
+          </strong>
+          {[a, b].map((c, j) => (
+            <blockquote key={j}>
+              <b>
+                {j ? "Nesta leitura" : "Na memória"} · {c.file} · pág. {c.page}
+                {c.ocr ? " · OCR" : ""}
+              </b>
+              <p>{c.text}</p>
+            </blockquote>
+          ))}
+          <p>{prompt}</p>
+        </article>
+      ))}
+      {changes.length > 12 && (
+        <small>
+          12 de {changes.length} relações. Selecione menos trechos para refinar.
+        </small>
+      )}
+    </>
   );
 }

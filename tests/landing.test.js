@@ -176,6 +176,33 @@ describe("Demonstração interativa", () => {
     document.body.replaceChildren();
   });
 
+  it("liga a página dos autos ao recibo e à defesa", () => {
+    expect(get("#lead-title")).toHaveTextContent("Você tem um dia.");
+    expect(get("#evidence-title")).toHaveTextContent("página 347");
+    for (const link of [
+      get(".ctas [data-compare]"),
+      get(".spread [data-compare]"),
+    ]) {
+      link.addEventListener("click", (event) => event.preventDefault());
+      link.click();
+      expect(result().dataset.niaPanel).toBe("compare");
+      expect(result().querySelector("details").open).toBe(true);
+      get("#reset").click();
+    }
+  });
+  it("atualiza a agenda ao conferir o recibo e mostra a equipe", () => {
+    for (let i = 0; i < 4; i++) get("#turn").click();
+    get('[data-open="agenda"]').click();
+    expect(get(".records")).toHaveTextContent("Conferir comprovante de abril");
+    get('.modules [data-open="tarefas"]').click();
+    get(".records .todos label:last-child input").click();
+    get('[data-open="agenda"]').click();
+    expect(get(".records")).not.toHaveTextContent(
+      "Conferir comprovante de abril",
+    );
+    get('[data-open="equipe"]').click();
+    expect(get(".records")).toHaveTextContent("Ana Lima");
+  });
   it("revela a divergência por página sem cadastrar nada até a confirmação", () => {
     const page = () => get("[data-sheet]:not([hidden])");
     const turn = get("#turn");

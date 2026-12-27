@@ -153,6 +153,18 @@ const examples = {
       ["Comprovante de residência.png", "Rafael Borges"],
     ],
   ],
+  agenda: [
+    "Veja as tarefas em aberto de hoje e amanhã, incluindo as que você simulou nesta página.",
+    [],
+  ],
+  equipe: [
+    "Veja quem faz parte deste escritório fictício e a função de cada pessoa.",
+    [
+      ["Ana Lima", "Proprietária"],
+      ["Lucas Alves", "Advogado"],
+      ["Beatriz Silva", "Assistente"],
+    ],
+  ],
   financeiro: [
     "Proprietários e administradores acompanham os lançamentos do mês.",
     [
@@ -217,9 +229,22 @@ function showView(id) {
   document.querySelector(".list").append(items);
   list.replaceChildren();
   if (!home) {
-    const [description, rows] = examples[id];
+    const [description, examplesForView] = examples[id];
+    const rows =
+      id === "agenda"
+        ? Array.from(items.querySelectorAll("label"))
+            .filter((row) => !row.querySelector("input").checked)
+            .map((row) => [
+              row.querySelector("span").textContent,
+              row.querySelector("small").textContent,
+            ])
+        : examplesForView;
     heading.textContent = title;
-    detail.querySelector("p").textContent = description;
+    detail.querySelector("p").textContent =
+      id === "agenda" && !rows.length
+        ? "Todas as tarefas foram concluídas."
+        : description;
+    if (id === "agenda") list.hidden = !rows.length;
     if (id === "tarefas") list.append(items);
     for (const [title, context] of rows) {
       const row = document.createElement("div");
@@ -319,6 +344,12 @@ function showNia(view) {
 for (const button of niaChoices)
   button.addEventListener("click", () => showNia(button.dataset.niaDemo));
 document.querySelector(".nia-choices").hidden = false;
+for (const link of document.querySelectorAll("[data-compare]")) {
+  link.addEventListener("click", () => {
+    showNia("compare");
+    document.querySelector(".comparison details").open = true;
+  });
+}
 niaSave.addEventListener("click", () => {
   if (niaTask.isConnected) return showView("tarefas");
   niaTask.querySelector("input").checked = false;
@@ -494,7 +525,7 @@ function measureSite() {
       if (
         event.target instanceof Element &&
         event.target.closest(
-          '.file-actions button, .demo button, .demo input, .nia-link, #nia button, #tryNotice, .ctas a[href="#plataforma"]',
+          ".file-actions button, .demo button, .demo input, .nia-link, #nia button, #tryNotice, [data-compare]",
         )
       )
         record("demo");

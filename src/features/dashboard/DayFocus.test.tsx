@@ -119,3 +119,21 @@ it("sugere análise local na agenda vazia e reage a nova publicação sem abrir 
   client.setQueryData(["djen", "a", "user", "pending"], 1);
   expect(await screen.findByText("1 intimação por conferir")).toBeVisible();
 });
+
+it("abre uma prioridade diretamente sem consultar outros dados", () => {
+  const { queryFn } = openFocus([late, { ...late, due_date: null }], true, 5);
+  const notices = screen.getByRole("button", {
+    name: "Intimações · 5 intimações por conferir",
+  });
+  fireEvent.click(notices);
+  expect(notices).toHaveAttribute("aria-pressed", "true");
+  expect(
+    screen.getByRole("link", { name: "Abrir intimações" }),
+  ).toHaveAttribute("href", "/intimacoes");
+  fireEvent.click(screen.getByRole("button", { name: "Próxima prioridade" }));
+  expect(notices).toHaveAttribute("aria-pressed", "false");
+  expect(
+    screen.getByRole("heading", { name: "1 tarefa sem data" }),
+  ).toBeVisible();
+  expect(queryFn).not.toHaveBeenCalled();
+});

@@ -270,3 +270,19 @@ describe("Agenda no painel", () => {
     ).toBeInTheDocument();
   });
 });
+
+it("atualiza a cena ao anoitecer sem recarregar os dados do escritório", async () => {
+  vi.setSystemTime(new Date("2027-01-01T17:59:59-03:00"));
+  rows = [task("Agendar reunião", tomorrow)];
+  await mount(<DashboardPage />);
+  const hero = () =>
+    screen.getByRole("region", { name: "Próxima ação do escritório" });
+  expect(hero()).toHaveAttribute("data-sky", "afternoon");
+  rows = [];
+  await advance(1010);
+  expect(hero()).toHaveAttribute("data-sky", "night");
+  expect(screen.getByRole("heading", { name: "Boa noite" })).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "1 tarefa vence hoje" }),
+  ).toBeVisible();
+});

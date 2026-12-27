@@ -204,18 +204,26 @@
   color: var(--neka-accent);
   filter: drop-shadow(0 1px 5px #a77bff55);
 }
-.app-shell .sidebar .nav-item-active::after {
-  content: "";
-  margin-left: auto;
-  width: 6px;
-  height: 6px;
-  flex: none;
+.app-shell .sidebar .nav-item {
+  position: relative;
+}
+.app-shell .sidebar .nav-item:not(.nav-item-active) .nav-cursor {
+  display: none;
+}
+.app-shell .sidebar .nav-item-active .nav-cursor {
+  position: absolute;
+  left: -1px;
+  top: calc(50% - 10px);
+  width: 3px;
+  height: 20px;
   background: var(--neka-amber);
-  border-radius: 50%;
+  border-radius: 4px;
+  pointer-events: none;
   box-shadow: 0 0 12px color-mix(in srgb, var(--neka-amber) 40%, transparent);
 }
-.app-shell .sidebar .nav-item-active:has(.djen-count)::after {
-  display: none;
+.app-shell .sidebar .nav-item:focus-visible {
+  outline: 2px solid var(--neka-accent);
+  outline-offset: 1px;
 }
 .app-shell .sidebar .djen-count {
   color: #2c0020;
@@ -1159,5 +1167,84 @@
   }
   .app-shell .feature-page .task-page-list .task-check::after {
     inset: -10px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell .breadcrumb strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    animation: neka-section 260ms cubic-bezier(0.18, 0.78, 0.24, 1);
+  }
+  @keyframes neka-section {
+    from {
+      opacity: 0.4;
+      translate: -6px 0;
+    }
+  }
+  .app-shell
+    :is(
+      .quick-nav-popover,
+      .workspace-menu,
+      dialog[open],
+      .feature-panel .document-row details[open] > :not(summary)
+    ) {
+    transform-origin: top center;
+    animation: neka-expand 200ms cubic-bezier(0.18, 0.78, 0.24, 1);
+  }
+  @keyframes neka-expand {
+    from {
+      opacity: 0.35;
+      scale: 0.984;
+      translate: 0 -4px;
+    }
+  }
+  .app-shell .route-loading::after {
+    display: block;
+    content: "";
+    height: 3px;
+    width: min(200px, 50%);
+    margin: 12px auto;
+    border-radius: 8px;
+    background: linear-gradient(
+        90deg,
+        var(--neka-tint),
+        var(--neka-accent),
+        var(--neka-tint)
+      )
+      0 0/200% 100%;
+    animation: neka-wait 1.45s ease-in-out infinite alternate;
+  }
+  @keyframes neka-wait {
+    to {
+      background-position: 100% 0;
+    }
+  }
+  .app-shell .nav-item > svg {
+    transition: scale 0.18s;
+  }
+  .app-shell .nav-item:is(:focus-visible, :hover) > svg {
+    scale: 1.1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell
+    :is(.sidebar, .topbar, .page-content)
+    :is(
+      .nav-item,
+      .icon-button,
+      .text-button,
+      .primary-button,
+      .add-task-button,
+      .workspace-option,
+      .quick-nav-trigger,
+      .quick-nav-list a,
+      .task-check,
+      .calendar-days button
+    ) {
+    transition: none;
+    translate: none;
+    scale: none;
   }
 }

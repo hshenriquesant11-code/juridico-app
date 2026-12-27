@@ -2,6 +2,8 @@
 // or pointer history are read or stored. The character cannot operate controls.
 type Point = { x: number; y: number };
 type Stop = Point & { pose: string };
+const editing =
+  'input:not([type="checkbox"],[type="button"],[type="radio"],[type="submit"]),textarea,[contenteditable="true"]';
 const actions =
   "button,a[href],input,textarea,select,summary,label,[role='button'],[contenteditable='true'],[tabindex='0']";
 const destinations = [
@@ -67,6 +69,7 @@ export function roam(actor: HTMLElement) {
     refresh = 0,
     scrollEnd = 0;
   let turn = 0;
+  let odometer = 0;
   let suspended = false;
   const fit = (pos: Point) => confine(pos, w, h, width, height);
   const blocked = (pos: Point) => obstacles.some((r) => covers(pos, w, h, r));
@@ -125,10 +128,12 @@ export function roam(actor: HTMLElement) {
     }
     const { from, to, start, duration } = trip;
     const t = Math.min(1, Math.max(0, (now - start) / duration));
+    const previous = p;
     draw(pathPoint(from, to, t));
+    odometer += (distance(previous, p) * 56) / h;
     if (t < 1) {
       const side = to.x >= from.x ? 1 : -1;
-      const stride = (distance(from, p) * 56) / h;
+      const stride = odometer;
       actor.dispatchEvent(
         new CustomEvent("nia-step", { detail: side * stride }),
       );
@@ -143,11 +148,54 @@ export function roam(actor: HTMLElement) {
   }
   function travel(to: Stop) {
     stop();
-    const duration = Math.min(4100, Math.max(480, distance(p, to) * 4.6));
+    odometer = 0;
+    // Ease into a moderate cadence. A long crossing still fits four seconds.
+    const duration = Math.min(4000, Math.max(480, distance(p, to) * 7.8));
     trip = { from: p, to, duration, start: performance.now() };
     body.setAttribute("data-walking", "");
     actor.dataset.errand = to.pose;
     frame = requestAnimationFrame(walk);
+  }
+  // Keep the actor away from the editor for as long as it has focus.
+  // Measure the box only. No text, keyboard data or field values are needed.
+  function giveSpace() {
+    const field = document.activeElement;
+    if (drag || suspended || !field?.matches(editing)) return false;
+    const rect = field.getBoundingClientRect();
+    if (!inside(rect)) return false;
+    const margin = new DOMRect(
+      rect.x - 32,
+      rect.y - 32,
+      rect.width + 64,
+      rect.height + 64,
+    );
+    if (trip) {
+      stop();
+      cue("hello");
+    }
+    if (blocked(p) || busy(p) || covers(p, w, h, margin)) {
+      const spots: Point[] = [];
+      for (const x of [10, width - w - 10, (width - w) / 2]) {
+        for (const y of [
+          10,
+          height - h - 10,
+          (height - h) / 2,
+          rect.top - h - 50,
+          rect.bottom + 50,
+        ]) {
+          const spot = fit({ x, y });
+          if (!blocked(spot) && !busy(spot) && !covers(spot, w, h, margin))
+            spots.push(spot);
+        }
+      }
+      const nearest = spots.sort((a, b) => distance(a, p) - distance(b, p))[0];
+      if (nearest) {
+        travel({ ...nearest, pose: "hello" });
+        return true;
+      }
+    }
+    plan(2500);
+    return true;
   }
   function explore() {
     if (suspended || drag) return;
@@ -156,6 +204,7 @@ export function roam(actor: HTMLElement) {
       return;
     }
     measure();
+    if (giveSpace()) return;
     const points: Stop[] = [];
     function add(x: number, y: number, pose: string) {
       const q = fit({ x, y });
@@ -191,12 +240,16 @@ export function roam(actor: HTMLElement) {
           pose: ["news", "draft", "help", "hello"][turn % 4],
         });
     }
+    // Visit the visible day priority on the first outing, then roam freely.
+    const dayStops = clear.filter((q) => q.pose === "day");
     const list =
-      clear.length && (turn % 2 === 0 || !stops.length)
-        ? clear
-        : stops.length
-          ? stops
-          : points;
+      turn === 0 && dayStops.length
+        ? dayStops
+        : clear.length && (turn % 2 === 0 || !stops.length)
+          ? clear
+          : stops.length
+            ? stops
+            : points;
     turn++;
     if (!list.length) {
       plan(3400);
@@ -206,7 +259,14 @@ export function roam(actor: HTMLElement) {
       (q) => Math.abs(q.y - p.y) > Math.min(200, height / 4),
     );
     const choices = far.length ? far : list;
-    travel(choices[Math.floor(Math.random() * choices.length)]);
+    // Prefer routes avoiding controls, retaining click-through on dense pages.
+    const routes = choices.filter((target) => {
+      for (let i = 1; i < 12; i++)
+        if (blocked(fit(pathPoint(p, target, i / 12)))) return false;
+      return true;
+    });
+    const candidates = routes.length ? routes : choices;
+    travel(candidates[Math.floor(Math.random() * candidates.length)]);
   }
   function home() {
     const dock = document.querySelector(".nia-home")?.getBoundingClientRect();
@@ -251,7 +311,7 @@ export function roam(actor: HTMLElement) {
       if (suspended) return;
       measure();
       draw(p);
-      if (!trip && !drag && blocked(p)) plan(180);
+      if (!trip && !drag && (blocked(p) || busy(p))) plan(180);
     });
   }
   function visibility() {
@@ -339,6 +399,45 @@ export function roam(actor: HTMLElement) {
       draw({ x: p.x + d.x, y: p.y + d.y });
       cue("guide");
       plan(10000);
+    },
+    options,
+  );
+  document.addEventListener(
+    "focusin",
+    (event) => {
+      if (
+        suspended ||
+        drag ||
+        !(event.target instanceof Element) ||
+        !event.target.matches(editing)
+      )
+        return;
+      measure();
+      giveSpace();
+    },
+    options,
+  );
+  document.addEventListener(
+    "focusout",
+    (event) => {
+      if (
+        !trip &&
+        !drag &&
+        !suspended &&
+        event.target instanceof Element &&
+        event.target.matches(editing)
+      )
+        plan(1200);
+    },
+    options,
+  );
+  window.addEventListener(
+    "neka:task-completed",
+    () => {
+      if (suspended || drag) return;
+      stop();
+      cue("saved");
+      plan(blocked(p) || busy(p) ? 250 : 3800);
     },
     options,
   );

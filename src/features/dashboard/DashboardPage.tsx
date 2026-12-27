@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import {
   taskFilterPath,
   taskHour,
@@ -77,13 +77,22 @@ export function DashboardPage() {
       ]),
     [queryClient, organizationId],
   );
-  const today = useTaskNow(refreshTasks);
+  const today = useTaskNow(refreshTasks, "hour");
 
   const taskMutation = useMutation({
     mutationFn: (taskId: string) =>
       updateTaskStatus(organizationId, taskId, "completed"),
-    onSuccess: refreshTasks,
+    onSuccess: () => {
+      window.dispatchEvent(new Event("neka:task-completed"));
+      return refreshTasks();
+    },
   });
+  const { isSuccess, reset } = taskMutation;
+  useEffect(() => {
+    if (!isSuccess) return;
+    const timer = window.setTimeout(reset, 3200);
+    return () => window.clearTimeout(timer);
+  }, [isSuccess, reset]);
   const firstName = profileName?.trim().split(/\s+/)[0];
 
   return (
@@ -101,7 +110,7 @@ export function DashboardPage() {
               strokeLinecap="round"
               aria-hidden="true"
             >
-              {taskHour(today) < 18 ? (
+              {taskHour(today) >= 6 && taskHour(today) < 18 ? (
                 <>
                   <circle cx="12" cy="12" r="4.7" />
                   <path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M20 20l-1.6-1.6M4 20l1.6-1.6M20 4l-1.6 1.6" />
@@ -188,8 +197,30 @@ export function DashboardPage() {
                 <div>
                   <div className="panel-title-row">
                     <h2 id="dashboard-tasks-title">Suas tarefas</h2>
-                    <span className="soft-badge">
-                      {data.tasks.length} em destaque
+                    <span className="soft-badge" role="status">
+                      {isSuccess ? (
+                        <span className="task-confirmed">
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 16 16"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M2 8l4 4 8-9"
+                              pathLength="1"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>{" "}
+                          Tarefa concluída
+                        </span>
+                      ) : (
+                        <>{data.tasks.length} em destaque</>
+                      )}
                     </span>
                   </div>
                   <p>Atividades pendentes do escritório</p>
