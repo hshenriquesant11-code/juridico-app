@@ -23,6 +23,39 @@ document.querySelector("header").addEventListener("focusout", (e) => {
   if (!e.currentTarget.contains(e.relatedTarget)) openMenu(false);
 });
 
+// Uma linha de leitura a um quarto da tela indica a seção atual.
+// O observador só reage à entrada e à saída de cada seção.
+function followSections() {
+  if (!window.IntersectionObserver) return;
+  const links = new Map(
+    Array.from(menu.querySelectorAll('a[href^="#"]'), (link) => [
+      document.querySelector(link.hash),
+      link,
+    ]),
+  );
+  let observer;
+  function watch() {
+    observer?.disconnect();
+    const top = Math.floor(innerHeight / 4);
+    const bottom = innerHeight - top - 1;
+    observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const link = links.get(entry.target);
+          if (entry.isIntersecting)
+            link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        }
+      },
+      { rootMargin: `-${top}px 0px -${bottom}px 0px` },
+    );
+    for (const section of links.keys()) observer.observe(section);
+  }
+  watch();
+  window.addEventListener("resize", watch);
+}
+followSections();
+
 // A semana usa a data local do visitante. As tarefas são sempre fictícias.
 const now = new Date();
 function displayDate(options) {
@@ -208,9 +241,10 @@ function showView(id) {
     active.offsetLeft -
     buttons[0].offsetLeft -
     (modules.clientWidth - active.clientWidth) / 2;
+  const top = demo.getBoundingClientRect().top;
   if (
-    demo.getBoundingClientRect().top < 0 ||
-    demo.getBoundingClientRect().top > innerHeight * 0.34
+    top < document.querySelector("header").getBoundingClientRect().bottom ||
+    top > innerHeight * 0.34
   )
     demo.scrollIntoView({ block: "start" });
 }
@@ -220,6 +254,7 @@ demo.addEventListener("click", (event) => {
 });
 document.querySelector("#reset").addEventListener("click", () => {
   niaTask.remove();
+  document.querySelector(".comparison details").open = false;
   items.querySelectorAll("input").forEach((check) => (check.checked = false));
   showNia("day");
   readDemo.disabled = checkDemo.disabled = false;
@@ -256,6 +291,7 @@ function showNia(view) {
   const saved = niaTask.isConnected;
   const pose = {
     day: "day",
+    compare: "week",
     week: "week",
     documents: "guide",
     task: saved ? "saved" : "draft",

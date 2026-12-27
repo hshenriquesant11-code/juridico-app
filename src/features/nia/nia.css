@@ -23,6 +23,10 @@
   width: 128px;
   height: 112px;
 }
+.nia-figure nia-walk {
+  display: none;
+  pointer-events: none;
+}
 .nia-figure img,
 .nia-reopen img {
   display: block;
@@ -66,6 +70,40 @@
 /* Each of the seven rows contains 17 discrete frames. The still image
    remains the fallback when animations are disabled or unsupported. */
 @media (prefers-reduced-motion: no-preference) {
+  /* Keep the same footprint while the sprite loads and when returning
+     from another view. The walking area never overlaps the text. */
+  .nia-figure nia-walk {
+    display: block;
+    position: absolute;
+    inset: 12% -7%;
+  }
+  .nia-figure[data-pose="welcome"]::after {
+    inset: 12%;
+  }
+  .nia-figure nia-walk canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+  }
+  .nia-figure:has(nia-walk[data-ready])::after {
+    display: none;
+  }
+  .nia-panel :is(button, .nia-actions a),
+  .nia-reopen {
+    transition:
+      background-color 160ms,
+      color 160ms,
+      transform 160ms;
+  }
+  .nia-panel :is(button:enabled, .nia-actions a):hover,
+  .nia-reopen:hover {
+    transform: translateY(-1px);
+  }
+  .nia-panel :is(button:enabled, .nia-actions a):active,
+  .nia-reopen:active {
+    transform: scale(0.97);
+  }
   .nia-motion::after {
     content: "";
     position: absolute;
@@ -83,6 +121,21 @@
   }
   .nia-motion[data-pose="saved"]::after {
     animation-duration: 1.28s;
+  }
+}
+@media (min-width: 1180px) {
+  .nia-figure[data-pose="welcome"] {
+    width: 176px;
+  }
+  .nia-figure[data-pose="welcome"] img {
+    width: 128px;
+    margin-inline: auto;
+  }
+  .nia-figure[data-pose="welcome"]::after {
+    inset-inline: 39px;
+  }
+  .nia-figure nia-walk {
+    inset-inline: -6px;
   }
 }
 @keyframes nia-frames {

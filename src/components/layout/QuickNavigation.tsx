@@ -68,7 +68,21 @@ export function QuickNavigation({ items }: { items: NavItem[] }) {
         if (!event.currentTarget.contains(event.relatedTarget)) close();
       }}
       onKeyDown={(event) => {
-        if (open && event.key === "Escape") {
+        if (!open || event.nativeEvent.isComposing) return;
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          const fields = Array.from(
+            event.currentTarget.querySelectorAll<HTMLElement>(
+              ".quick-nav-field input, .quick-nav-list a",
+            ),
+          );
+          const index = fields.indexOf(event.target as HTMLElement);
+          if (index < 0 || fields.length < 2) return;
+          event.preventDefault();
+          const step = event.key === "ArrowDown" ? 1 : -1;
+          fields[(index + step + fields.length) % fields.length].focus();
+          return;
+        }
+        if (event.key === "Escape") {
           event.stopPropagation();
           close();
           trigger.current?.focus();
@@ -108,16 +122,26 @@ export function QuickNavigation({ items }: { items: NavItem[] }) {
             <input
               autoFocus
               aria-label="Buscar"
-              placeholder="Ex.: clientes, tarefas ou novo lead"
+              placeholder="Clientes, tarefas ou novo lead"
+              aria-describedby="quick-nav-guide"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
+          <p className="quick-nav-guide" id="quick-nav-guide">
+            Use ↑ e ↓ para navegar, Enter para abrir e Esc para sair.
+          </p>
           {matches.length > 0 ? (
             <ul className="quick-nav-list">
               {matches.map((item) => (
                 <li key={item.path}>
-                  <Link to={item.path} onClick={close}>
+                  <Link
+                    to={item.path}
+                    onClick={() => {
+                      close();
+                      trigger.current?.focus();
+                    }}
+                  >
                     <Icon name={item.icon} size={18} />
                     <span>{item.label}</span>
                     <Icon name="chevron" size={15} />

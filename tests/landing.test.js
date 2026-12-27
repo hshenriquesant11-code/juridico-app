@@ -97,6 +97,26 @@ describe("Apresentação pública da NEKA", () => {
         readFileSync(`dist-site/marketing/neka.${ext}`).equals(bytes),
       ).toBe(true);
     }
+    const arch = page.querySelector(".scene > img").getAttribute("src");
+    expect(arch).toBe("/marketing/atrio.svg");
+    expect(readFileSync(`dist-site${arch}`)).toEqual(
+      readFileSync(`public${arch}`),
+    );
+    expect(page.querySelector("[data-nia-stage] img")).not.toBeNull();
+    for (const [ext, selector, attribute] of [
+      ["css", 'link[href^="/marketing/nia-motion."]', "href"],
+      ["js", 'script[src^="/marketing/nia-motion."]', "src"],
+    ]) {
+      const bytes = readFileSync(`public/marketing/nia-motion.${ext}`);
+      const digest = createHash("sha256")
+        .update(bytes)
+        .digest("hex")
+        .slice(0, 16);
+      const path = page.querySelector(selector).getAttribute(attribute);
+      expect(path).toBe(`/marketing/nia-motion.${digest}.${ext}`);
+      expect(readFileSync(`dist-site${path}`).equals(bytes)).toBe(true);
+    }
+    expect(page.querySelector("script:not([src]), style, [style]")).toBeNull();
     const links = Array.from(page.querySelectorAll("a"), (el) =>
       el.getAttribute("href"),
     ).filter((h) => !h.startsWith("#") && !h.startsWith("mailto:"));
@@ -162,7 +182,7 @@ describe("Demonstração interativa", () => {
   });
   it("mostra uma resposta da NIA por vez e indica a opção selecionada", () => {
     expect(get("#niaResult")).toHaveAttribute("aria-live", "polite");
-    const options = ["week", "documents", "task", "day"];
+    const options = ["compare", "week", "documents", "task", "day"];
     expect(result().dataset.niaPanel).toBe("day");
     for (const id of options) {
       expect(option(id)).toBeVisible();
@@ -176,6 +196,23 @@ describe("Demonstração interativa", () => {
       ).toHaveLength(1);
       expect(result().dataset.niaPanel).toBe(id);
     }
+  });
+  it("contrasta trechos e permite verificar o recibo sem abrir arquivos reais", () => {
+    option("compare").click();
+    const panel = result();
+    expect(panel).toHaveTextContent("Petição inicial · p. 2");
+    expect(panel).toHaveTextContent("Contestação · p. 3");
+    expect(panel.querySelector("a, input")).toBeNull();
+    const receipt = panel.querySelector("details");
+    expect(receipt.open).toBe(false);
+    receipt.querySelector("summary").click();
+    expect(receipt.open).toBe(true);
+    expect(receipt).toHaveTextContent("referente ao mês de março");
+    expect(receipt).toHaveTextContent("comprovante referente a abril");
+    get("#reset").click();
+    expect(result().dataset.niaPanel).toBe("day");
+    option("compare").click();
+    expect(receipt.open).toBe(false);
   });
   it("atualiza o resumo e a semana ao concluir tarefas ou conferir intimações", () => {
     expect(get("[data-nia-today]")).toHaveTextContent("2");
