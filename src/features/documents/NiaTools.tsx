@@ -1,134 +1,12 @@
-import { rank, ready } from "./niaRank";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Report } from "./niaReader";
 import type { Hit } from "./niaSummary";
-import { answer, clientDraft, suggestions, type Passage } from "./niaInsights";
+import { clientDraft, suggestions } from "./niaInsights";
 export type TaskOptions = {
   cases: { id: string; name: string }[];
   fixed?: string;
   save: (id: string, title: string, date: string) => Promise<void>;
 };
-function Conversation({ report }: { report: Report }) {
-  const [question, setQuestion] = useState("");
-  const [history, setHistory] = useState<
-    { question: string; matches: Passage[] }[]
-  >([]);
-  const [working, setWorking] = useState(false);
-  const [available, setAvailable] = useState(false);
-  const [enabled, setEnabled] = useState(false);
-  const active = useRef<AbortController | null>(null);
-  useEffect(() => {
-    const ctl = new AbortController();
-    void ready().then((ok) => {
-      if (!ctl.signal.aborted) setAvailable(ok);
-    });
-    return () => {
-      ctl.abort();
-      active.current?.abort();
-    };
-  }, []);
-  function ask(q: string) {
-    if (!q.trim() || working) return;
-    setWorking(true);
-    const ctl = new AbortController();
-    active.current = ctl;
-    setTimeout(async () => {
-      if (ctl.signal.aborted) return;
-      const found = answer(q, report);
-      const matches = enabled
-        ? await rank(
-            q,
-            found,
-            AbortSignal.any([ctl.signal, AbortSignal.timeout(12000)]),
-          )
-        : found;
-      if (ctl.signal.aborted) return;
-      setHistory((prev) => [{ question: q, matches }, ...prev].slice(0, 6));
-      setWorking(false);
-      setQuestion("");
-    }, 20);
-  }
-  return (
-    <section aria-label="Perguntas locais">
-      <p>
-        Pergunte sobre o texto lido. A NIA procura trechos por assunto e
-        palavras da pergunta. Confira cada resposta no original.
-      </p>
-      {available && (
-        <button
-          type="button"
-          disabled={working}
-          aria-pressed={enabled}
-          onClick={() => setEnabled(!enabled)}
-        >
-          {enabled
-            ? "Desativar IA local"
-            : "Usar IA local para ordenar trechos"}
-        </button>
-      )}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          ask(question);
-        }}
-      >
-        <label>
-          Pergunta sobre o PDF
-          <input
-            type="text"
-            autoComplete="off"
-            maxLength={240}
-            value={question}
-            disabled={working}
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Qual prazo foi mencionado?"
-          />
-        </label>
-        <div className="nia-filters">
-          <button type="submit" disabled={working || !question.trim()}>
-            {working ? "Buscando…" : "Perguntar"}
-          </button>
-          {["O que foi decidido?", "Qual é o prazo?", "Quais os valores?"].map(
-            (q) => (
-              <button
-                type="button"
-                key={q}
-                disabled={working}
-                onClick={() => ask(q)}
-              >
-                {q}
-              </button>
-            ),
-          )}
-        </div>
-      </form>
-      <div aria-live="polite">
-        {history.map((turn, i) => (
-          <article key={i}>
-            <h3>{turn.question}</h3>
-            {!turn.matches.length ? (
-              <p>
-                Não encontrei uma resposta nos trechos lidos. Tente outras
-                palavras ou confira o original.
-              </p>
-            ) : (
-              turn.matches.slice(0, 3).map((m) => (
-                <p key={m.page + "-" + m.text}>
-                  <strong>
-                    Pág. {m.page}
-                    {report.ocr?.includes(m.page) ? " · OCR" : ""}
-                  </strong>{" "}
-                  “{m.text}”
-                </p>
-              ))
-            )}
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 function Draft({ overview }: { overview: Hit[] }) {
   const [edited, setDraft] = useState<string>();
   const draft = edited ?? clientDraft(overview);
@@ -279,9 +157,6 @@ export function NiaTools({
   const items = suggestions(report);
   return (
     <>
-      <div hidden={view !== "Perguntar à NIA"}>
-        <Conversation key={report.ocr?.length ?? 0} report={report} />
-      </div>
       <div hidden={view !== "Para o cliente"}>
         <Draft overview={overview} />
       </div>

@@ -76,7 +76,7 @@
 
   // Walk out to an incoming page, bring it back, read it and mark it.
   // Distances are in sprite pixels, so the same routine fits a small panel.
-  function draw(ctx, time, direction) {
+  function draw(ctx, time, direction, track) {
     const width = ctx.canvas.width;
     const home = round(width / 2);
     const calendar = direction === -1;
@@ -148,6 +148,7 @@
         );
       }
     }
+    track?.(ctx.getTransform().e - home);
     ctx.restore();
     const rest = time - read;
     if (rest >= 7) return 0;
@@ -157,6 +158,153 @@
       : rest > 5.2
         ? 7 - rest
         : 0.05;
+  }
+
+  // App-only choreography. Each scene has its own pose and prop. When a
+  // user explores a shortcut mid-trip, walk back from the current position.
+  function dashboard(ctx, scene) {
+    const rows = {
+      hello: 0,
+      guide: 1,
+      draft: 2,
+      week: 3,
+      saved: 4,
+      help: 5,
+      day: 6,
+      news: 4,
+    };
+    const trips = ["paper", "help", "calendar", "draft", "hello"];
+    let next = 0;
+    let action = scene === "welcome" ? trips[0] : scene;
+    let position = 0;
+    let from = 0;
+    const track = (x) => {
+      position = x;
+    };
+
+    function spark(x, y, size, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(round(x) - size, round(y) - 1, 2 * size + 1, 3);
+      ctx.fillRect(round(x) - 1, round(y) - size, 3, 2 * size + 1);
+    }
+    function prop(t) {
+      const progress = Math.min(1, t / 0.3, (2.8 - t) / 0.45);
+      const flutter = Math.sin(t * 4);
+      ctx.globalAlpha = ease(progress);
+      ctx.translate(0, round(5 * (1 - progress)));
+      if (action === "day" || action === "week") {
+        paper(ctx, 19, 28 + flutter, 0.14, true);
+      } else if (action === "draft" || action === "guide") {
+        paper(ctx, 16, 34, 0, false);
+        ctx.translate(
+          12 + round(8 * ((t * 2) % 1)),
+          32 + 2 * Math.min(3, Math.floor(t * 2)),
+        );
+        ctx.rotate(Math.PI / 5);
+        ctx.fillStyle = "#460d54";
+        ctx.fillRect(-3, -19, 6, 17);
+        ctx.fillRect(-1, -2, 2, 3);
+        ctx.fillStyle = "#ffcb79";
+        ctx.fillRect(-2, -17, 4, 14);
+        ctx.fillStyle = "#f885bb";
+        ctx.fillRect(-2, -18, 4, 3);
+      } else if (action === "help") {
+        ctx.translate(10 + round(4 * flutter), 23 + round(2 * Math.cos(t * 4)));
+        ctx.strokeStyle = "#460d54";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(6, 6);
+        ctx.lineTo(16, 16);
+        ctx.stroke();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#ffcb79";
+        ctx.stroke();
+        ctx.strokeStyle = "#460d54";
+        ctx.beginPath();
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.fillStyle = "#80eada88";
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(-5, -6, 4, 2);
+        ctx.fillRect(-6, -4, 2, 3);
+      } else if (action === "news") {
+        ctx.translate(19, 27 + round(2 * flutter));
+        ctx.fillStyle = "#460d54";
+        ctx.fillRect(-11, -8, 22, 16);
+        ctx.fillStyle = "#ffedc1";
+        ctx.fillRect(-10, -7, 20, 14);
+        ctx.fillStyle = "#975a77";
+        for (let i = 0; i < 10; i++)
+          for (const side of [-1, 1])
+            ctx.fillRect(side * i - 1, -round(i * 0.67), 2, 2);
+        spark(9, -7, 4, "#42d4bc");
+      } else if (action === "saved") {
+        // Two small arcs of pixel confetti follow the confirmed-save jump.
+        for (let i = 0; i < 6; i++) {
+          const age = t - i * 0.08;
+          if (age < 0 || age > 1.55) continue;
+          const x = 18 + (7 + i) * age;
+          const y = 24 - (42 + i) * age + 31 * age * age;
+          spark(
+            i % 2 ? x : -x,
+            y,
+            i % 3 ? 2 : 3,
+            i % 3 ? "#48d5cc" : "#ffcb79",
+          );
+        }
+      } else {
+        for (const side of [-1, 1]) {
+          spark(26 * side, 16 + 3 * side * flutter, 3, "#48d5cc");
+          spark(27 * side, 32 - 4 * side * flutter, 2, "#ab7cfa");
+        }
+      }
+    }
+    return {
+      cue(name, elapsed) {
+        if (!Object.hasOwn(rows, name) || (action === name && elapsed < 1.6))
+          return false;
+        from = position;
+        action = name;
+        return true;
+      },
+      frame(time) {
+        if (action === "calendar" || action === "paper")
+          return draw(ctx, time, action === "calendar" ? -1 : 1, track);
+        const width = ctx.canvas.width;
+        ctx.clearRect(0, 0, width, 56);
+        ctx.save();
+        ctx.translate(round(width / 2), 0);
+        const t = time - Math.abs(from) / 84;
+        if (t < 0) {
+          position = round(from - Math.sign(from) * time * 84);
+          ctx.translate(position, 0);
+          ctx.scale(-Math.sign(from), 1);
+          walk(ctx, time * 84);
+        } else {
+          position = 0;
+          const frame = t < 1.6 ? Math.floor(t * 10) : 16;
+          if (t > 4.3 && t < 4.7)
+            pose(ctx, 0, round(2 - Math.abs(t - 4.5) * 10));
+          else pose(ctx, rows[action], frame);
+          if (t < 2.8) prop(t);
+        }
+        ctx.restore();
+        if (t >= 8) return 0;
+        return t >= 2.8 && t < 4.3 ? 4.3 - t : t >= 4.7 ? 8 - t : 0.05;
+      },
+      advance() {
+        from = 0;
+        next = (next + 1) % trips.length;
+        // A success gesture should only follow a real confirmation.
+        action =
+          scene === "welcome"
+            ? trips[next]
+            : scene === "saved"
+              ? "hello"
+              : scene;
+      },
+    };
   }
 
   class NiaWalk extends HTMLElement {
@@ -174,13 +322,17 @@
       let direction = 1;
       let timer;
       let delay = 0;
+      const app = this.dataset.scene
+        ? dashboard(ctx, this.dataset.scene)
+        : null;
 
       const tick = () => {
         const now = performance.now();
         if (last) elapsed += Math.min(delay + 0.1, (now - last) / 1000);
         last = now;
-        delay = draw(ctx, elapsed, direction);
+        delay = app ? app.frame(elapsed) : draw(ctx, elapsed, direction);
         if (!delay) {
+          app?.advance();
           direction *= -1;
           elapsed = 0;
           delay = 0.05;
@@ -192,6 +344,7 @@
         clearTimeout(timer);
         last = 0;
         if (
+          !this.isConnected ||
           !loaded ||
           !visible ||
           document.hidden ||
@@ -205,6 +358,12 @@
         visible = entry.isIntersecting;
         sync();
       });
+      const react = (event) => {
+        if (!app?.cue(event.detail, elapsed)) return;
+        elapsed = 0;
+        sync();
+      };
+      if (app) this.addEventListener("nia-cue", react);
       const size = new ResizeObserver(() => {
         if (!this.clientHeight || !this.clientWidth) return;
         canvas.height = 56;
@@ -221,6 +380,7 @@
       this.sync = sync;
       this.dispose = () => {
         clearTimeout(timer);
+        this.removeEventListener("nia-cue", react);
         observer.disconnect();
         size.disconnect();
         reduced.removeEventListener("change", sync);

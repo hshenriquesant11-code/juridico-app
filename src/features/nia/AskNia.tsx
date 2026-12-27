@@ -102,14 +102,14 @@ export function AskNia({
     const follow =
       /^(e depois|e agora|qual o primeiro passo|por onde comeco|o que conferir|pode simplificar|explique melhor|nao entendi|como assim|mais simples|passo a passo)$/;
     if (
-      /\b(argumentos?|teses?|contrapontos?|comparar|compare|contexto do caso|leitura juridica|resumir|resuma|analise|analisar|leia|resumo|ocr|escaneado|digitalizado)\b/.test(
+      /\b(dossie|memoria contextual|varios pdfs|varios documentos|argumentos?|teses?|contrapontos?|comparar|compare|contexto do caso|leitura juridica|resumir|resuma|analise|analisar|leia|resumo|ocr|escaneado|digitalizado)\b/.test(
         normalized,
       )
     ) {
       setNotice(
         can("documentos")
-          ? "Abra Documentos e escolha Analisar PDF do dispositivo ou Analisar com a NIA em um PDF salvo. Em Argumentos, veja teses e provas por página. Adicione um segundo PDF para cruzar os trechos. Use Comparar PDFs para ver as alterações, Contexto do caso e Leitura jurídica para conferir o processo. Use OCR nas páginas escaneadas. Evite colar dados do processo aqui."
-          : "A análise de PDFs requer acesso a Documentos. Em Argumentos, veja teses e provas por página. Adicione um segundo PDF para cruzar os trechos. Use Comparar PDFs para ver as alterações, Contexto do caso e Leitura jurídica para conferir o processo. Use OCR nas páginas escaneadas. Evite colar dados do processo aqui.",
+          ? "Abra Documentos e escolha Analisar PDF do dispositivo ou Analisar com a NIA em um PDF salvo. Em Dossiê, reúna até seis PDFs. Use Perguntar à NIA para continuar pelo mesmo assunto e fixar trechos. A memória é apagada ao fechar. Em Argumentos ou Comparar PDFs, escolha o par para revisão. Use OCR nas páginas escaneadas. Evite colar dados do processo aqui."
+          : "A análise de PDFs requer acesso a Documentos. Em Dossiê, reúna até seis PDFs. Use Perguntar à NIA para continuar pelo mesmo assunto e fixar trechos. A memória é apagada ao fechar. Em Argumentos ou Comparar PDFs, escolha o par para revisão. Use OCR nas páginas escaneadas. Evite colar dados do processo aqui.",
       );
       return;
     }

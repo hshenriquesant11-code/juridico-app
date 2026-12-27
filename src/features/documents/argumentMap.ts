@@ -329,10 +329,22 @@ function numbers(texts: string[]) {
   });
 }
 export function buildMap(a: string[], b?: string[]) {
-  const A = extract(a, "A"),
-    B = extract(b ?? [], "B");
-  const ca = numbers(a),
-    cb = numbers(b ?? []);
+  return linkSources(indexSource(a), b ? indexSource(b) : undefined);
+}
+export function indexSource(texts: string[]) {
+  return { ...extract(texts, "A"), numbers: numbers(texts) };
+}
+type Indexed = ReturnType<typeof indexSource>;
+export function linkSources(A: Indexed, other?: Indexed) {
+  const b = !!other;
+  const B = other
+    ? {
+        ...other,
+        points: other.points.map((p) => ({ ...p, doc: "B" as const })),
+      }
+    : { points: [], truncated: false, omitted: false };
+  const ca = A.numbers,
+    cb = other?.numbers ?? new Map<string, never>();
   const separate = !!(
     ca.size &&
     cb.size &&
