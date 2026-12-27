@@ -627,3 +627,22 @@ body:has(dialog[open], [aria-modal="true"], [role="dialog"]:not([hidden]))
     display: none;
   }
 }
+
+.nia-companion .nia-stride {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.nia-companion[data-walking] nia-walk {
+  visibility: hidden;
+}
+.nia-companion[data-walking] .nia-stride {
+  display: block;
+}
+.nia-companion[data-facing="left"] .nia-stride {
+  transform: scaleX(-1);
+}

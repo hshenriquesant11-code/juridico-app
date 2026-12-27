@@ -63,6 +63,28 @@ describe("Apresentação pública da NEKA", () => {
       "R$ 997,00",
     );
   });
+  it("expõe parcelas, totais e economias com o mês promocional", () => {
+    const cards = preview.querySelectorAll(".plans article");
+    const money = (n) => "R$ " + (n / 100).toFixed(2).replace(".", ",");
+    for (const [i, total] of [59700, 99700].entries()) {
+      expect(cards[i].querySelector(".price strong").textContent).toContain(
+        "12x de " + money(Math.round(total / 12)),
+      );
+      expect(cards[i].querySelector(".price small").textContent).toContain(
+        money(total),
+      );
+    }
+    expect(cards[1].querySelector(".price small").textContent).toContain(
+      "aproximada",
+    );
+    expect(cards[1].querySelector(".savings").textContent).toContain(
+      money(5990 + 11 * 11500 - 99700),
+    );
+    expect(cards[0].querySelector(".savings").textContent).toContain("R$ 400");
+    expect(cards[2].querySelector(".price strong").textContent).toContain(
+      "R$ 59,90",
+    );
+  });
   it("publica o site separado, com cadastro e entrada no aplicativo oficial", () => {
     execFileSync(process.execPath, ["scripts/build-landing.mjs"]);
     const page = parse("dist-site/index.html");
