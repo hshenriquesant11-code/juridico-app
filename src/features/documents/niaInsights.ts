@@ -1,3 +1,4 @@
+import { reading } from "./reading";
 import { interpret } from "./reviewText";
 import { fold, type Hit } from "./niaSummary";
 import type { Report } from "./niaReader";
@@ -191,6 +192,8 @@ export function suggestions(report: Report) {
     const source = all.find(
       (h) =>
         h.labels.includes(label) &&
+        !reading(h.text).contextual &&
+        !(label === "Providências" && reading(h.text).release) &&
         !interpret(h.text).some(
           (x) =>
             x.label === "Citação ou histórico" ||

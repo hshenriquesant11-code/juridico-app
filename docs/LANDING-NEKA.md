@@ -4,7 +4,7 @@ A prévia em https://neka-staging.pages.dev/conheca usa os caminhos relativos de
 
 ## Demonstração e movimento
 
-- A abertura combina o átrio vetorial da NEKA com a NIA em 2D. A ilustração e os quadros da personagem ficam no próprio site. O botão ao lado do degrau pausa ou retoma a caminhada. Com redução de movimento, a NIA fica parada e as transições de rolagem são desativadas.
+- A abertura apresenta um caso fictício de locação em quatro etapas. O visitante lê a intimação e a defesa, compara a competência do recibo e simula uma tarefa no painel. Reiniciar a demonstração limpa a tarefa simulada. O botão de pausa e a preferência de redução de movimento controlam as animações da NIA em 2D.
 - O menu acompanha a seção visível. O navegador controla a rolagem. Sem suporte a animações vinculadas à rolagem, o conteúdo continua disponível.
 - Em NIA, “Comparar argumentos” apresenta trechos fictícios de uma inicial e uma contestação. “Conferir recibo” revela uma divergência entre o mês alegado e o mês registrado. O exemplo é fixo, sem envio de arquivos, processamento de IA ou uso de dados do escritório. “Reiniciar” restaura também esse exemplo.
 - A geração mantém os caminhos anteriores dos arquivos CSS e JS e produz cópias identificadas pelo conteúdo, inclusive para a animação da NIA. Não requer dependências novas.

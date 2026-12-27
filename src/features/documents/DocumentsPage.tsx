@@ -1,3 +1,4 @@
+import { ProcessNotebook } from "./ProcessNotebook";
 import { NiaDocuments } from "./NiaDocuments";
 import { LinkedClient } from "../workspace/ClientProfile";
 import { saveDocumentDownload } from "./saveDocumentDownload";
@@ -101,6 +102,16 @@ export function DocumentsPage() {
     initial?: File[];
   }>();
   const localPdf = useRef<HTMLInputElement>(null);
+  const launch = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (
+      canDownload &&
+      organizationId &&
+      window.location.hash === "#nia-documentos"
+    ) {
+      launch.current?.focus();
+    }
+  }, [organizationId, canDownload]);
   function analyze(source: File | CaseDocumentRecord, initial?: File[]) {
     const scope = downloads.current?.signal;
     if (scope && !scope.aborted && canDownload)
@@ -175,6 +186,7 @@ export function DocumentsPage() {
           (!saved.case_id || saved.case_id === c.id))),
   );
   const reviewContext = {
+    user: user?.id,
     client: saved?.client_id,
     org: organizationId,
     cases: canViewCases ? linkedCases : [],
@@ -385,13 +397,20 @@ export function DocumentsPage() {
 
       {canDownload && organizationId && (
         <>
-          <section className="nia-launch" aria-label="NIA Documentos">
+          <section
+            id="nia-documentos"
+            tabIndex={-1}
+            ref={launch}
+            className="nia-launch"
+            aria-label="NIA Documentos"
+          >
             <div>
               <strong>NIA Documentos</strong>
-              <span className="nd-version">1.2</span>
+              <span className="nd-version">1.3</span>
               <p>
                 Reúna até 6 PDFs no dossiê, compare argumentos e faça perguntas
-                em sequência. Leitura local de até 20 MB e 600 páginas por PDF.
+                em sequência. Salve o que importa por processo. Leitura local de
+                até 20 MB e 600 páginas por PDF.
               </p>
             </div>
             <input
@@ -410,6 +429,14 @@ export function DocumentsPage() {
             <button type="button" onClick={() => localPdf.current?.click()}>
               Analisar PDF do dispositivo
             </button>
+            {canViewCases && !analysis && (
+              <ProcessNotebook
+                key={JSON.stringify([user?.id, organizationId])}
+                cases={cases}
+                user={user?.id}
+                org={organizationId}
+              />
+            )}
           </section>
           {analysis &&
             !analysis.scope.aborted &&

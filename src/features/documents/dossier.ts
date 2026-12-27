@@ -1,3 +1,4 @@
+import { reading } from "./reading";
 import { indexSource, linkSources, type Link, type Point } from "./argumentMap";
 import { fold } from "./niaSummary";
 import { answer, type Passage } from "./niaInsights";
@@ -91,7 +92,7 @@ export type Turn = {
   invalid: boolean;
 };
 const ignore = new Set(
-  "como onde quem que qual quais sobre esta este esse essa estes essas isso disso disto dela dele seu seus sua suas aquele anterior mesmo mesma assunto ponto tema caso aqui agora tambem para pela pelo com das dos nos nas uma aos aos tem ser era foi sao estao diz dizem consta constam aparece aparecem falou falou menciona mencionam mencionado mencionada mencionados pergunte quero saber mostre mostrar diga explique explica verificar confira mais detalhes conte informe me meu minha favor documento documentos arquivo arquivos pdf pdfs quanto houve segundo texto trechos partes todos todas outro outros outras desse deste dessa desta respeito relacao entre pontos preciso devo mesmo acima processo indica parecem".split(
+  "como onde quem que qual quais sobre esta este esse essa estes essas isso disso disto dela dele seu seus sua suas aquele anterior mesmo mesma assunto ponto tema caso aqui agora tambem para pela pelo com das dos nos nas uma aos aos tem ser era foi sao estao diz dizem consta constam aparece aparecem falou falou menciona mencionam mencionado mencionada mencionados pergunte quero saber diga dizer mostra mostrar mostre mostrar diga explique explica verificar confira mais detalhes conte informe me meu minha favor documento documentos arquivo arquivos pdf pdfs quanto houve segundo texto trechos partes todos todas outro outros outras desse deste dessa desta respeito relacao entre pontos preciso devo mesmo acima processo indica parecem".split(
     " ",
   ),
 );
@@ -127,9 +128,9 @@ const intents = [
     /\b(defesa|contest\w*|impugn\w*|nego\w*|nega\w*|refut\w*|discord\w*|nao houve|nao reconhe\w*)\b/,
   ],
   [
-    /\b(decisao|decisoes|decid\w*|sentenca|juiz|resultado|julgamento)\b/,
+    /\b(decisao|decisoes|decid\w*|sentenca|juiz|resultado|julgamento|dispositivo|julgou|deferiu|decidido|deferido|acolhido)\b/,
     "decisão",
-    /\b(juiz|decisao|sentenca|julgo|condeno|decid\w*|determino|homologo|defiro|indefiro|nego|acolho|concedo|rejeito)\b/,
+    /\b(juiz|decisao|sentenca|julgo|procedente|improcedente|anulo|extingo|revogo|acordam|dou (?:parcial )?provimento|condeno|decid\w*|determino|homologo|defiro|indefiro|nego|acolho|concedo|rejeito)\b/,
   ],
   [
     /\b(valores?|valor|quanto custa|montantes?|quantia)\b/,
@@ -196,6 +197,12 @@ const aliases = [
     /\b(?:jornada extraordinaria|horas? (?:extras?|extraordinarias?))\b/g,
     "horas extras",
   ],
+  [/\b(?:beneficio de prestacao continuada|bpc(?:[ /-]loas)?|loas)\b/g, "bpc"],
+  [
+    /\b(?:aposentadoria por invalidez|aposentadoria por incapacidade permanente)\b/g,
+    "aposentadoria invalidez",
+  ],
+  [/\b(?:danos? extrapatrimoniais|dano extrapatrimonial)\b/g, "dano moral"],
   [/\b(?:abalo moral|danos? mora(?:l|is))\b/g, "dano moral"],
   [
     /\b(?:relacao de emprego|vinculo (?:de emprego|empregaticio))\b/g,
@@ -257,17 +264,38 @@ export function querySession(
           const part = sentence.slice(pos, pos + 680);
           const normalized = normalize(part);
           const hits = wanted.filter((t) => normalized.includes(t)).length;
+          const judicial =
+            focus.intent === "decisão" || focus.intent === "negativa";
+          const act = focus.intent === "providência";
+          if (judicial || act) {
+            const signal = reading(part);
+            if (
+              (judicial &&
+                (!signal.ruling ||
+                  (focus.intent === "negativa" && !signal.refused))) ||
+              (act && !signal.measure)
+            ) {
+              preceding = part;
+              continue;
+            }
+          }
           const near =
             !!wanted.length &&
             !hits &&
             !!test &&
             test.test(normalized) &&
-            wanted.every((t) => normalize(preceding).includes(t));
+            /\b(?:esse pedido|tal pedido|o referido|nesse ponto|quanto a isso|quanto a este|essa pretensao|nesse sentido)\b|^(?:indefiro|defiro|rejeito|acolho)(?: o pedido)?[.?!;]?$/.test(
+              normalized,
+            ) &&
+            wanted.every((t) => normalize(preceding).includes(t)) &&
+            !/\b(?:ementa|jurisprudencia|precedente)\b/.test(
+              normalize(preceding),
+            );
           if (
             (!wanted.length ||
               hits >= Math.ceil(wanted.length * 0.67) ||
               near) &&
-            (!test || test.test(normalized) || named)
+            (!test || test.test(normalized) || named || judicial || act)
           ) {
             const score =
               hits * 5 + (test?.test(normalized) ? 4 : 0) + (near ? 2 : 0);

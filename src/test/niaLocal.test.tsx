@@ -111,3 +111,12 @@ it("explica limites antes de consumir a cota", async () => {
   expect(screen.getByRole("status")).toHaveTextContent("Não calculo prazos");
   expect(rpc).not.toHaveBeenCalled();
 });
+
+it("explica a diferença entre memória de sessão e persistente sem transmitir perguntas", async () => {
+  const { ask } = setup();
+  await ask("Como retomar a memória do processo?");
+  expect(screen.getByText(/Fechar limpa a sessão/)).toHaveTextContent(
+    "Salvar memória",
+  );
+  expect(rpc).not.toHaveBeenCalled();
+});

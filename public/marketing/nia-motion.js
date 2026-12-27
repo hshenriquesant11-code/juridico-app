@@ -58,7 +58,7 @@
       ctx.fillRect(-5, 1, 8, 1);
     }
     if (checked) {
-      ctx.fillStyle = "#137261";
+      ctx.fillStyle = "#6341bd";
       ctx.fillRect(0, 1, 10, 10);
       ctx.fillStyle = "white";
       for (const [i, j] of [
@@ -222,7 +222,7 @@
         ctx.strokeStyle = "#460d54";
         ctx.beginPath();
         ctx.arc(0, 0, 10, 0, Math.PI * 2);
-        ctx.fillStyle = "#80eada88";
+        ctx.fillStyle = "#c4a4fb88";
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = "#fff";
@@ -238,7 +238,7 @@
         for (let i = 0; i < 10; i++)
           for (const side of [-1, 1])
             ctx.fillRect(side * i - 1, -round(i * 0.67), 2, 2);
-        spark(9, -7, 4, "#42d4bc");
+        spark(9, -7, 4, "#ffca92");
       } else if (action === "saved") {
         // Two small arcs of pixel confetti follow the confirmed-save jump.
         for (let i = 0; i < 6; i++) {
@@ -250,12 +250,12 @@
             i % 2 ? x : -x,
             y,
             i % 3 ? 2 : 3,
-            i % 3 ? "#48d5cc" : "#ffcb79",
+            i % 3 ? "#ffba7c" : "#ffcb79",
           );
         }
       } else {
         for (const side of [-1, 1]) {
-          spark(26 * side, 16 + 3 * side * flutter, 3, "#48d5cc");
+          spark(26 * side, 16 + 3 * side * flutter, 3, "#ffba7c");
           spark(27 * side, 32 - 4 * side * flutter, 2, "#ab7cfa");
         }
       }
@@ -326,6 +326,58 @@
         ? dashboard(ctx, this.dataset.scene)
         : null;
 
+      let walking = false;
+      function step(event) {
+        if (
+          !loaded ||
+          !visible ||
+          document.hidden ||
+          reduced.matches ||
+          this.hasAttribute("paused") ||
+          !Number.isFinite(event.detail)
+        )
+          return;
+        walking = true;
+        clearTimeout(timer);
+        ctx.clearRect(0, 0, canvas.width, 56);
+        ctx.save();
+        ctx.translate(round(canvas.width / 2), 0);
+        ctx.scale(event.detail < 0 ? -1 : 1, 1);
+        const distance = Math.abs(event.detail);
+        walk(ctx, distance);
+        // A little arm swings with the opposite foot. Only the illustration
+        // carries a sheet or calendar, never a document from the office.
+        const { errand } = this.dataset;
+        const carry =
+          errand === "day" || errand === "draft" || errand === "help";
+        const phase = (distance * Math.PI) / 12;
+        const x = carry ? 14 : 6 + round(Math.sin(phase) * 9);
+        const y = carry
+          ? 38 - round(Math.abs(Math.sin(phase)) * 2)
+          : 41 - round(Math.abs(Math.sin(phase)) * 4);
+        ctx.beginPath();
+        ctx.moveTo(5, 32);
+        ctx.lineTo(x, y);
+        ctx.strokeStyle = "#460d54";
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.strokeStyle = "#edcdff";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        if (carry)
+          paper(
+            ctx,
+            19,
+            y - 4,
+            0.12 + 0.04 * Math.sin(phase),
+            errand === "day",
+          );
+        ctx.fillStyle = "#460d54";
+        ctx.fillRect(x - 3, y - 3, 7, 7);
+        ctx.fillStyle = "#fff5ff";
+        ctx.fillRect(x - 2, y - 2, 5, 5);
+        ctx.restore();
+      }
       const tick = () => {
         const now = performance.now();
         if (last) elapsed += Math.min(delay + 0.1, (now - last) / 1000);
@@ -359,11 +411,14 @@
         sync();
       });
       const react = (event) => {
-        if (!app?.cue(event.detail, elapsed)) return;
+        if (!app?.cue(event.detail, walking ? Infinity : elapsed)) return;
+        walking = false;
         elapsed = 0;
         sync();
       };
       if (app) this.addEventListener("nia-cue", react);
+      if (app && this.hasAttribute("data-free"))
+        this.addEventListener("nia-step", step);
       const size = new ResizeObserver(() => {
         if (!this.clientHeight || !this.clientWidth) return;
         canvas.height = 56;
@@ -381,6 +436,7 @@
       this.dispose = () => {
         clearTimeout(timer);
         this.removeEventListener("nia-cue", react);
+        this.removeEventListener("nia-step", step);
         observer.disconnect();
         size.disconnect();
         reduced.removeEventListener("change", sync);

@@ -254,6 +254,8 @@ demo.addEventListener("click", (event) => {
 });
 document.querySelector("#reset").addEventListener("click", () => {
   niaTask.remove();
+  receiptTask.remove();
+  openSheet(0);
   document.querySelector(".comparison details").open = false;
   items.querySelectorAll("input").forEach((check) => (check.checked = false));
   showNia("day");
@@ -324,6 +326,46 @@ niaSave.addEventListener("click", () => {
   updateCounts();
   showNia("task");
 });
+
+// O exemplo só acrescenta uma tarefa à demonstração local, depois da confirmação.
+// A mesma tarefa pode ser aberta outra vez, sem duplicar a pendência do dia.
+const sheets = [...document.querySelectorAll("[data-sheet]")];
+const rewind = document.querySelector("#rewind");
+const turn = document.querySelector("#turn");
+const receiptTask = items.lastElementChild.cloneNode(true);
+receiptTask.querySelector("span").textContent = "Conferir comprovante de abril";
+let sheetIndex = 0;
+function openSheet(index) {
+  sheetIndex = index;
+  sheets.forEach((page, i) => (page.hidden = i !== index));
+  rewind.disabled = index === 0;
+  turn.querySelector("span").textContent = [
+    "Ler a defesa",
+    "Abrir o recibo",
+    "Comparar trechos",
+    receiptTask.isConnected ? "Ver tarefa" : "Simular tarefa",
+  ][index];
+}
+rewind.addEventListener("click", () => {
+  openSheet(sheetIndex - 1);
+  if (rewind.disabled) turn.focus({ preventScroll: true });
+});
+turn.addEventListener("click", () => {
+  if (sheetIndex < sheets.length - 1) {
+    openSheet(sheetIndex + 1);
+    return;
+  }
+  if (!receiptTask.isConnected) {
+    receiptTask.querySelector("input").checked = false;
+    items.append(receiptTask);
+    updateCounts();
+    openSheet(sheetIndex);
+  }
+  showView("tarefas");
+  receiptTask.querySelector("input").focus({ preventScroll: true });
+  receiptTask.scrollIntoView?.({ block: "center" });
+});
+document.querySelector(".file-actions").hidden = false;
 
 // Carrega a folha de 17 quadros quando a personagem entra na tela.
 // A pose estática continua visível se a imagem não puder ser decodificada.
@@ -452,7 +494,7 @@ function measureSite() {
       if (
         event.target instanceof Element &&
         event.target.closest(
-          '.demo button, .demo input, .nia-link, #nia button, #tryNotice, .ctas a[href="#plataforma"]',
+          '.file-actions button, .demo button, .demo input, .nia-link, #nia button, #tryNotice, .ctas a[href="#plataforma"]',
         )
       )
         record("demo");

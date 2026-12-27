@@ -489,6 +489,10 @@ export function AppShell() {
             </section>
           ) : (
             <Outlet
+              context={{
+                canAnalyzeDocuments: can("documentos"),
+                noticeOwner: can("intimacoes") ? user?.id : undefined,
+              }}
               key={
                 organization?.id +
                 ":" +

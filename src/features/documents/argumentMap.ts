@@ -1,3 +1,4 @@
+import { reading } from "./reading";
 import { fold } from "./niaSummary";
 import { processNumbers } from "./reviewText";
 
@@ -53,6 +54,8 @@ const questions = {
     "As datas se referem ao mesmo fato ou a etapas distintas?",
   "Possível oposição":
     "Confira o alcance da negativa e se os dois trechos tratam do mesmo fato e período.",
+  "Pedido e menção indireta":
+    "O trecho aparece em relato, citação ou pedido. Localize o dispositivo correspondente antes de atribuir um resultado a este processo.",
   "Pedido e decisão":
     "O dispositivo trata de todo o pedido ou apenas de parte dele?",
   "Referência comum":
@@ -279,7 +282,11 @@ function correlate(left: Point, right: Point): Link | undefined {
     opposes("Pedido") &&
     opposes("Decisão mencionada")
   )
-    kind = "Pedido e decisão";
+    kind = reading(
+      left.roles.includes("Decisão mencionada") ? left.text : right.text,
+    ).ruling
+      ? "Pedido e decisão"
+      : "Pedido e menção indireta";
   else if (
     left.caveats.includes("Ausência de oposição mencionada") ||
     right.caveats.includes("Ausência de oposição mencionada")

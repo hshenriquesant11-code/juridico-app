@@ -1,6 +1,7 @@
 /* Identidade visual do ambiente autenticado. */
 .app-shell {
   --neka-surface: #fff;
+  --neka-accent: #5736ae;
   --neka-glass: linear-gradient(130deg, #ffffffed, #fcfbffba);
   --neka-dim: #453b8610;
   --neka-control: #ffffffc7;
@@ -11,16 +12,17 @@
   --neka-input-edge: #9996b3;
   --neka-brand: #633ad1;
   --neka-glow: #8361ea;
-  --neka-green: #086552;
+  --neka-positive: #5540ae;
+  --neka-green: var(--neka-positive);
   --neka-danger: #a82543;
   --neka-amber: #84420c;
-  --neka-canvas: #f4f5fc;
+  --neka-canvas: #f8f6fb;
   --neka-line: #20163e20;
   --neka-shadow: inset 0 1px #ffffffc9, 0 6px 26px #30246509;
   --neka-rail: clamp(206px, 16vw, 238px);
   --neka-inset: 14px;
   --neka-pad: clamp(18px, 1.85vw, 30px);
-  --neka-aurora: 0.16;
+  --neka-aurora: 0.12;
   isolation: isolate;
   min-height: 100dvh;
   background: var(--neka-canvas);
@@ -31,27 +33,28 @@
 
 .app-shell.neka-dark {
   color-scheme: dark;
-  --neka-canvas: #090e20;
-  --neka-surface: #141830;
+  --neka-canvas: #100e20;
+  --neka-surface: #1b1830;
   --neka-ink: #f7f7ff;
   --neka-muted: #c5c6df;
-  --neka-accent: #c5b7ff;
+  --neka-accent: #dac5ff;
   --neka-accent-hover: #ede6ff;
   --neka-brand: #7956ed;
   --neka-glow: #a894ff;
-  --neka-green: #66f4d5;
+  --neka-positive: #c6b9ff;
+  --neka-green: var(--neka-positive);
   --neka-danger: #ff9fb9;
   --neka-amber: #ffc990;
   --neka-tint: #b29eff24;
   --neka-dim: #d3d6ff0d;
-  --neka-control: #070b204f;
-  --neka-top: #0c1129d9;
+  --neka-control: #14102b5c;
+  --neka-top: #17112add;
   --neka-active: #c3b4ff30;
   --neka-active-ink: white;
   --neka-light-edge: #e9eaff1c;
   --neka-line: #dfdfff29;
   --neka-input-edge: #979bba;
-  --neka-glass: linear-gradient(125deg, #e8e9ff12, #d9dfff07 64%), #10132852;
+  --neka-glass: linear-gradient(125deg, #e8e9ff12, #d9dfff07 64%), #20193866;
   --neka-shadow: inset 0 1px #ffffff0c, 0 6px 22px #03052221;
   --neka-aurora: 1;
   --muted: var(--neka-muted);
@@ -64,10 +67,10 @@
   content: "";
   inset: -12%;
   background:
-    radial-gradient(ellipse 33% 50% at 28% 10%, #613be290, transparent 90%),
-    radial-gradient(ellipse 31% 52% at 91% 17%, #09cdca6b, transparent 90%),
-    radial-gradient(ellipse 35% 44% at 66% 97%, #d72d8952, transparent 95%),
-    radial-gradient(ellipse 32% 42% at 6% 81%, #3143b336, transparent 88%);
+    radial-gradient(ellipse 33% 50% at 28% 10%, #6a47c777, transparent 90%),
+    radial-gradient(ellipse 31% 52% at 91% 17%, #f09e7c38, transparent 90%),
+    radial-gradient(ellipse 35% 44% at 66% 97%, #aa488d43, transparent 95%),
+    radial-gradient(ellipse 32% 42% at 6% 81%, #6054b636, transparent 88%);
   opacity: var(--neka-aurora);
   pointer-events: none;
 }
@@ -113,7 +116,7 @@
   letter-spacing: -0.06em;
 }
 .app-shell .sidebar .brand-period {
-  color: var(--neka-glow);
+  color: var(--neka-amber);
 }
 .app-shell .sidebar .brand-mark {
   width: 32px;
@@ -207,9 +210,9 @@
   width: 6px;
   height: 6px;
   flex: none;
-  background: var(--neka-glow);
+  background: var(--neka-amber);
   border-radius: 50%;
-  box-shadow: 0 0 9px var(--neka-glow);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--neka-amber) 40%, transparent);
 }
 .app-shell .sidebar .nav-item-active:has(.djen-count)::after {
   display: none;
@@ -234,12 +237,21 @@
   flex-basis: 34px;
   font-weight: 750;
   font-size: 12px;
-  background: linear-gradient(125deg, #b9f8fc, #bfa9ff 67%, #edb8f5);
+  background: linear-gradient(125deg, #ffddc1, #bfa9ff 67%, #edb8f5);
   color: #241949;
   border: 1px solid #fff7;
   box-shadow: 0 2px 12px #07072514;
 }
 
+.app-shell .online-dot,
+.app-shell .event-dot,
+.app-shell .calendar-task-marker.priority-low {
+  background: var(--neka-glow);
+}
+.app-shell .status-qualificado {
+  color: var(--neka-accent);
+  background: var(--neka-tint);
+}
 /* Cabeçalho e busca */
 .app-shell .main-area {
   margin-left: calc(var(--neka-rail) + var(--neka-inset));
@@ -817,7 +829,7 @@
   border-color: var(--neka-line);
 }
 .app-shell .feature-page :is(.team-created-invite > strong, .team-feedback) {
-  color: var(--neka-green);
+  color: var(--neka-positive);
 }
 .app-shell
   .feature-page
@@ -845,8 +857,8 @@
     .priority-low,
     .team-role-lawyer
   ) {
-  background: color-mix(in srgb, var(--neka-green) 11%, transparent);
-  color: var(--neka-green);
+  background: color-mix(in srgb, var(--neka-positive) 11%, transparent);
+  color: var(--neka-positive);
 }
 .app-shell .feature-page :is(.priority-medium, .team-role-owner) {
   background: color-mix(in srgb, var(--neka-amber) 11%, transparent);
@@ -886,10 +898,10 @@
 }
 .app-shell .feature-page .billing-success {
   background: var(--neka-dim);
-  color: var(--neka-green);
+  color: var(--neka-positive);
 }
 .app-shell .feature-page .ledger-totals .stat-card {
-  border-top-color: var(--neka-green);
+  border-top-color: var(--neka-positive);
 }
 .app-shell .feature-page .ledger-totals .stat-card:nth-child(even) {
   border-top-color: var(--neka-amber);
@@ -1124,9 +1136,10 @@
   color: var(--neka-ink);
   background: var(--neka-active);
 }
+.app-shell .avatar-mint,
 .app-shell .feature-panel .avatar-mint {
-  color: var(--neka-green);
-  background: color-mix(in srgb, var(--neka-green) 15%, transparent);
+  color: var(--neka-positive);
+  background: color-mix(in srgb, var(--neka-positive) 15%, transparent);
 }
 .app-shell .feature-panel .avatar-peach {
   color: var(--neka-amber);

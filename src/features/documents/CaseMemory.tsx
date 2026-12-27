@@ -1,4 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react";
+import { ReadingNote } from "./ReadingNote";
+import { ProcessNotebook, type NotebookOptions } from "./ProcessNotebook";
 import { Draft } from "./ArgumentPanel";
 import { draftRoute, type Route } from "./argumentDraft";
 import {
@@ -250,12 +252,14 @@ function focusName(focus: Focus) {
     .join(" · ");
 }
 function Questions({
+  resumed,
   docs,
   quote,
   turns,
   setTurns,
   clear,
 }: {
+  resumed?: Focus;
   docs: Source[];
   quote: RenderQuote;
   turns: Turn[];
@@ -268,7 +272,11 @@ function Questions({
   const [enabled, setEnabled] = useState(false);
   const [available, setAvailable] = useState(false);
   const current = useRef<AbortController | null>(null);
-  const previous = turns.find((t) => t.matches.length)?.focus;
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (resumed) field.current?.focus();
+  }, [resumed]);
+  const previous = turns.find((t) => t.matches.length)?.focus ?? resumed;
   useEffect(() => {
     let active = true;
     void ready().then((ok) => {
@@ -344,6 +352,7 @@ function Questions({
             ? "Pergunta sobre o PDF"
             : "Pergunta sobre os PDFs"}
           <input
+            ref={field}
             type="text"
             maxLength={240}
             autoComplete="off"
@@ -379,7 +388,7 @@ function Questions({
         {previous && focusName(previous) && (
           <p className="nia-note">Assunto em memória · {focusName(previous)}</p>
         )}
-        {(!!turns.length || busy) && (
+        {(!!turns.length || busy || !!resumed) && (
           <button type="button" onClick={reset}>
             Limpar memória
           </button>
@@ -457,10 +466,14 @@ function PinnedDraft({ pins }: { pins: Quote[] }) {
   return <Draft route={route} link={excerpts} />;
 }
 export function CaseMemory({
+  onResume,
+  notebook,
   view,
   docs,
   select,
 }: {
+  onResume?: () => void;
+  notebook?: NotebookOptions;
   view: string;
   docs: Source[];
   select: (a: number, b: number) => void;
@@ -469,7 +482,9 @@ export function CaseMemory({
   const [turns, setTurns] = useState<Turn[]>([]);
   const [epoch, setEpoch] = useState(0);
   const [revision, setRevision] = useState(0);
+  const [resumed, resume] = useState<Focus>();
   const clear = () => {
+    resume(undefined);
     setTurns([]);
     setPins([]);
     setEpoch((n) => n + 1);
@@ -487,6 +502,7 @@ export function CaseMemory({
       >
         <Caption source={docs[q.source]} index={q.source} page={q.page} />
         <p>“{q.text}”</p>
+        <ReadingNote text={q.text} />
         <button
           type="button"
           aria-pressed={pinned}
@@ -523,9 +539,31 @@ export function CaseMemory({
           )}
       </div>
       <small>
-        O contexto fica apenas nesta janela. Fechar, remover uma fonte ou
-        refazer o OCR apaga o histórico e os trechos fixados.
+        Fechar, remover uma fonte ou refazer o OCR limpa a sessão. A memória
+        salva no processo permanece até você excluí-la.
       </small>
+      {notebook && (
+        <ProcessNotebook
+          {...notebook}
+          input={{
+            turns,
+            clips: pins.map((p) => ({
+              file: docs[p.source].name.slice(0, 255),
+              page: p.page,
+              text: p.text,
+              ocr: !!docs[p.source].report.ocr?.includes(p.page),
+            })),
+            resume: (f) => {
+              if (f || resumed) {
+                setTurns([]);
+                setEpoch((n) => n + 1);
+              }
+              resume(f);
+              if (f) onResume?.();
+            },
+          }}
+        />
+      )}
       {pins.length > 0 && (
         <details className="nd-row">
           <summary>Trechos fixados · {pins.length}</summary>
@@ -544,6 +582,7 @@ export function CaseMemory({
       <div hidden={view !== "Perguntar à NIA"}>
         <Questions
           key={epoch}
+          resumed={resumed}
           docs={docs}
           quote={quote}
           turns={turns}

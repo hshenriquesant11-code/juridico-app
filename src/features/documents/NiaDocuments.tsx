@@ -118,7 +118,7 @@ export function NiaDocuments({
     >
       <header>
         <div>
-          <span>NIA DOCUMENTOS · 1.2</span>
+          <span>NIA DOCUMENTOS · 1.3</span>
           <h2 id="nia-doc-title">{name}</h2>
         </div>
         <button type="button" onClick={close}>
@@ -130,7 +130,8 @@ export function NiaDocuments({
           {local
             ? "Leitura local, sem upload."
             : "Leitura local da cópia privada."}{" "}
-          O resumo é descartado ao fechar.
+          O resumo é descartado ao fechar. Em Dossiê, você pode escolher o que
+          salvar na memória do processo.
         </p>
         {error ? (
           <p role="alert">{error}</p>
