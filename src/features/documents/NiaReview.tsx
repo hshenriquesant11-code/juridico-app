@@ -525,7 +525,11 @@ function Comparison({
         </>
       )}
       {argumentsView && !busy && (
-        <ArgumentPanel a={report} b={available ? second.report : undefined} />
+        <ArgumentPanel
+          key={String(!!available)}
+          a={report}
+          b={available ? second.report : undefined}
+        />
       )}
     </section>
   );

@@ -4,7 +4,7 @@ import { processNumbers } from "./reviewText";
 const roles = [
   [
     "Contraponto",
-    /\b(?:impugn\w*|contest[ao]\w*|refut\w*|nega(?:m|ram)?|discord\w*|controverte|nao (?:reconhece|houve|comprovou|procede|restou|ha|existe))\b/,
+    /\b(?:impugn\w*|contest[ao]\w*|refut\w*|nega(?:m|ram)?|negou|discord\w*|controverte|nao (?:reconhece|houve|comprovou|procede|restou|ha|existe))\b/,
   ],
   [
     "Pedido",
@@ -12,15 +12,15 @@ const roles = [
   ],
   [
     "Alegação",
-    /\b(?:aleg[ao]\w*|relata\w*|narra\w*|aduz|sustenta\w*|argumenta\w*|afirma\w*|defende\w*|assevera|declara\w*|entende|informa)\b/,
+    /\b(?:nao (?:contesta|impugna|nega)|aleg[ao]\w*|relata\w*|narra\w*|aduz|sustenta\w*|argumenta\w*|afirma\w*|defende\w*|assevera|quitou|pagou|em aberto|inadimplente|nao (?:foi )?pag[ao]|depositou|adimpliu|declara\w*|entende|informa)\b/,
   ],
   [
     "Decisão mencionada",
-    /\b(?:julgo|defiro|indefiro|decido|condeno|determino|acolho|rejeito|homologo|concedo|nego provimento|dou provimento|improcedente|procedente|deferido|indeferido)\b/,
+    /\b(?:julgo|julgou|defiro|deferiu|indefiro|indeferiu|decido|condeno|determino|acolho|rejeito|homologo|concedo|nego provimento|dou provimento|improcedente|procedente|deferido|indeferido)\b/,
   ],
   [
     "Prova citada",
-    /\b(?:laudos?|recibos?|extratos?|atestados?|comprovantes?|pericia\w*|testemunha\w*|depoimentos?|perito|documentos? (?:de id|anexo\w*|juntado\w*)|demonstr\w*|comprov\w*|evidencia\w*|juntou|certidao|nota fiscal)\b/,
+    /\b(?:laudos?|recibos?|recebid[ao] em|extratos?|atestados?|comprovantes?|pericia\w*|testemunha\w*|depoimentos?|perito|documentos? (?:de id|anexo\w*|juntado\w*)|demonstr\w*|comprov\w*|evidencia\w*|juntou|certidao|nota fiscal)\b/,
   ],
   [
     "Fundamento",
@@ -38,8 +38,15 @@ export type Point = {
   refs: string[];
   values: string[];
   dates: string[];
+  referenceMonth?: string;
+  paymentDate?: string;
+  paymentState?: "open" | "paid";
 };
 const questions = {
+  "Negativa de oposição":
+    "Confira o que deixou de ser contestado e se há ressalvas. Não presuma concordância com os demais pontos.",
+  "Meses de referência diferentes":
+    "A data do pagamento coincide, mas as competências mencionadas são diferentes. Confira a qual parcela corresponde o comprovante.",
   "Valores diferentes":
     "Os valores se referem à mesma verba, parcela e data de cálculo?",
   "Datas diferentes":
@@ -131,6 +138,45 @@ function references(text: string) {
     refs.add("Lei " + match[1]);
   return [...refs];
 }
+function payment(text: string) {
+  const open =
+    /\b(?:inadimplente|em aberto|nao (?:foi )?(?:pag[ao]|pagou|quitou|quitad[ao])|sem pagamento)\b/.test(
+      text,
+    );
+  const paid =
+    /\b(?:quitou|quitad[ao]|pagou|pag[ao]|recebid[ao] em|adimpliu|depositou)\b/.test(
+      text,
+    );
+  if (
+    !open &&
+    !paid &&
+    !/\b(?:recibo|pagamento|comprovante|aluguel|parcela)\b/.test(text)
+  )
+    return {};
+  const months =
+    "(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)";
+  const referenceMonth = text.match(
+    new RegExp(
+      "\\b(?:aluguel|parcela|competencia|mes|mensalidade|salario|referente) (?:a |de )?" +
+        months +
+        "\\b",
+    ),
+  )?.[1];
+  const paymentDate = text.match(
+    new RegExp(
+      "\\b(?:em|no dia) (\\d{1,2} de " + months + "(?: de \\d{4})?)\\b",
+    ),
+  )?.[1];
+  return {
+    paymentState: open
+      ? ("open" as const)
+      : paid
+        ? ("paid" as const)
+        : undefined,
+    referenceMonth,
+    paymentDate,
+  };
+}
 function extract(texts: string[], doc: Point["doc"]) {
   const points: Point[] = [];
   const seen = new Set<string>();
@@ -147,15 +193,20 @@ function extract(texts: string[], doc: Point["doc"]) {
       if (text.length > 900) omitted = true;
       const value = fold(text.slice(0, 900));
       if (seen.has(value)) continue;
+      const nonDispute =
+        /\bnao (?:impugna|contesta|nega|discorda|refuta)\b/.test(value);
       const found = roles
-        .filter(([, rx]) => rx.test(value))
+        .filter(
+          ([role, rx]) =>
+            !(role === "Contraponto" && nonDispute) && rx.test(value),
+        )
         .map(([name]) => name);
       if (!found.length) continue;
-      if (points.length >= 1600) return { points, truncated: true };
+      if (points.length >= 1600) return { points, truncated: true, omitted };
       seen.add(value);
       const caveats: string[] = [];
       if (
-        /\b(nao|sem|nega|nunca|indefiro|indeferido|rejeito|improcedente|inexistencia|ausencia)\b/.test(
+        /\b(nao|sem|nega|negou|nunca|indefiro|indeferiu|indeferido|rejeito|improcedente|inexistencia|ausencia)\b/.test(
           value,
         )
       )
@@ -172,15 +223,21 @@ function extract(texts: string[], doc: Point["doc"]) {
         )
       )
         caveats.push("Possível citação");
+      if (nonDispute) caveats.push("Ausência de oposição mencionada");
       if (text.length > 900) caveats.push("Trecho recortado");
       const scope = value;
+      const info = payment(scope);
+      const keywords = terms(scope);
+      if (info.paymentDate && info.paymentState === "paid")
+        keywords.push("pagamento em " + info.paymentDate);
       points.push({
+        ...info,
         doc,
         page: i + 1,
         text: text.slice(0, 900),
         roles: found,
         caveats,
-        terms: terms(scope),
+        terms: keywords,
         refs: references(scope),
         values: (scope.match(/r\$\s*\d[\d.]*(?:,\d{1,2})?/g) ?? []).map((x) =>
           x.replace(/\s|\./g, "").replace(/,00$/, ""),
@@ -206,7 +263,15 @@ function correlate(left: Point, right: Point): Link | undefined {
   const opposes = (name: Role) =>
     left.roles.includes(name) !== right.roles.includes(name);
   let kind: Link["kind"] = "Tema em comum";
-  if (different(left.values, right.values)) kind = "Valores diferentes";
+  if (
+    left.paymentDate &&
+    left.paymentDate === right.paymentDate &&
+    left.referenceMonth &&
+    right.referenceMonth &&
+    left.referenceMonth !== right.referenceMonth
+  )
+    kind = "Meses de referência diferentes";
+  else if (different(left.values, right.values)) kind = "Valores diferentes";
   else if (different(left.dates, right.dates)) kind = "Datas diferentes";
   else if (
     has("Pedido") &&
@@ -216,6 +281,14 @@ function correlate(left: Point, right: Point): Link | undefined {
   )
     kind = "Pedido e decisão";
   else if (
+    left.caveats.includes("Ausência de oposição mencionada") ||
+    right.caveats.includes("Ausência de oposição mencionada")
+  )
+    kind = "Negativa de oposição";
+  else if (
+    (left.paymentState &&
+      right.paymentState &&
+      left.paymentState !== right.paymentState) ||
     opposes("Contraponto") ||
     left.caveats.includes("Negação") !== right.caveats.includes("Negação")
   )
@@ -232,7 +305,16 @@ function correlate(left: Point, right: Point): Link | undefined {
     left,
     right,
     kind,
-    prompt: questions[kind],
+    prompt:
+      kind === "Meses de referência diferentes"
+        ? "Os textos citam " +
+          left.paymentDate?.replace("marco", "março") +
+          " e apontam para meses distintos (" +
+          [left.referenceMonth, right.referenceMonth]
+            .join(" e ")
+            .replace("marco", "março") +
+          "). Confira a qual parcela corresponde o comprovante."
+        : questions[kind],
     shared: [...ref, ...common].slice(0, 5),
     score,
   };

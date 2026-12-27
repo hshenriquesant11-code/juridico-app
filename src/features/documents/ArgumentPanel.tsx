@@ -142,7 +142,17 @@ function Source({ point, report }: { point: Point; report: Report }) {
     </div>
   );
 }
-function Findings({ map, a, b }: { map: ArgumentMap; a: Report; b?: Report }) {
+function Findings({
+  map,
+  a,
+  b,
+  scope,
+}: {
+  map: ArgumentMap;
+  a: Report;
+  b?: Report;
+  scope: string;
+}) {
   const [mode, setMode] = useState(
     map.links.length ? "Relações" : "Argumentos",
   );
@@ -161,20 +171,27 @@ function Findings({ map, a, b }: { map: ArgumentMap; a: Report; b?: Report }) {
     };
   }, [map]);
   const links = mode === "Relações";
+  const unpaired = useMemo(() => {
+    const matched = new Set(
+      map.links.flatMap((link) => [link.left, link.right]),
+    );
+    return map.points.filter((point) => !matched.has(point));
+  }, [map]);
+  const candidates = mode === "Sem par" ? unpaired : map.points;
   const choices = useMemo(
     () =>
       Array.from(
         new Set(
           links
             ? map.links.map((l) => l.kind)
-            : map.points.flatMap((p) => p.roles),
+            : candidates.flatMap((p) => p.roles),
         ),
       ),
-    [map, links],
+    [map, links, candidates],
   );
   const term = fold(search.trim());
   const rows = useMemo(() => {
-    const all = links ? map.links : map.points;
+    const all = links ? map.links : candidates;
     return all
       .map((item, id) => ({ item, id }))
       .filter(({ item }) => {
@@ -195,9 +212,12 @@ function Findings({ map, a, b }: { map: ArgumentMap; a: Report; b?: Report }) {
           (!term || fold(item.text).includes(term))
         );
       });
-  }, [map, links, filter, term]);
+  }, [map, links, filter, term, candidates]);
   const source = (p: Point) => (
-    <Source point={p} report={p.doc === "B" ? b! : a} />
+    <Source
+      point={scope === "B" ? { ...p, doc: "B" } : p}
+      report={p.doc === "B" ? b! : a}
+    />
   );
   return (
     <section className="nia-map" aria-label="Mapa de argumentos">
@@ -205,7 +225,7 @@ function Findings({ map, a, b }: { map: ArgumentMap; a: Report; b?: Report }) {
       <p>
         {b
           ? "O que aproxima ou distingue os dois textos?"
-          : "Veja como as teses e as provas se conectam neste PDF. Adicione outro para cruzar as fontes."}{" "}
+          : "Veja como as teses e as provas se conectam neste PDF."}{" "}
         A NIA sugere relações por termos, conceitos e referências. Confira quem
         fala e o contexto no original.
       </p>
@@ -240,7 +260,11 @@ function Findings({ map, a, b }: { map: ArgumentMap; a: Report; b?: Report }) {
       ) : (
         <>
           <div className="nia-filters">
-            {["Relações", "Argumentos"].map((label, i) => (
+            {[
+              "Relações",
+              "Argumentos",
+              ...(b && !map.separate && unpaired.length ? ["Sem par"] : []),
+            ].map((label, i) => (
               <button
                 key={label}
                 type="button"
@@ -251,11 +275,18 @@ function Findings({ map, a, b }: { map: ArgumentMap; a: Report; b?: Report }) {
                   setLimit(6);
                 }}
               >
-                {i ? "Trechos" : label} ·{" "}
-                {i ? map.points.length : map.links.length}
+                {i === 1 ? "Trechos" : label} ·{" "}
+                {[map.links.length, map.points.length, unpaired.length][i]}
               </button>
             ))}
           </div>
+          {mode === "Sem par" && (
+            <p>
+              Não encontrei relação entre estes trechos e os do outro PDF na
+              seleção exibida. Isso não significa que falte uma resposta no
+              processo.
+            </p>
+          )}
           <div className="nia-controls">
             <input
               type="search"
@@ -329,6 +360,30 @@ function Findings({ map, a, b }: { map: ArgumentMap; a: Report; b?: Report }) {
   );
 }
 export function ArgumentPanel({ a, b }: { a: Report; b?: Report }) {
+  const [scope, setScope] = useState("AB");
+  const current = b ? scope : "AB";
+  return (
+    <>
+      {b && (
+        <label>
+          Onde procurar relações
+          <select value={current} onChange={(e) => setScope(e.target.value)}>
+            <option value="AB">Entre A e B</option>
+            <option value="A">Dentro do PDF A</option>
+            <option value="B">Dentro do PDF B</option>
+          </select>
+        </label>
+      )}
+      <Analysis
+        key={current}
+        scope={current}
+        a={current === "B" && b ? b : a}
+        b={current === "AB" ? b : undefined}
+      />
+    </>
+  );
+}
+function Analysis({ a, b, scope }: { a: Report; b?: Report; scope: string }) {
   const [result, setResult] = useState<{
     a: Report;
     b?: Report;
@@ -373,5 +428,5 @@ export function ArgumentPanel({ a, b }: { a: Report; b?: Report }) {
         Não foi possível criar o mapa. Tente novamente com PDFs menores.
       </p>
     );
-  return <Findings map={result.map} a={a} b={b} />;
+  return <Findings map={result.map} a={a} b={b} scope={scope} />;
 }

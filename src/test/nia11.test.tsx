@@ -248,3 +248,41 @@ it("destrói a sessão ao cancelar durante a abertura do modelo", async () => {
   expect(prompt).not.toHaveBeenCalled();
   await waitFor(() => expect(destroy).toHaveBeenCalledTimes(1));
 });
+it("reproduz a demonstração de aluguel, distinguindo a data de pagamento e a competência do recibo", async () => {
+  const claim = "O aluguel de abril permanece em aberto.";
+  const defense = "O locatário quitou o aluguel de abril em 5 de maio.";
+  const receipt = "Recebido em 5 de maio, referente ao mês de março.";
+  expect(buildMap([claim], [defense]).links[0].kind).toBe("Possível oposição");
+  render(
+    <ArgumentPanel
+      a={doc(claim)}
+      b={doc(receipt, "Segunda página.", defense)}
+    />,
+  );
+  expect(
+    await screen.findByRole("heading", { name: "Possível oposição" }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByText(/Sem par · 1/));
+  expect(screen.getByText(/Recebido em/)).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Onde procurar relações"), {
+    target: { value: "B" },
+  });
+  expect(
+    await screen.findByRole("heading", {
+      name: "Meses de referência diferentes",
+    }),
+  ).toBeVisible();
+  expect(screen.getByText(/março e abril/)).toBeVisible();
+  expect(screen.getByText("B · pág. 3")).toBeVisible();
+  expect(screen.getByText("B · pág. 1")).toBeVisible();
+  expect(screen.queryByText(/permanece em aberto/)).toBeNull();
+});
+it("preserva o alcance de uma negativa de impugnação", () => {
+  const result = buildMap(
+    [a],
+    ["A empresa não contesta as horas extras, salvo quanto ao valor."],
+  );
+  expect(result.links[0].kind).toBe("Negativa de oposição");
+  expect(result.links[0].right.roles).not.toContain("Contraponto");
+  expect(result.links[0].right.caveats).toContain("Condição ou ressalva");
+});
