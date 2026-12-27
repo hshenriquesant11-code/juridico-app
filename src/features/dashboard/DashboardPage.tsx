@@ -204,11 +204,14 @@ export function DashboardPage() {
             today={taskToday(today)}
           />
           <section className="dashboard-grid">
-            <article className="panel tasks-panel">
+            <article
+              className="panel tasks-panel"
+              aria-labelledby="dashboard-tasks-title"
+            >
               <div className="panel-heading">
                 <div>
                   <div className="panel-title-row">
-                    <h2>Suas tarefas</h2>
+                    <h2 id="dashboard-tasks-title">Suas tarefas</h2>
                     <span className="soft-badge">
                       {data.tasks.length} em destaque
                     </span>

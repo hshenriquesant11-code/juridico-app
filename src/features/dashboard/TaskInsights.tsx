@@ -197,6 +197,7 @@ function Breakdown({ summary }: { summary: Summary }) {
               to={taskFilterPath(filter)}
               key={filter}
               className={"insights-" + filter}
+              aria-label={label + " " + count}
               onFocus={() => setActive(index)}
               onBlur={() => setActive(undefined)}
               onPointerEnter={() => setActive(index)}
