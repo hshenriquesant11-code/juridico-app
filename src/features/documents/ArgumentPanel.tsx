@@ -1,16 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { buildMap, type ArgumentMap, type Point } from "./argumentMap";
 import {
-  buildMap,
-  type ArgumentMap,
-  type Point,
-  type Link,
-} from "./argumentMap";
-import { draftRoute, generateDraft, type Route } from "./argumentDraft";
+  draftRoute,
+  generateDraft,
+  type Route,
+  type Material,
+} from "./argumentDraft";
 import type { Report } from "./niaReader";
 import { pageTexts } from "./reviewText";
 import { fold } from "./niaSummary";
 
-function Draft({ link, route }: { link: Link; route: Route }) {
+export function Draft({ link, route }: { link: Material; route: Route }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -66,7 +66,7 @@ function Draft({ link, route }: { link: Link; route: Route }) {
     <div className="nia-draft">
       {text && (
         <div role="status">
-          <strong>Rascunho de IA · confira nas duas fontes</strong>
+          <strong>Rascunho de IA · confira nas fontes</strong>
           <p>{text}</p>
         </div>
       )}
@@ -95,14 +95,22 @@ function Draft({ link, route }: { link: Link; route: Route }) {
         {busy
           ? "Preparando a síntese no dispositivo…"
           : route.download && !text
-            ? "O navegador poderá baixar vários GB. Use Wi-Fi. Só os dois trechos acima entram na análise local."
-            : "Usa apenas os dois trechos acima. A IA local pode errar."}
+            ? "O navegador poderá baixar vários GB. Use Wi-Fi. Só os trechos acima entram na análise local."
+            : "Usa apenas os trechos acima. A IA local pode errar."}
         {route.language === "en" ? " Inclui tradução automática." : ""}
       </small>
     </div>
   );
 }
-function Source({ point, report }: { point: Point; report: Report }) {
+function Source({
+  point,
+  report,
+  label,
+}: {
+  point: Point;
+  report: Report;
+  label: string;
+}) {
   const [expanded, setExpanded] = useState(false);
   const raw = report.texts?.[point.page - 1];
   const page = expanded ? raw?.replace(/\s+/g, " ").trim() : "";
@@ -110,7 +118,7 @@ function Source({ point, report }: { point: Point; report: Report }) {
   return (
     <div className="nia-source">
       <strong>
-        {point.doc} · pág. {point.page}
+        {label} · pág. {point.page}
         {report.ocr?.includes(point.page) ? " · OCR" : ""}
       </strong>
       <div className="nia-labels">
@@ -147,11 +155,13 @@ function Findings({
   a,
   b,
   scope,
+  labels,
 }: {
   map: ArgumentMap;
   a: Report;
   b?: Report;
   scope: string;
+  labels: string;
 }) {
   const [mode, setMode] = useState(
     map.links.length ? "Relações" : "Argumentos",
@@ -215,7 +225,8 @@ function Findings({
   }, [map, links, filter, term, candidates]);
   const source = (p: Point) => (
     <Source
-      point={scope === "B" ? { ...p, doc: "B" } : p}
+      point={p}
+      label={labels[scope === "B" || p.doc === "B" ? 1 : 0]}
       report={p.doc === "B" ? b! : a}
     />
   );
@@ -359,7 +370,15 @@ function Findings({
     </section>
   );
 }
-export function ArgumentPanel({ a, b }: { a: Report; b?: Report }) {
+export function ArgumentPanel({
+  a,
+  b,
+  labels = "AB",
+}: {
+  a: Report;
+  b?: Report;
+  labels?: string;
+}) {
   const [scope, setScope] = useState("AB");
   const current = b ? scope : "AB";
   return (
@@ -368,22 +387,35 @@ export function ArgumentPanel({ a, b }: { a: Report; b?: Report }) {
         <label>
           Onde procurar relações
           <select value={current} onChange={(e) => setScope(e.target.value)}>
-            <option value="AB">Entre A e B</option>
-            <option value="A">Dentro do PDF A</option>
-            <option value="B">Dentro do PDF B</option>
+            <option value="AB">
+              Entre {labels[0]} e {labels[1]}
+            </option>
+            <option value="A">Dentro do PDF {labels[0]}</option>
+            <option value="B">Dentro do PDF {labels[1]}</option>
           </select>
         </label>
       )}
       <Analysis
         key={current}
         scope={current}
+        labels={labels}
         a={current === "B" && b ? b : a}
         b={current === "AB" ? b : undefined}
       />
     </>
   );
 }
-function Analysis({ a, b, scope }: { a: Report; b?: Report; scope: string }) {
+function Analysis({
+  a,
+  b,
+  scope,
+  labels,
+}: {
+  a: Report;
+  b?: Report;
+  scope: string;
+  labels: string;
+}) {
   const [result, setResult] = useState<{
     a: Report;
     b?: Report;
@@ -428,5 +460,7 @@ function Analysis({ a, b, scope }: { a: Report; b?: Report; scope: string }) {
         Não foi possível criar o mapa. Tente novamente com PDFs menores.
       </p>
     );
-  return <Findings map={result.map} a={a} b={b} scope={scope} />;
+  return (
+    <Findings map={result.map} a={a} b={b} scope={scope} labels={labels} />
+  );
 }

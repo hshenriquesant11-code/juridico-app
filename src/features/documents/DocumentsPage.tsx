@@ -98,11 +98,13 @@ export function DocumentsPage() {
   const [analysis, setAnalysis] = useState<{
     source: File | CaseDocumentRecord;
     scope: AbortSignal;
+    initial?: File[];
   }>();
   const localPdf = useRef<HTMLInputElement>(null);
-  function analyze(source: File | CaseDocumentRecord) {
+  function analyze(source: File | CaseDocumentRecord, initial?: File[]) {
     const scope = downloads.current?.signal;
-    if (scope && !scope.aborted && canDownload) setAnalysis({ source, scope });
+    if (scope && !scope.aborted && canDownload)
+      setAnalysis({ source, scope, initial });
   }
   const downloads = useRef<AbortController | null>(null);
   useLayoutEffect(() => {
@@ -173,6 +175,7 @@ export function DocumentsPage() {
           (!saved.case_id || saved.case_id === c.id))),
   );
   const reviewContext = {
+    client: saved?.client_id,
     org: organizationId,
     cases: canViewCases ? linkedCases : [],
     fixed: saved?.case_id ?? undefined,
@@ -385,22 +388,23 @@ export function DocumentsPage() {
           <section className="nia-launch" aria-label="NIA Documentos">
             <div>
               <strong>NIA Documentos</strong>
+              <span className="nd-version">1.2</span>
               <p>
-                Compare PDFs, relacione argumentos e provas por página e confira
-                o contexto do caso. Leitura local até 20 MB e 600 páginas. OCR
-                em lotes de 12 páginas.
+                Reúna até 6 PDFs no dossiê, compare argumentos e faça perguntas
+                em sequência. Leitura local de até 20 MB e 600 páginas por PDF.
               </p>
             </div>
             <input
               hidden
               ref={localPdf}
+              multiple
               type="file"
               accept=".pdf,application/pdf"
               aria-label="PDF para análise local"
               onChange={(e) => {
-                const selected = e.currentTarget.files?.[0];
+                const selected = Array.from(e.currentTarget.files ?? []);
                 e.currentTarget.value = "";
-                if (selected) analyze(selected);
+                if (selected[0]) analyze(selected[0], selected.slice(1));
               }}
             />
             <button type="button" onClick={() => localPdf.current?.click()}>
@@ -413,11 +417,18 @@ export function DocumentsPage() {
               documents.some(
                 (d) =>
                   d.id === (analysis.source as CaseDocumentRecord).id &&
+                  d.case_id ===
+                    (analysis.source as CaseDocumentRecord).case_id &&
+                  d.client_id ===
+                    (analysis.source as CaseDocumentRecord).client_id &&
+                  d.storage_path ===
+                    (analysis.source as CaseDocumentRecord).storage_path &&
                   d.status === "available" &&
                   d.organization_id === organizationId,
               )) && (
               <NiaDocuments
                 record={analysis.source}
+                initial={analysis.initial}
                 context={reviewContext}
                 options={options}
                 close={() => setAnalysis(undefined)}

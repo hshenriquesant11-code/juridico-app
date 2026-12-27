@@ -9,6 +9,7 @@ import { useOrganization } from "../../app/providers/OrganizationContext";
 import { Icon } from "../ui/Icon";
 import { DjenBadge } from "../../features/djen/DjenBadge";
 import { QuickNavigation } from "./QuickNavigation";
+import "../../styles/aurora.css";
 
 const Nia = lazy(() => import("../../features/nia/Nia"));
 const niaSetting = import.meta.env.VITE_NIA_ENABLED;
@@ -33,14 +34,39 @@ function initials(value: string) {
     value
       .trim()
       .split(/\s+/)
+      .filter((part) => /[\p{L}\p{N}]/u.test(part))
       .slice(0, 2)
       .map((part) => part[0]?.toLocaleUpperCase("pt-BR") ?? "")
       .join("") || "NE"
   );
 }
 
+const themeKey = "neka:appearance";
+
+function initialDarkTheme() {
+  try {
+    return window.localStorage.getItem(themeKey) !== "light";
+  } catch {
+    return true;
+  }
+}
+
 export function AppShell() {
+  const [dark, setDark] = useState(initialDarkTheme);
+  const themeAction = dark ? "Ativar tema claro" : "Ativar tema escuro";
+
+  function toggleTheme() {
+    setDark(!dark);
+    try {
+      window.localStorage.setItem(themeKey, dark ? "light" : "dark");
+    } catch {
+      // A troca continua disponível quando o navegador não permite persistência.
+    }
+  }
+
   const sidebar = useRef<HTMLElement>(null);
+  const workspaceSelector = useRef<HTMLDivElement>(null);
+  const workspaceButton = useRef<HTMLButtonElement>(null);
   const openMenuButton = useRef<HTMLButtonElement>(null);
   const closeMenuButton = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -100,13 +126,30 @@ export function AppShell() {
   useEffect(() => {
     if (!menuOpen && !workspaceMenuOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMenuOpen(false);
+      if (event.key !== "Escape") return;
+      if (workspaceMenuOpen) {
         setWorkspaceMenuOpen(false);
+        workspaceButton.current?.focus();
+      } else {
+        setMenuOpen(false);
       }
     };
+    const dismissWorkspace = (event: Event) => {
+      if (
+        workspaceMenuOpen &&
+        event.target instanceof Node &&
+        !workspaceSelector.current?.contains(event.target)
+      )
+        setWorkspaceMenuOpen(false);
+    };
     document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
+    document.addEventListener("pointerdown", dismissWorkspace);
+    document.addEventListener("focusin", dismissWorkspace);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("pointerdown", dismissWorkspace);
+      document.removeEventListener("focusin", dismissWorkspace);
+    };
   }, [menuOpen, workspaceMenuOpen]);
 
   const closeMenu = () => setMenuOpen(false);
@@ -114,6 +157,7 @@ export function AppShell() {
   const handleWorkspaceSelection = (organizationId: string) => {
     selectOrganization(organizationId);
     setWorkspaceMenuOpen(false);
+    if (!menuOpen) workspaceButton.current?.focus();
     closeMenu();
   };
 
@@ -139,7 +183,10 @@ export function AppShell() {
   };
 
   return (
-    <div className="app-shell">
+    <div
+      className={`app-shell ${dark ? "neka-dark" : "neka-light"}`}
+      data-section={section}
+    >
       <a className="skip-link" href="#main-content">
         Pular para o conteúdo
       </a>
@@ -176,15 +223,19 @@ export function AppShell() {
           </button>
         </div>
 
-        <div className="workspace-selector">
+        <div className="workspace-selector" ref={workspaceSelector}>
           {organizations.length > 1 ? (
             <>
               <button
+                ref={workspaceButton}
                 className="workspace-switch workspace-switch-button"
+                title={organizationName}
                 type="button"
                 aria-label="Selecionar escritório"
                 aria-expanded={workspaceMenuOpen}
-                aria-controls="workspace-options"
+                aria-controls={
+                  workspaceMenuOpen ? "workspace-options" : undefined
+                }
                 onClick={() => setWorkspaceMenuOpen((open) => !open)}
               >
                 <span className="workspace-avatar">
@@ -241,6 +292,7 @@ export function AppShell() {
           ) : (
             <div
               className="workspace-switch"
+              title={organizationName}
               aria-label={`Escritório ${organizationName}`}
             >
               <span className="workspace-avatar">
@@ -334,12 +386,40 @@ export function AppShell() {
             <Icon name="menu" />
           </button>
           <div className="breadcrumb">
-            <span>{organizationName}</span>
+            <span title={organizationName}>{organizationName}</span>
             <Icon name="chevron" size={14} />
-            <strong>{getPageTitle(pathname)}</strong>
+            <strong aria-live="polite">{getPageTitle(pathname)}</strong>
           </div>
           <div className="top-actions">
             <QuickNavigation items={visibleItems} />
+            <button
+              className="icon-button theme-toggle"
+              type="button"
+              aria-label={themeAction}
+              title={themeAction}
+              onClick={toggleTheme}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {dark ? (
+                  <>
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+                  </>
+                ) : (
+                  <path d="M20.8 14.2a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z" />
+                )}
+              </svg>
+            </button>
             <div className="top-divider" />
             <div className="top-profile" aria-label={`Usuário ${displayName}`}>
               <span className="profile-avatar small-avatar">

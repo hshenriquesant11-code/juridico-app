@@ -102,6 +102,7 @@ export default function Nia({
   const [sheetReady, setSheetReady] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
+  const actor = useRef<HTMLElement>(null);
   const tasks = can("tarefas");
   const docs = can("documentos");
   const onTasks = tasks && pathname === "/tarefas";
@@ -123,6 +124,15 @@ export default function Nia({
     screen === "news" ? "saved" : step === "task-title" ? "draft" : screen;
   const still =
     prefs.reduced || prefs.display !== "auto" || screen === "settings";
+  const pauseLabel = prefs.reduced
+    ? "Retomar movimentos da NIA"
+    : "Pausar movimentos da NIA";
+
+  // Send only a fixed illustration cue. No text, coordinates or control
+  // values are passed to the character.
+  function reaction(detail: "day" | "draft" | "help" | "news" | "hello") {
+    actor.current?.dispatchEvent(new CustomEvent("nia-cue", { detail }));
+  }
 
   // Only replace the still after decoding the sheet. A failed request keeps the pose visible.
   useEffect(() => {
@@ -210,6 +220,7 @@ export default function Nia({
     return (
       <button
         className="nia-reopen"
+        data-animated={still ? undefined : ""}
         ref={trigger}
         type="button"
         aria-label="Abrir NIA"
@@ -244,6 +255,7 @@ export default function Nia({
   return (
     <aside
       className="nia-panel"
+      data-still={still ? "" : undefined}
       aria-label="Assistente NIA"
       onKeyDown={(e) => {
         if (e.key === "Escape") {
@@ -253,21 +265,52 @@ export default function Nia({
       }}
     >
       <div
-        key={pose}
+        key={screen + pose}
         aria-hidden="true"
         className={`nia-figure${still || !sheetReady ? "" : " nia-motion"}`}
         data-pose={pose}
+        onPointerEnter={() => reaction("hello")}
       >
         <img src={`/nia/${poses[pose]}.webp`} width="64" height="56" alt="" />
-        {pose === "welcome" && !still && sheetReady && (
+        {!still && sheetReady && (
           <>
             <script src="/marketing/nia-motion.js" async />
-            {createElement("nia-walk")}
+            {createElement("nia-walk", {
+              ref: actor,
+              "data-scene": screen === "news" ? "news" : pose,
+            })}
           </>
         )}
       </div>
       <div className="nia-body">
         <div className="nia-tools">
+          {prefs.display === "auto" &&
+            (sheetReady || prefs.reduced) &&
+            screen !== "settings" && (
+              <button
+                type="button"
+                className="nia-pause"
+                aria-label={pauseLabel}
+                title={pauseLabel}
+                onClick={() => remember({ reduced: !prefs.reduced })}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                  fill="currentColor"
+                >
+                  <path
+                    d={
+                      prefs.reduced
+                        ? "M4 2 14 8 4 14Z"
+                        : "M4 3h3v10H4zm5 0h3v10H9z"
+                    }
+                  />
+                </svg>
+              </button>
+            )}
           <button
             type="button"
             aria-label="Preferências da NIA"
@@ -293,22 +336,40 @@ export default function Nia({
             <h2>{prefs.introDone ? "Como posso ajudar?" : "Oi, sou a NIA!"}</h2>
             <p>Posso mostrar seu resumo ou te guiar pelo escritório.</p>
             <div className="nia-actions">
-              <button type="button" onClick={() => setView("day")}>
-                Resumo de hoje
+              <button
+                type="button"
+                onPointerEnter={() => reaction("day")}
+                onFocus={() => reaction("day")}
+                onClick={() => setView("day")}
+              >
+                <Icon name="calendar" size={16} /> Resumo de hoje
               </button>
               {tasks && (
-                <Link to="/tarefas" onClick={() => guide("tasks")}>
+                <Link
+                  to="/tarefas"
+                  onPointerEnter={() => reaction("draft")}
+                  onFocus={() => reaction("draft")}
+                  onClick={() => guide("tasks")}
+                >
+                  <Icon name="plus" size={16} />
                   {prefs.tour === "tasks"
                     ? "Retomar orientação"
                     : "Criar uma tarefa"}
                 </Link>
               )}
-              <button type="button" onClick={() => setView("help")}>
-                Ajuda
+              <button
+                type="button"
+                onPointerEnter={() => reaction("help")}
+                onFocus={() => reaction("help")}
+                onClick={() => setView("help")}
+              >
+                <Icon name="help" size={16} /> Ajuda
               </button>
               <button
                 type="button"
                 ref={newsButton}
+                onPointerEnter={() => reaction("news")}
+                onFocus={() => reaction("news")}
                 onClick={() => showNews(currentRelease)}
               >
                 <Icon name="bell" size={15} /> Novidades

@@ -1,146 +1,154 @@
 .nia-panel,
 .nia-reopen {
-  font-size: 14px;
-  color: #2e2449;
-  line-height: 1.45;
-  border: 1px solid #e3dcf5;
-  background: #fff;
-  border-radius: 16px;
-  margin-bottom: 20px;
+  --nia-ink: var(--neka-ink, #211f3c);
+  --nia-secondary: var(--neka-muted, #57546b);
+  --nia-link: var(--neka-accent, #5b3bbb);
+  --nia-line: var(--neka-line, #dfddeb);
+  --nia-hover: var(--neka-tint, #eee9ff);
+  --nia-card: var(--neka-surface, #fff);
+  --nia-field: #9891ad;
+  --nia-primary: #5d3bbb;
+  --nia-primary-hover: #492ba2;
+  --nia-on-primary: white;
+  --nia-orbit: #8059d58c;
+  --nia-glow: #b396fe40;
+  --nia-shadow: #7854d33b;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  border: 1px solid var(--nia-line);
+  background:
+    radial-gradient(
+      ellipse 210px 125px at 7% 56%,
+      var(--nia-glow),
+      transparent
+    ),
+    var(--neka-glass, #fdfcff);
+  color: var(--nia-ink);
+  font-size: 14px;
+  line-height: 1.45;
+  border-radius: 18px;
+  margin: 0 0 16px;
+  box-shadow: var(--neka-shadow, 0 4px 16px #251e4308);
+}
+.app-shell.neka-dark :is(.nia-panel, .nia-reopen) {
+  --nia-card: #0d122790;
+  --nia-field: #8985a8;
+  --nia-primary: #7ceada;
+  --nia-primary-hover: #a3f9eb;
+  --nia-on-primary: #0a2430;
+  --nia-orbit: #8ef5ecb0;
+  --nia-glow: #8c62ff33;
+  --nia-shadow: #53e4e142;
 }
 .nia-panel {
-  padding: 16px 18px 16px 12px;
-  background:
-    radial-gradient(ellipse 230px 180px at 6% 55%, #efe6ff, transparent),
-    #fdfcff;
+  position: relative;
+  padding: 14px 16px;
+  container: nia / inline-size;
 }
 .nia-figure {
-  flex: none;
   position: relative;
-  width: 128px;
-  height: 112px;
+  flex: none;
+  width: clamp(116px, 16cqi, 178px);
+  height: 76px;
+  isolation: isolate;
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.nia-figure::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 5% 0;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--nia-orbit);
+  background: radial-gradient(ellipse, var(--nia-shadow), transparent 70%);
+  box-shadow:
+    0 0 14px var(--nia-shadow),
+    inset 0 0 5px var(--nia-shadow);
+}
+.nia-figure img,
+.nia-reopen img {
+  display: block;
+  width: auto;
+  height: 100%;
+  margin-inline: auto;
+  image-rendering: pixelated;
 }
 .nia-figure nia-walk {
   display: none;
   pointer-events: none;
 }
-.nia-figure img,
-.nia-reopen img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-}
 .nia-reopen {
   cursor: pointer;
-  padding: 0 14px 0 2px;
-  gap: 6px;
+  padding: 0 14px;
+  border-radius: 22px;
+  width: fit-content;
+  gap: 8px;
   font-weight: 650;
-  color: #584396;
   min-height: 44px;
+  color: var(--nia-ink);
 }
 .nia-reopen img {
-  width: 48px;
-  height: 42px;
+  height: 34px;
 }
-.nia-figure[data-pose="welcome"] {
-  --nia-row: 0%;
+.nia-reopen:hover {
+  border-color: var(--nia-link);
+  background: var(--nia-card);
 }
-.nia-figure[data-pose="guide"] {
-  --nia-row: 16.666667%;
+.nia-reopen svg {
+  color: var(--nia-link);
 }
-.nia-figure[data-pose="draft"] {
-  --nia-row: 33.333333%;
+.nia-reopen:focus-visible,
+.nia-panel :focus-visible {
+  outline: 2px solid var(--nia-link);
+  outline-offset: 3px;
 }
-.nia-figure[data-pose="week"] {
-  --nia-row: 50%;
-}
-.nia-figure[data-pose="saved"] {
-  --nia-row: 66.666667%;
-}
-.nia-figure[data-pose="help"] {
-  --nia-row: 83.333333%;
-}
-.nia-figure[data-pose="day"] {
-  --nia-row: 100%;
-}
-/* Each of the seven rows contains 17 discrete frames. The still image
-   remains the fallback when animations are disabled or unsupported. */
 @media (prefers-reduced-motion: no-preference) {
-  /* Keep the same footprint while the sprite loads and when returning
-     from another view. The walking area never overlaps the text. */
   .nia-figure nia-walk {
     display: block;
-    position: absolute;
-    inset: 12% -7%;
-  }
-  .nia-figure[data-pose="welcome"]::after {
-    inset: 12%;
-  }
-  .nia-figure nia-walk canvas {
-    width: 100%;
-    height: 100%;
-    display: block;
-    image-rendering: pixelated;
-  }
-  .nia-figure:has(nia-walk[data-ready])::after {
-    display: none;
-  }
-  .nia-panel :is(button, .nia-actions a),
-  .nia-reopen {
-    transition:
-      background-color 160ms,
-      color 160ms,
-      transform 160ms;
-  }
-  .nia-panel :is(button:enabled, .nia-actions a):hover,
-  .nia-reopen:hover {
-    transform: translateY(-1px);
-  }
-  .nia-panel :is(button:enabled, .nia-actions a):active,
-  .nia-reopen:active {
-    transform: scale(0.97);
-  }
-  .nia-motion::after {
-    content: "";
     position: absolute;
     inset: 0;
-    image-rendering: pixelated;
-    background: url("/nia/movimentos.webp") no-repeat 0 var(--nia-row);
-    background-size: 1700% 700%;
-    animation: nia-frames 1.6s steps(16, end) both;
   }
-  .nia-motion img {
+  .nia-figure nia-walk canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+  /* Keep the static pose until the first frame has actually painted. */
+  .nia-motion:has(nia-walk[data-ready]) img {
     visibility: hidden;
   }
-  .nia-motion[data-pose="guide"]::after {
-    animation-duration: 1.84s;
+  .nia-panel:not([data-still]) :is(button, a),
+  .nia-reopen[data-animated],
+  .nia-reopen[data-animated] img {
+    transition:
+      background-color 160ms,
+      border-color 160ms,
+      color 160ms,
+      box-shadow 160ms,
+      transform 160ms;
   }
-  .nia-motion[data-pose="saved"]::after {
-    animation-duration: 1.28s;
+  .nia-panel:not([data-still])
+    :is(button:enabled, .nia-actions a, .nia-counts a):hover,
+  .nia-reopen[data-animated]:hover {
+    transform: translateY(-1px);
+  }
+  .nia-panel:not([data-still])
+    :is(button:enabled, .nia-actions a, .nia-counts a):active,
+  .nia-reopen[data-animated]:active {
+    transform: scale(0.97);
+  }
+  .nia-reopen[data-animated]:is(:hover, :focus-visible) img {
+    transform: translateY(-3px) rotate(-9deg);
   }
 }
-@media (min-width: 1180px) {
-  .nia-figure[data-pose="welcome"] {
-    width: 176px;
-  }
-  .nia-figure[data-pose="welcome"] img {
-    width: 128px;
-    margin-inline: auto;
-  }
-  .nia-figure[data-pose="welcome"]::after {
-    inset-inline: 39px;
-  }
-  .nia-figure nia-walk {
-    inset-inline: -6px;
-  }
-}
-@keyframes nia-frames {
-  to {
-    background-position-x: 100%;
+@media (prefers-reduced-motion: reduce) {
+  .nia-tools .nia-pause {
+    display: none;
   }
 }
 .nia-body {
@@ -149,111 +157,136 @@
   overflow-wrap: anywhere;
 }
 .nia-panel h2 {
-  font-size: 18px;
-  color: #302349;
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--nia-ink);
   font-weight: 700;
   letter-spacing: -0.025em;
-  margin: 0 0 4px;
+  margin: 0 0 3px;
 }
 .nia-panel p {
-  font-size: 14px;
-  color: #615b72;
+  font-size: 13.5px;
+  color: var(--nia-secondary);
   margin: 0;
 }
 .nia-tools,
 .nia-actions,
 .nia-options,
-.nia-options label {
+.nia-options label,
+.nia-teaser,
+.nia-teaser > div,
+.nia-teaser span,
+.nia-history {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
 }
 .nia-tools {
   float: right;
-  margin: -4px -4px 3px 6px;
+  margin: -4px -4px 4px 6px;
   gap: 2px;
 }
 .nia-panel button,
 .nia-actions a {
+  border: 1px solid transparent;
   background: transparent;
-  border: 0;
-  border-radius: 9px;
-  padding: 7px 10px;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  color: #573fab;
+  border-radius: 10px;
   min-height: 36px;
-  text-decoration: none;
+  padding: 6px 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+  color: var(--nia-link);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 600;
+  text-decoration: none;
+}
+.nia-panel button:disabled {
+  cursor: not-allowed;
+  color: var(--nia-secondary);
+  background: var(--nia-hover);
+  border-color: transparent;
 }
 .nia-tools button {
   width: 36px;
   padding: 0;
-  color: #716887;
+  color: var(--nia-secondary);
 }
 .nia-actions {
-  margin-top: 12px;
+  margin-top: 10px;
+  clear: both;
 }
-.nia-panel button:hover,
+.nia-actions > :is(a, button),
+.nia-ask div button {
+  border-color: var(--nia-line);
+  background: var(--nia-card);
+  color: var(--nia-ink);
+}
+.nia-panel button:enabled:hover,
 .nia-actions a:hover,
-.nia-tools button[aria-pressed="true"],
-.nia-reopen:hover {
-  background: #ede8fc;
+.nia-tools button[aria-pressed="true"] {
+  background: var(--nia-hover);
+  color: var(--nia-link);
 }
-.nia-actions > :first-child {
-  background: #6448c5;
-  color: white;
-  padding-inline: 15px;
+.nia-actions > :is(a, button):first-child,
+.nia-ask > button:enabled {
+  border-color: transparent;
+  background: var(--nia-primary);
+  color: var(--nia-on-primary);
+  padding-inline: 14px;
 }
-.nia-actions > :first-child:hover {
-  background: #4e37a5;
+.nia-panel .nia-actions > :is(a, button):first-child:hover,
+.nia-panel .nia-ask > button:enabled:hover {
+  background: var(--nia-primary-hover);
+  color: var(--nia-on-primary);
 }
 .nia-options {
   margin: 12px 0;
-  gap: 12px 22px;
+  gap: 10px 22px;
   clear: both;
 }
 .nia-options label {
   cursor: pointer;
-  gap: 7px;
+  min-height: 36px;
 }
 .nia-options input {
-  accent-color: #6448c5;
-  width: 16px;
-  height: 16px;
+  accent-color: var(--nia-link);
+  width: 18px;
+  height: 18px;
 }
 .nia-counts {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin: 12px 0 6px;
   clear: both;
 }
 .nia-brief a {
-  color: #50349c;
+  color: var(--nia-link);
   text-underline-offset: 3px;
 }
 .nia-counts a {
   display: flex;
   flex-direction: column;
-  border: 1px solid #ebe5f9;
-  border-radius: 10px;
-  background: #fff;
+  border: 1px solid var(--nia-line);
+  border-radius: 12px;
+  background: var(--nia-card);
   text-decoration: none;
   padding: 10px;
-  color: #575366;
+  color: var(--nia-secondary);
   font-size: 13px;
 }
 .nia-counts a:hover {
-  border-color: #9779db;
+  border-color: var(--nia-link);
+  background: var(--nia-hover);
 }
 .nia-counts b {
   font-size: 20px;
-  color: #543a9c;
+  color: var(--nia-link);
 }
 .nia-brief .nia-time {
   font-size: 12px;
@@ -266,36 +299,176 @@
   font-size: 13px;
   margin: 4px 14px 0 0;
 }
-@media (max-width: 1050px) {
-  .nia-figure {
-    width: 64px;
-    height: 56px;
-  }
-  .nia-panel {
-    gap: 10px;
-  }
+.nia-new-label,
+.nia-teaser span,
+.nia-news time,
+.nia-history > span {
+  color: var(--nia-link);
+  font-size: 12px;
+  font-weight: 650;
 }
-@media (max-width: 620px) {
-  .nia-panel {
-    align-items: flex-start;
-    gap: 0;
-    position: relative;
-    padding: 14px;
-  }
+.nia-new-label {
+  background: var(--nia-hover);
+  border-radius: 20px;
+  padding: 2px 7px;
+}
+.nia-teaser {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--nia-line);
+  gap: 2px 10px;
+  clear: both;
+}
+.nia-teaser strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.nia-teaser > div {
+  margin-left: auto;
+}
+.nia-teaser button:first-child {
+  background: var(--nia-hover);
+}
+.nia-teaser button:first-child:hover {
+  border-color: var(--nia-link);
+}
+.nia-news article {
+  clear: both;
+  margin: 12px 0 8px;
+  padding: 14px 16px;
+  background: var(--nia-card);
+  border: 1px solid var(--nia-line);
+  border-radius: 12px;
+}
+.nia-news h3 {
+  font-size: 16px;
+  color: var(--nia-ink);
+  margin: 3px 0 6px;
+}
+.nia-news ul {
+  padding-left: 19px;
+  margin: 8px 0 0;
+  color: var(--nia-secondary);
+}
+.nia-news li + li,
+.nia-news p + p {
+  margin-top: 4px;
+}
+.nia-news li::marker {
+  color: var(--nia-link);
+}
+.nia-news .nia-actions:empty {
+  display: none;
+}
+.nia-history {
+  gap: 4px 10px;
+}
+.nia-history button {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  text-align: left;
+}
+.nia-history small {
+  font-size: 12px;
+  color: var(--nia-secondary);
+  font-weight: 500;
+}
+.nia-news .nia-sync {
+  font-size: 13px;
+  margin: 6px 0;
+}
+.nia-ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  clear: both;
+  margin: 12px 0;
+}
+.nia-ask input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  margin-top: 5px;
+  border: 1px solid var(--nia-field);
+  border-radius: 10px;
+  background: var(--nia-card);
+  color: var(--nia-ink);
+}
+.nia-ask input::placeholder {
+  color: var(--nia-secondary);
+  opacity: 1;
+}
+.nia-ask [role="status"]:not(:empty) {
+  background: var(--nia-hover);
+  color: var(--nia-ink);
+  border-radius: 12px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.nia-ask small {
+  display: block;
+  font-size: 12px;
+  color: var(--nia-secondary);
+}
+.nia-ask div button {
+  margin: 3px;
+}
+.nia-ask summary {
+  cursor: pointer;
+  color: var(--nia-link);
+}
+@container nia (max-width: 610px) {
   .nia-figure {
     position: absolute;
     top: 10px;
     left: 10px;
+    width: 96px;
+    height: 52px;
+    margin: 0;
   }
   .nia-body h2 {
     display: flex;
     align-items: center;
-    min-height: 56px;
-    margin: 0 0 10px 62px;
+    min-height: 52px;
+    margin: 0 0 10px 96px;
     font-size: 16px;
   }
   .nia-tools {
-    margin-top: 3px;
+    margin-top: 2px;
+  }
+  .nia-panel button,
+  .nia-actions a {
+    min-height: 44px;
+  }
+  .nia-tools button {
+    width: 40px;
+  }
+  .nia-teaser > div {
+    margin-left: 0;
+  }
+  .nia-news article {
+    padding: 12px;
+  }
+  .nia-ask input {
+    font-size: 16px;
+  }
+}
+@container nia (max-width: 410px) {
+  .nia-tools {
+    float: none;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+  }
+  .nia-figure {
+    width: min(48cqi, calc(100cqi - 124px), 158px);
+    height: 55px;
+  }
+  .nia-body h2 {
+    display: block;
+    min-height: 0;
+    margin: 0 0 6px;
   }
   .nia-counts {
     grid-template-columns: 1fr;
@@ -306,208 +479,10 @@
     gap: 10px;
   }
   .nia-actions {
-    gap: 4px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 126px), 1fr));
   }
-  .nia-panel button,
-  .nia-actions a {
-    min-height: 44px;
+  .nia-actions > :is(a, button) {
+    padding-inline: 5px;
   }
-  .nia-tools button {
-    width: 40px;
-  }
-}
-@media (max-width: 375px) {
-  .nia-tools {
-    float: none;
-    justify-content: flex-end;
-    margin-bottom: 12px;
-  }
-  .nia-body h2 {
-    display: block;
-    min-height: 0;
-    margin: 0 0 6px;
-  }
-}
-
-.nia-actions button,
-.nia-history button,
-.nia-teaser span {
-  gap: 6px;
-}
-.nia-new-label,
-.nia-teaser span,
-.nia-news time,
-.nia-history > span {
-  color: #6345a1;
-  font-size: 12px;
-  font-weight: 650;
-}
-.nia-new-label {
-  background: #eee7ff;
-  border-radius: 20px;
-  padding: 2px 7px;
-}
-.nia-teaser {
-  margin-top: 14px;
-  padding: 8px 0 0;
-  border-top: 1px solid #e5def4;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  clear: both;
-}
-.nia-teaser span {
-  display: inline-flex;
-  align-items: center;
-}
-.nia-teaser strong {
-  font-size: 14px;
-  font-weight: 600;
-}
-.nia-teaser > div {
-  margin-left: auto;
-  display: flex;
-  flex-wrap: wrap;
-}
-.nia-teaser button:first-child {
-  background: #eee7ff;
-}
-.nia-teaser button:first-child:hover {
-  background: #e3d8ff;
-}
-.nia-news h2:focus-visible {
-  outline: 2px solid #9075d0;
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-@media (min-width: 621px) {
-  .nia-news h2 {
-    width: fit-content;
-    max-width: calc(100% - 82px);
-  }
-}
-.nia-news article {
-  clear: both;
-  margin: 12px 0 8px;
-  padding: 14px 16px;
-  background: #fff;
-  border: 1px solid #e6def9;
-  border-radius: 12px;
-}
-.nia-news h3 {
-  font-size: 16px;
-  color: #392658;
-  margin: 3px 0 6px;
-}
-.nia-news ul {
-  padding-left: 19px;
-  margin: 8px 0 0;
-  color: #544c66;
-}
-.nia-news li + li,
-.nia-news p + p {
-  margin-top: 4px;
-}
-.nia-news li::marker {
-  color: #8263c2;
-}
-.nia-news .nia-actions:empty {
-  display: none;
-}
-.nia-history {
-  display: flex;
-  align-items: center;
-  gap: 4px 10px;
-  flex-wrap: wrap;
-  padding: 0 4px;
-}
-.nia-history button {
-  max-width: 100%;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-}
-.nia-history small {
-  font-size: 12px;
-  color: #635975;
-  font-weight: 500;
-}
-.nia-news .nia-sync {
-  font-size: 13px;
-  margin: 6px 0;
-}
-.nia-news button:disabled {
-  cursor: wait;
-  opacity: 0.7;
-}
-@media (max-width: 620px) {
-  .nia-teaser {
-    gap: 7px;
-    padding-top: 12px;
-  }
-  .nia-teaser > div {
-    margin-left: 0;
-  }
-  .nia-news h2:focus-visible {
-    outline: 2px solid #9075d0;
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
-  @media (min-width: 621px) {
-    .nia-news h2 {
-      width: fit-content;
-      max-width: calc(100% - 82px);
-    }
-  }
-  .nia-news article {
-    padding: 12px;
-  }
-}
-.nia-ask {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0;
-}
-.nia-ask input {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  padding: 10px;
-  margin-top: 5px;
-  border: 1px solid #aca3c8;
-  border-radius: 10px;
-  background: white;
-  color: #27213c;
-}
-.nia-ask button {
-  background: #493686;
-  color: white;
-  padding: 9px;
-  border-radius: 10px;
-}
-.nia-ask button:disabled {
-  opacity: 0.6;
-}
-.nia-ask [role="status"]:not(:empty) {
-  background: #f1edff;
-  color: #493686;
-  border-radius: 12px;
-  padding: 12px;
-  overflow-wrap: anywhere;
-}
-.nia-ask small {
-  display: block;
-  color: #615b72;
-}
-.nia-ask .nia-next button,
-.nia-ask div button {
-  color: #523795;
-  background: white;
-  border: 1px solid #ddd5f4;
-  font-size: 12px;
-  margin: 3px;
-}
-.nia-ask summary {
-  cursor: pointer;
-  color: #493686;
 }

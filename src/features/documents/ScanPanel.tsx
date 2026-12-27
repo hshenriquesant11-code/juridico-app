@@ -3,9 +3,11 @@ import type { Report } from "./niaReader";
 
 export function ScanPanel({
   report,
+  compact = false,
   apply,
 }: {
   report: Report;
+  compact?: boolean;
   apply: (next: Report) => void;
 }) {
   const initial = report.skipped[0] ?? report.thin[0] ?? 1;
@@ -84,7 +86,9 @@ export function ScanPanel({
       className="nia-scan"
       open={report.skipped.length === report.pages.length || undefined}
     >
-      <summary>Reconhecer texto em imagem (OCR)</summary>
+      <summary>
+        {compact ? "Usar OCR" : "Reconhecer texto em imagem (OCR)"}
+      </summary>
       <p>
         Português · até 12 páginas por vez. O leitor é baixado da NEKA. O PDF
         fica no dispositivo. O OCR atualiza as sugestões e limpa o histórico de

@@ -12,11 +12,13 @@ import "./niaDocuments.css";
 
 export function NiaDocuments({
   record,
+  initial,
   options,
   context,
   close,
 }: {
   record: CaseDocumentRecord | File;
+  initial?: File[];
   close: () => void;
   options?: TaskOptions;
   context?: Context;
@@ -25,7 +27,7 @@ export function NiaDocuments({
   const [status, setStatus] = useState("Preparando leitura local…");
   const [error, setError] = useState("");
   const [report, setReport] = useState<Report>();
-  const [view, setView] = useState("Resumo");
+  const [view, setView] = useState(initial?.length ? "Dossiê" : "Resumo");
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(20);
   const local = record instanceof File;
@@ -87,6 +89,7 @@ export function NiaDocuments({
       );
   }, [report, search, view]);
   const tools = [
+    "Dossiê",
     "Argumentos",
     "Comparar PDFs",
     "Contexto do caso",
@@ -115,7 +118,7 @@ export function NiaDocuments({
     >
       <header>
         <div>
-          <span>NIA DOCUMENTOS · 1.1</span>
+          <span>NIA DOCUMENTOS · 1.2</span>
           <h2 id="nia-doc-title">{name}</h2>
         </div>
         <button type="button" onClick={close}>
@@ -164,7 +167,14 @@ export function NiaDocuments({
                 report={report}
                 apply={(r) => {
                   setReport(r);
-                  if (view !== "Comparar PDFs" && view !== "Argumentos")
+                  if (
+                    ![
+                      "Comparar PDFs",
+                      "Argumentos",
+                      "Dossiê",
+                      "Perguntar à NIA",
+                    ].includes(view)
+                  )
                     change("Resumo");
                 }}
               />
@@ -220,11 +230,21 @@ export function NiaDocuments({
               </div>
             )}
             <NiaReview
+              initial={initial}
+              change={change}
               report={report}
               view={view}
               name={name}
               context={context}
             />
+            {![
+              "Dossiê",
+              "Perguntar à NIA",
+              "Comparar PDFs",
+              "Argumentos",
+            ].includes(view) && (
+              <small>As ferramentas desta visão usam o PDF principal.</small>
+            )}
             <NiaTools
               report={report}
               overview={overview}
