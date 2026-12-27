@@ -42,7 +42,7 @@ export function covers(p: Point, w: number, h: number, rect: DOMRect) {
 // with zero vertical offset at both ends and a slower arrival.
 export function pathPoint(a: Point, b: Point, t: number) {
   const u = t * t * (3 - 2 * t);
-  const lift = Math.min(64, Math.abs(b.y - a.y) * 0.55, distance(a, b) * 0.21);
+  const lift = Math.min(2, Math.abs(b.y - a.y) * 0.02);
   return {
     x: a.x + (b.x - a.x) * u,
     y: a.y + (b.y - a.y) * u - 4 * u * (1 - u) * lift,
@@ -51,6 +51,26 @@ export function pathPoint(a: Point, b: Point, t: number) {
 
 export function roam(actor: HTMLElement) {
   const body = actor.parentElement!;
+  const legs = body.querySelectorAll<SVGGElement>("[data-leg]");
+  let phase = 0,
+    lastStep = 0;
+  function plantFeet() {
+    legs.forEach((leg, i) => {
+      const angle = phase + (i ? Math.PI : 0);
+      const x = i ? 4 : 0;
+      const lift = Math.max(0, Math.sin(angle));
+      const turn = Math.round(36 * Math.cos(angle));
+      // Counter-rotate each boot to keep the supporting sole on the ground.
+      const drop = 10 * (1 - Math.cos((turn * Math.PI) / 180)) - 5 * lift;
+      leg.setAttribute("transform", `translate(${x} 0) rotate(${turn} 30 36)`);
+      leg
+        .querySelector("[data-boot]")
+        ?.setAttribute(
+          "transform",
+          `rotate(${-turn} 30 46) translate(0 ${drop.toFixed(1)})`,
+        );
+    });
+  }
   const scope = new AbortController();
   const options = { signal: scope.signal };
   let w = 0,
@@ -130,7 +150,15 @@ export function roam(actor: HTMLElement) {
     const t = Math.min(1, Math.max(0, (now - start) / duration));
     const previous = p;
     draw(pathPoint(from, to, t));
-    odometer += (distance(previous, p) * 56) / h;
+    const advance = (distance(previous, p) * 56) / h;
+    odometer += advance;
+    // Limit cadence on long trips so that distinct footfalls remain visible.
+    phase +=
+      Math.min(advance / 36, Math.max(0, now - lastStep) / 480, 0.16) *
+      2 *
+      Math.PI;
+    lastStep = now;
+    plantFeet();
     if (t < 1) {
       const side = to.x >= from.x ? 1 : -1;
       const stride = odometer;
@@ -149,6 +177,10 @@ export function roam(actor: HTMLElement) {
   function travel(to: Stop) {
     stop();
     odometer = 0;
+    phase = 0;
+    lastStep = performance.now();
+    body.dataset.facing = to.x < p.x ? "left" : "right";
+    plantFeet();
     // Ease into a moderate cadence. A long crossing still fits four seconds.
     const duration = Math.min(4000, Math.max(480, distance(p, to) * 7.8));
     trip = { from: p, to, duration, start: performance.now() };

@@ -218,8 +218,38 @@ export default function Nia({
           ref: actor,
           "aria-hidden": "true",
           "data-scene": "hello",
-          "data-free": "",
         })}
+        <svg
+          className="nia-stride"
+          aria-hidden="true"
+          viewBox="0 0 64 56"
+          shapeRendering="crispEdges"
+        >
+          <ellipse cx="32" cy="52" rx="18" ry="1.5" fill="#6f42a5" />
+          {[0, 1].map((i) => (
+            <g
+              key={i}
+              data-leg={i}
+              stroke="#350e49"
+              strokeWidth="1.5"
+              fill={i ? "#fcf1ff" : "#caaceb"}
+            >
+              <path d="M30 36 L30 47" strokeWidth="6" />
+              <path
+                d="M30 36 L30 47"
+                stroke={i ? "#f3deff" : "#c9a9e6"}
+                strokeWidth="3"
+              />
+              <path
+                data-boot=""
+                d="M27 45 H33 V46 H36 V47 H38 V50 H37 V51 H27 Z"
+              />
+            </g>
+          ))}
+          <svg width="64" height="38" viewBox="384 56 64 38" overflow="hidden">
+            <image href="/nia/movimentos.webp" width="1088" height="392" />
+          </svg>
+        </svg>
       </button>,
       document.body,
     );

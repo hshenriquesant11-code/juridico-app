@@ -16,7 +16,7 @@ describe("NIA 1.4 • passos e foco", () => {
       650,
     );
     document.body.innerHTML =
-      '<main id="main-content"><textarea></textarea></main><button class="nia-companion"><nia-walk></nia-walk></button>';
+      '<main id="main-content"><textarea></textarea></main><button class="nia-companion"><nia-walk></nia-walk><svg><g data-leg="0"></g><g data-leg="1"></g></svg></button>';
     actor = document.querySelector("nia-walk")!;
     body = actor.parentElement!;
     editor = document.querySelector("textarea")!;
@@ -32,6 +32,33 @@ describe("NIA 1.4 • passos e foco", () => {
     vi.restoreAllMocks();
     vi.useRealTimers();
     document.body.replaceChildren();
+  });
+  it("alterna as duas pernas na tela sem depender do canvas", () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 125; i++) {
+      vi.advanceTimersByTime(20);
+      if (!body.hasAttribute("data-walking")) continue;
+      const transforms = Array.from(
+        body.querySelectorAll("[data-leg]"),
+        (leg) => leg.getAttribute("transform") || "",
+      );
+      seen.add(transforms.join(" "));
+    }
+    expect(seen.size).toBeGreaterThan(10);
+    expect(
+      [...seen].some(
+        (x) =>
+          x.startsWith("translate(0 0) rotate(-") &&
+          x.includes("translate(4 0) rotate(3"),
+      ),
+    ).toBe(true);
+    expect(
+      [...seen].some(
+        (x) =>
+          x.startsWith("translate(0 0) rotate(3") &&
+          x.includes("translate(4 0) rotate(-"),
+      ),
+    ).toBe(true);
   });
   it("cede os cliques durante a rolagem e recupera o controle ao parar", () => {
     window.dispatchEvent(new Event("scroll"));
