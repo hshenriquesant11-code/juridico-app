@@ -286,3 +286,23 @@ it("preserva o alcance de uma negativa de impugnação", () => {
   expect(result.links[0].right.roles).not.toContain("Contraponto");
   expect(result.links[0].right.caveats).toContain("Condição ou ressalva");
 });
+it("não espera o tradutor quando o modelo entende português e limita a espera quando ele é necessário", async () => {
+  const availability = vi.fn(() => new Promise<string>(() => {}));
+  vi.stubGlobal("Translator", { availability });
+  vi.stubGlobal("LanguageModel", { availability: async () => "available" });
+  expect(await draftRoute()).toEqual(route);
+  expect(availability).not.toHaveBeenCalled();
+  vi.stubGlobal("LanguageModel", {
+    availability: async (o: object) =>
+      JSON.stringify(o).includes('"en"') ? "available" : "unavailable",
+  });
+  vi.useFakeTimers();
+  try {
+    const pending = draftRoute();
+    await vi.advanceTimersByTimeAsync(3600);
+    expect(await pending).toBeNull();
+    expect(availability).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
