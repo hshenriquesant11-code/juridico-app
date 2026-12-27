@@ -1,5 +1,11 @@
 import { AskNia } from "./AskNia";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  createElement,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useSections } from "../../app/providers/useSections";
 import { Icon } from "../../components/ui/Icon";
@@ -253,6 +259,12 @@ export default function Nia({
         data-pose={pose}
       >
         <img src={`/nia/${poses[pose]}.webp`} width="64" height="56" alt="" />
+        {pose === "welcome" && !still && sheetReady && (
+          <>
+            <script src="/marketing/nia-motion.js" async />
+            {createElement("nia-walk")}
+          </>
+        )}
       </div>
       <div className="nia-body">
         <div className="nia-tools">

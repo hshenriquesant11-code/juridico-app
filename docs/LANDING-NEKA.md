@@ -2,6 +2,13 @@
 
 A prévia em https://neka-staging.pages.dev/conheca usa os caminhos relativos de cadastro e login de staging. A página solicita que os buscadores ignorem a prévia. Os dados da demonstração existem apenas na página. Os botões dos planos levam ao cadastro. O cliente escolhe o plano e consulta a disponibilidade dentro do aplicativo.
 
+## Demonstração e movimento
+
+- A abertura combina o átrio vetorial da NEKA com a NIA em 2D. A ilustração e os quadros da personagem ficam no próprio site. O botão ao lado do degrau pausa ou retoma a caminhada. Com redução de movimento, a NIA fica parada e as transições de rolagem são desativadas.
+- O menu acompanha a seção visível. O navegador controla a rolagem. Sem suporte a animações vinculadas à rolagem, o conteúdo continua disponível.
+- Em NIA, “Comparar argumentos” apresenta trechos fictícios de uma inicial e uma contestação. “Conferir recibo” revela uma divergência entre o mês alegado e o mês registrado. O exemplo é fixo, sem envio de arquivos, processamento de IA ou uso de dados do escritório. “Reiniciar” restaura também esse exemplo.
+- A geração mantém os caminhos anteriores dos arquivos CSS e JS e produz cópias identificadas pelo conteúdo, inclusive para a animação da NIA. Não requer dependências novas.
+
 ## Validação
 
 - Execute `npm run test -- tests/landing.test.js` para conferir os preços, as âncoras e os destinos de cadastro.

@@ -386,8 +386,8 @@ export function DocumentsPage() {
             <div>
               <strong>NIA Documentos</strong>
               <p>
-                Compare PDFs, confira o contexto do caso e revise decisões,
-                pedidos e ressalvas. Leitura local até 20 MB e 600 páginas. OCR
+                Compare PDFs, relacione argumentos e provas por página e confira
+                o contexto do caso. Leitura local até 20 MB e 600 páginas. OCR
                 em lotes de 12 páginas.
               </p>
             </div>

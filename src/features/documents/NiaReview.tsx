@@ -1,3 +1,4 @@
+import { ArgumentPanel } from "./ArgumentPanel";
 import { useMemo, useRef, useState, useLayoutEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type {
@@ -360,12 +361,14 @@ function Diff({ a, b }: { a: Report; b: Report }) {
   );
 }
 function Comparison({
+  argumentsView,
   report,
   context,
   name,
 }: {
   report: Report;
   context?: Context;
+  argumentsView: boolean;
   name: string;
 }) {
   const [second, setSecond] = useState<{
@@ -434,40 +437,48 @@ function Comparison({
   return (
     <section>
       <h3>A · {name}</h3>
-      <label>
-        Segundo PDF do dispositivo
-        <input
-          type="file"
-          accept=".pdf,application/pdf"
-          disabled={busy}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) void load(file);
-          }}
-        />
-      </label>
-      {docs.length > 0 && (
+      <details
+        key={String(argumentsView) + String(!!second)}
+        open={!argumentsView}
+      >
+        <summary>
+          {second ? "Trocar segundo PDF" : "Adicionar segundo PDF"}
+        </summary>
         <label>
-          Ou escolha um PDF do escritório
-          <select
+          Segundo PDF do dispositivo
+          <input
+            type="file"
+            accept=".pdf,application/pdf"
             disabled={busy}
-            value={second?.id ?? ""}
             onChange={(e) => {
-              const d = docs.find((x) => x.id === e.target.value);
-              if (d) void load(d);
-              else clear();
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void load(file);
             }}
-          >
-            <option value="">Escolher arquivo</option>
-            {docs.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.original_name} · {d.created_at.slice(0, 10)}
-              </option>
-            ))}
-          </select>
+          />
         </label>
-      )}
+        {docs.length > 0 && (
+          <label>
+            Ou escolha um PDF do escritório
+            <select
+              disabled={busy}
+              value={second?.id ?? ""}
+              onChange={(e) => {
+                const d = docs.find((x) => x.id === e.target.value);
+                if (d) void load(d);
+                else clear();
+              }}
+            >
+              <option value="">Escolher arquivo</option>
+              {docs.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.original_name} · {d.created_at.slice(0, 10)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </details>
       <p role="status">{status}</p>
       {(busy || second) && (
         <button type="button" onClick={clear}>
@@ -510,8 +521,11 @@ function Comparison({
               </div>
             );
           })}
-          <Diff a={report} b={second.report} />
+          {!argumentsView && <Diff a={report} b={second.report} />}
         </>
+      )}
+      {argumentsView && !busy && (
+        <ArgumentPanel a={report} b={available ? second.report : undefined} />
       )}
     </section>
   );
@@ -533,8 +547,13 @@ export function NiaReview({
       {view === "Contexto do caso" && (
         <CaseView report={report} context={context} />
       )}
-      <div hidden={view !== "Comparar PDFs"}>
-        <Comparison report={report} context={context} name={name} />
+      <div hidden={view !== "Comparar PDFs" && view !== "Argumentos"}>
+        <Comparison
+          argumentsView={view === "Argumentos"}
+          report={report}
+          context={context}
+          name={name}
+        />
       </div>
     </>
   );

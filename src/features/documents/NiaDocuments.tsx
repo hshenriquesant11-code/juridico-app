@@ -87,6 +87,7 @@ export function NiaDocuments({
       );
   }, [report, search, view]);
   const tools = [
+    "Argumentos",
     "Comparar PDFs",
     "Contexto do caso",
     "Leitura jurídica",
@@ -114,15 +115,15 @@ export function NiaDocuments({
     >
       <header>
         <div>
-          <span>NIA DOCUMENTOS · 1.0</span>
+          <span>NIA DOCUMENTOS · 1.1</span>
           <h2 id="nia-doc-title">{name}</h2>
         </div>
         <button type="button" onClick={close}>
           {report || error ? "Fechar" : "Cancelar"}
         </button>
       </header>
-      <div className="nia-body">
-        <p>
+      <div className="nia-document-body">
+        <p className="nia-privacy">
           {local
             ? "Leitura local, sem upload."
             : "Leitura local da cópia privada."}{" "}
@@ -163,7 +164,8 @@ export function NiaDocuments({
                 report={report}
                 apply={(r) => {
                   setReport(r);
-                  if (view !== "Comparar PDFs") change("Resumo");
+                  if (view !== "Comparar PDFs" && view !== "Argumentos")
+                    change("Resumo");
                 }}
               />
             )}
@@ -179,17 +181,16 @@ export function NiaDocuments({
                 .
               </p>
             ) : null}
-            <p>
-              Seleção automática de trechos. Imagens, tabelas e partes do texto
-              podem ficar de fora. Confira o PDF original antes de agir. A NIA
-              não calcula vencimentos.
+            <p className="nia-advisory">
+              A seleção pode omitir texto, imagens e tabelas. Confira o
+              original. A NIA não calcula vencimentos.
             </p>
             <div
-              className="nia-filters"
+              className="nia-filters nia-document-tools"
               role="group"
-              aria-label="Exibição do resumo"
+              aria-label="Ferramentas do documento"
             >
-              {["Resumo", "Detalhado", ...filters].map((label) => (
+              {["Resumo", ...tools].map((label) => (
                 <button
                   type="button"
                   key={label}
@@ -200,18 +201,24 @@ export function NiaDocuments({
                 </button>
               ))}
             </div>
-            <div className="nia-filters nia-tools">
-              {tools.map((label) => (
-                <button
-                  type="button"
-                  key={label}
-                  aria-pressed={view === label}
-                  onClick={() => change(label)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            {!tool && (
+              <div
+                className="nia-filters"
+                role="group"
+                aria-label="Exibição do resumo"
+              >
+                {["Detalhado", ...filters].map((label) => (
+                  <button
+                    type="button"
+                    key={label}
+                    aria-pressed={view === label}
+                    onClick={() => change(label)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             <NiaReview
               report={report}
               view={view}

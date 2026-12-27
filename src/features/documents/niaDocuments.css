@@ -66,25 +66,25 @@
 .nia-launch button:hover {
   box-shadow: 0 0 0 2px #c7bcea;
 }
-.nia-body {
+.nia-document-body {
   padding: 0 22px 22px;
   font-size: 15px;
   line-height: 1.6;
 }
-.nia-body p {
+.nia-document-body p {
   margin: 12px 0;
 }
-.nia-body [role="alert"] {
+.nia-document-body [role="alert"] {
   background: #fff6da;
   color: #784300;
   padding: 12px;
   border-radius: 10px;
 }
-.nia-body article {
+.nia-document-body article {
   border-top: 1px solid #e4e0ee;
   padding: 14px 0 4px;
 }
-.nia-body article strong {
+.nia-document-body article strong {
   font-size: 13px;
   color: #58408e;
 }
@@ -93,7 +93,7 @@
   gap: 6px;
   flex-wrap: wrap;
 }
-.nia-body input {
+.nia-document-body input {
   margin-top: 14px;
   padding: 10px;
   border: 1px solid #b9b2ce;
@@ -150,10 +150,10 @@
   max-width: 88px;
   display: block;
 }
-.nia-body h3 {
+.nia-document-body h3 {
   font-weight: 650;
 }
-.nia-reader .nia-tools {
+.nia-reader .nia-document-tools {
   margin: 18px 0 12px;
   border-top: 1px solid #e2ddf4;
   padding-top: 16px;
@@ -207,7 +207,256 @@
   .nia-pair {
     grid-template-columns: 1fr;
   }
-  .nia-body {
+  .nia-document-body {
     padding: 0 14px 16px;
   }
+}
+.nia-reader {
+  width: min(950px, 95vw);
+  max-height: 91dvh;
+  overscroll-behavior: contain;
+  font-family: inherit;
+  scroll-padding-top: 120px;
+}
+.nia-reader::backdrop {
+  background: rgba(24, 15, 41, 0.54);
+  backdrop-filter: blur(5px);
+}
+.nia-launch,
+.nia-reader header {
+  background: linear-gradient(110deg, #f6f3fc 35%, #f7edee 100%);
+  border: 1px solid #e9e3ef;
+  color: #332449;
+}
+.nia-launch > div {
+  flex: 1 1 355px;
+}
+.nia-launch strong {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+.nia-launch p {
+  margin-top: 5px;
+  line-height: 1.55;
+  color: #605470;
+  max-width: 66ch;
+}
+.nia-reader header {
+  padding: 16px 24px;
+  border-width: 0 0 1px;
+}
+.nia-reader header span {
+  color: #655285;
+}
+.nia-reader h2 {
+  letter-spacing: -0.03em;
+  font-size: 20px;
+}
+.nia-reader .nia-privacy,
+.nia-reader .nia-advisory,
+.nia-reader small {
+  color: #61586f;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.nia-reader .nia-privacy {
+  display: inline-block;
+  margin-right: 14px;
+}
+.nia-reader .nia-privacy + strong {
+  font-size: 13px;
+  color: #544079;
+}
+.nia-reader .nia-scan {
+  margin: 0;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.nia-reader .nia-scan summary {
+  padding: 6px 0;
+}
+.nia-reader .nia-document-tools {
+  padding: 8px;
+  margin: 12px 0;
+  border: 0;
+  background: #f5f3f8;
+  border-radius: 14px;
+  gap: 4px;
+}
+.nia-reader .nia-document-tools button {
+  border-color: transparent;
+  background: transparent;
+  padding: 8px 10px;
+  font-weight: 550;
+  color: #514363;
+}
+.nia-reader button,
+.nia-launch button {
+  transition:
+    background-color 0.16s,
+    color 0.16s,
+    transform 0.16s,
+    box-shadow 0.16s;
+}
+.nia-reader button:enabled:hover,
+.nia-launch button:enabled:hover {
+  color: #3e285f;
+  background: #eee7fa;
+  box-shadow: 0 0 0 1px #cbbce4;
+  transform: translateY(-1px);
+}
+.nia-reader button[aria-pressed="true"],
+.nia-reader .nia-draft button,
+.nia-launch button {
+  background: #472b70;
+  border-color: #472b70;
+  color: #fff;
+  box-shadow: 0 3px 6px #331d5014;
+}
+.nia-launch button:enabled:hover,
+.nia-reader button[aria-pressed="true"]:enabled:hover,
+.nia-reader .nia-draft button:enabled:hover {
+  background: #624298;
+  color: white;
+}
+.nia-reader button:enabled:active,
+.nia-launch button:enabled:active {
+  transform: scale(0.97);
+}
+.nia-reader :focus-visible,
+.nia-launch button:focus-visible {
+  outline: 3px solid #8463bb;
+  outline-offset: 3px;
+}
+.nia-map {
+  margin-top: 18px;
+}
+.nia-reader .nia-map h3 {
+  font-size: 23px;
+  letter-spacing: -0.04em;
+  margin: 6px 0;
+}
+.nia-reader .nia-map h3 + p {
+  max-width: 75ch;
+  color: #5f576a;
+  margin: 4px 0 14px;
+}
+.nia-reader .nia-controls {
+  margin: 10px 0;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 10px;
+}
+.nia-reader .nia-controls :is(input, select) {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.nia-reader .nia-map small {
+  display: block;
+}
+.nia-reader .nia-link {
+  margin-top: 16px;
+  border: 1px solid #e5e0ee;
+  border-radius: 16px;
+  padding: 18px;
+  background: white;
+}
+.nia-reader .nia-link h4 {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  margin: 0 0 3px;
+  color: #35294c;
+}
+.nia-map .nia-pair {
+  margin-top: 14px;
+}
+.nia-map .nia-pair .nia-source {
+  padding: 16px;
+  background: #f7f5fb;
+}
+.nia-map .nia-pair .nia-source + .nia-source {
+  background: #f1f7f6;
+}
+.nia-reader .nia-map .nia-source p {
+  margin: 8px 0 0;
+  line-height: 1.65;
+}
+.nia-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.nia-labels span {
+  background: #ffffffc7;
+  border: 1px solid #e6e0ef;
+  border-radius: 6px;
+  font-size: 12px;
+  padding: 2px 6px;
+  color: #493959;
+}
+.nia-reader .nia-link .nia-note {
+  margin: 12px 0 0;
+  background: #fcf4eb;
+  border-color: #b76b45;
+  color: #633b25;
+}
+.nia-reader .nia-draft {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.nia-draft [role="status"] {
+  width: 100%;
+}
+.nia-draft small {
+  flex: 1 1 200px;
+}
+@media (max-width: 600px) {
+  .nia-reader header,
+  .nia-reader .nia-link {
+    padding: 12px;
+  }
+  .nia-reader .nia-controls {
+    grid-template-columns: 1fr;
+  }
+  .nia-reader .nia-document-tools button {
+    padding: 7px 8px;
+    font-size: 13px;
+    min-height: 39px;
+  }
+  .nia-reader .nia-privacy {
+    margin-bottom: 0;
+  }
+  .nia-reader .nia-privacy + strong {
+    display: block;
+    margin-bottom: 6px;
+  }
+  .nia-reader h2 {
+    font-size: 16px;
+  }
+  .nia-reader .nia-controls :is(input, select) {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nia-reader button,
+  .nia-launch button {
+    transform: none !important;
+    transition: none;
+  }
+}
+.nia-reader .nia-context-toggle {
+  margin-top: 8px;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+.nia-reader .nia-source mark {
+  background: #ffedaa;
+  color: #322b3b;
 }
