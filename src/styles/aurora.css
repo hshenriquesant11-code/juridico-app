@@ -1171,7 +1171,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .app-shell .breadcrumb strong > span {
+  .app-shell .breadcrumb strong {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;

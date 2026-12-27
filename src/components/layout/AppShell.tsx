@@ -423,12 +423,10 @@ export function AppShell() {
           >
             <Icon name="menu" />
           </button>
-          <div className="breadcrumb">
+          <div className="breadcrumb" aria-live="polite">
             <span title={organizationName}>{organizationName}</span>
             <Icon name="chevron" size={14} />
-            <strong aria-live="polite">
-              <span key={pathname}>{getPageTitle(pathname)}</span>
-            </strong>
+            <strong key={pathname}>{getPageTitle(pathname)}</strong>
           </div>
           <div className="top-actions">
             <QuickNavigation items={visibleItems} />
