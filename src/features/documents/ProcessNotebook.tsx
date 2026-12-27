@@ -52,42 +52,47 @@ export function ProcessNotebook({
       onToggle={(e) => expand(e.currentTarget.open)}
     >
       <summary>Memória privada por processo</summary>
-      <p>
-        Só você pode consultar suas anotações neste escritório. Elas ficam no
-        servidor da NEKA até a exclusão. O PDF não é copiado para a memória.
-      </p>
-      <label>
-        Processo da memória
-        <select
-          value={item?.id ?? ""}
-          disabled={!!fixed}
-          onChange={(e) => {
-            choose(e.target.value);
-            input?.resume();
-          }}
-        >
-          <option value="">Escolha o processo</option>
-          {options.map((c) => (
-            <option key={c.id} value={c.id}>
-              NEK-{c.id.slice(0, 8).toUpperCase()} ·{" "}
-              {c.protocol_reference ? c.protocol_reference + " · " : ""}
-              {c.benefit_type}
-            </option>
-          ))}
-        </select>
-      </label>
-      {item && !ok && (
-        <p role="alert">
-          O número do cadastro diverge do PDF. Confira o processo antes de
-          continuar.
-        </p>
-      )}
-      {item && ok && expanded && (
-        <Notebook
-          key={JSON.stringify([org, user, item.id])}
-          scope={{ organization_id: org, user_id: user, case_id: item.id }}
-          input={input}
-        />
+      {expanded && (
+        <>
+          <p>
+            Só você pode consultar suas anotações neste escritório. Elas ficam
+            no servidor da NEKA até a exclusão. O PDF não é copiado para a
+            memória.
+          </p>
+          <label>
+            Processo da memória
+            <select
+              value={item?.id ?? ""}
+              disabled={!!fixed}
+              onChange={(e) => {
+                choose(e.target.value);
+                input?.resume();
+              }}
+            >
+              <option value="">Escolha o processo</option>
+              {options.map((c) => (
+                <option key={c.id} value={c.id}>
+                  NEK-{c.id.slice(0, 8).toUpperCase()} ·{" "}
+                  {c.protocol_reference ? c.protocol_reference + " · " : ""}
+                  {c.benefit_type}
+                </option>
+              ))}
+            </select>
+          </label>
+          {item && !ok && (
+            <p role="alert">
+              O número do cadastro diverge do PDF. Confira o processo antes de
+              continuar.
+            </p>
+          )}
+          {item && ok && (
+            <Notebook
+              key={JSON.stringify([org, user, item.id])}
+              scope={{ organization_id: org, user_id: user, case_id: item.id }}
+              input={input}
+            />
+          )}
+        </>
       )}
     </details>
   );

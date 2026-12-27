@@ -130,7 +130,7 @@ it("bloqueia vínculo divergente e preserva edições locais em conflito", async
     />,
   );
   open();
-  expect(screen.getByText(/diverge do PDF/)).toBeVisible();
+  expect(await screen.findByText(/diverge do PDF/)).toBeVisible();
   expect(memory).not.toHaveBeenCalled();
   app.rerender(book());
   const input = await screen.findByLabelText("Minha nota");
