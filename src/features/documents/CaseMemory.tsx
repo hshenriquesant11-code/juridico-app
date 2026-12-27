@@ -1,3 +1,4 @@
+import { Chronology, Relation } from "./TimelinePanel";
 import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react";
 import { ReadingNote } from "./ReadingNote";
 import { ProcessNotebook, type NotebookOptions } from "./ProcessNotebook";
@@ -129,6 +130,15 @@ function Connections({
         fontes.
       </p>
     );
+  const timeline = (
+    <Chronology
+      key={docs.length}
+      data={map.timeline}
+      quote={quote}
+      pairs={map.pairs}
+    />
+  );
+  if (docs.length === 1) return timeline;
   const words = fold(term.trim());
   const matches = (text: string) => !words || fold(text).includes(words);
   const clusters = map.clusters.filter(
@@ -161,6 +171,7 @@ function Connections({
           <b>{map.clusters.length}</b> referências em 3 ou mais PDFs
         </div>
       </div>
+      {timeline}
       {map.unverified && (
         <p className="nia-note">
           Há arquivos sem um único número de processo identificável. Confirme se
@@ -217,7 +228,9 @@ function Connections({
               <span>
                 {letters[p.a]} × {letters[p.b]}
               </span>{" "}
-              {p.items.length ? p.items[0].kind : "Sem correspondência"}
+              {p.items.length
+                ? p.items[0].kind
+                : "Informação insuficiente · Sem correspondência"}
               {p.items.length > 1 ? " · +" + (p.items.length - 1) : ""}
             </summary>
             <p>
@@ -229,6 +242,7 @@ function Connections({
             {p.items.map((link, i) => (
               <article key={i}>
                 <h4>{link.kind}</h4>
+                <Relation link={link} />
                 {quote({ source: p.a, ...link.left })}
                 {quote({ source: p.b, ...link.right })}
                 <p className="nia-note">{link.prompt}</p>
@@ -590,15 +604,17 @@ export function CaseMemory({
           clear={clear}
         />
       </div>
-      {view === "Dossiê" &&
-        (docs.length > 1 ? (
+      {view === "Dossiê" && (
+        <>
           <Connections docs={docs} quote={quote} select={select} />
-        ) : (
-          <p className="nia-note">
-            Adicione outro PDF para comparar as fontes. Com três ou mais, a NIA
-            também procura referências em comum no conjunto.
-          </p>
-        ))}
+          {docs.length === 1 && (
+            <p className="nia-note">
+              Adicione outro PDF para comparar as fontes. Com três ou mais, a
+              NIA também procura referências em comum no conjunto.
+            </p>
+          )}
+        </>
+      )}
     </>
   );
 }

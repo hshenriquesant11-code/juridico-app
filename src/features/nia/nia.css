@@ -489,7 +489,7 @@
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
   filter: drop-shadow(0 4px 4px #230e4236) drop-shadow(0 0 1px #f6e5ff);
-  transition: opacity 130ms;
+  opacity: 1;
 }
 .nia-companion::before {
   content: "";
@@ -527,17 +527,29 @@
 .nia-companion[data-dragging] nia-walk {
   transform: translateY(-5px) rotate(-8deg);
 }
-.nia-companion[data-muted]:not(:focus-visible, :hover) {
-  opacity: 0.32;
-}
-.nia-companion[data-scrolling],
-.nia-companion[data-yield] {
+.nia-companion:is([data-yield], [data-muted], [data-scrolling]) {
   pointer-events: none;
-  opacity: 0.18;
 }
-.nia-companion[data-walking]:is([data-muted], [data-yield]) {
-  opacity: 0.62;
-  pointer-events: none;
+
+.nia-reader header [data-nia-reading] {
+  display: none;
+}
+/* Native dialogs render above the app. Place one matching pose next to
+   the document title when the free companion is enabled. */
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.nia-companion) .nia-reader header [data-nia-reading] {
+    display: block;
+    flex: 0 0 clamp(32px, 8vw, 64px);
+    aspect-ratio: 64 / 56;
+    image-rendering: pixelated;
+    background: url(/nia/04-concentracao.webp) center / contain no-repeat;
+  }
+  body:has(.nia-companion) .nia-reader header [data-nia-reading="ready"] {
+    background-image: url(/nia/05-conclusao.webp);
+  }
+  body:has(.nia-companion) .nia-reader header [data-nia-reading="error"] {
+    background-image: url(/nia/06-duvida.webp);
+  }
 }
 .nia-companion:not([data-positioned]),
 body:has(dialog[open], [aria-modal="true"], [role="dialog"]:not([hidden]))

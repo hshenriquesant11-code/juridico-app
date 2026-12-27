@@ -1,7 +1,14 @@
 import { useSections } from "../../app/providers/useSections";
 import "../../styles/office.css";
 import { TrialBanner } from "../../app/providers/Trial";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { getPageTitle, navItems } from "../../app/navigation";
 import { useAuth } from "../../app/providers/useAuth";
@@ -162,6 +169,34 @@ export function AppShell() {
   };
 
   const { can, manager, keys, loading, failed, retry } = useSections();
+  const lastLink = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const active =
+      sidebar.current?.querySelector<HTMLElement>(
+        ".side-navigation .nav-item-active",
+      ) ?? null;
+    const previous = lastLink.current;
+    lastLink.current = active;
+    if (
+      !active ||
+      !previous?.isConnected ||
+      previous === active ||
+      !window.matchMedia?.(
+        "(min-width: 861px) and (prefers-reduced-motion: no-preference)",
+      ).matches
+    )
+      return;
+    const distance = previous.offsetTop - active.offsetTop;
+    active
+      .querySelector(".nav-cursor")
+      ?.animate?.(
+        [
+          { transform: "translateY(" + distance + "px)" },
+          { transform: "translateY(0)" },
+        ],
+        { duration: 260, easing: "cubic-bezier(.2,.78,.24,1)" },
+      );
+  }, [pathname, loading, keys]);
   const visibleItems = navItems.filter(
     (item) => item.path === "/" || can(item.path.slice(1)),
   );
@@ -321,6 +356,7 @@ export function AppShell() {
                 }
                 onClick={closeMenu}
               >
+                <i className="nav-cursor" aria-hidden="true" />
                 <Icon name={item.icon} size={19} />
                 <span>{item.label}</span>
                 {item.path === "/intimacoes" && <DjenBadge />}
@@ -335,6 +371,7 @@ export function AppShell() {
             to="/ajuda"
             onClick={closeMenu}
           >
+            <i className="nav-cursor" aria-hidden="true" />
             <Icon name="help" size={19} />
             <span>Central de ajuda</span>
           </NavLink>
@@ -345,6 +382,7 @@ export function AppShell() {
             }
             onClick={closeMenu}
           >
+            <i className="nav-cursor" aria-hidden="true" />
             <Icon name="settings" size={19} />
             <span>Configurações</span>
           </NavLink>
@@ -388,7 +426,9 @@ export function AppShell() {
           <div className="breadcrumb">
             <span title={organizationName}>{organizationName}</span>
             <Icon name="chevron" size={14} />
-            <strong aria-live="polite">{getPageTitle(pathname)}</strong>
+            <strong aria-live="polite">
+              <span key={pathname}>{getPageTitle(pathname)}</span>
+            </strong>
           </div>
           <div className="top-actions">
             <QuickNavigation items={visibleItems} />

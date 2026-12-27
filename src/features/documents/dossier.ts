@@ -1,3 +1,4 @@
+import { chronology } from "./chronology";
 import { reading } from "./reading";
 import { indexSource, linkSources, type Link, type Point } from "./argumentMap";
 import { fold } from "./niaSummary";
@@ -11,6 +12,7 @@ export type Source = { report: Report; name: string };
 export type Pair = { a: number; b: number; items: Link[]; count: number };
 type Cluster = { topic: string; quotes: Evidence[] };
 export type Dossier = {
+  timeline: ReturnType<typeof chronology>;
   pairs: Pair[];
   clusters: Cluster[];
   partial: boolean;
@@ -31,6 +33,7 @@ export function dossier(texts: string[][]): Dossier {
   const indexed = texts.map(indexSource);
   const ids = indexed.map((p) => new Set(p.numbers.keys()));
   const result: Dossier = {
+    timeline: { rows: [], partial: false },
     pairs: [],
     clusters: [],
     partial: indexed.some((p) => p.truncated || p.omitted),
@@ -38,6 +41,7 @@ export function dossier(texts: string[][]): Dossier {
     blocked: !sameNumbers(ids),
   };
   if (result.blocked) return result;
+  result.timeline = chronology(texts);
   // Group by the same explicit reference or legal expression. A chain of different
   // pairwise similarities alone does not establish a shared topic across files.
   const themes = new Map<string, Map<number, Point>>();

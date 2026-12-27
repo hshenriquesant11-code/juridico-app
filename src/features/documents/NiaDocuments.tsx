@@ -117,6 +117,10 @@ export function NiaDocuments({
       }}
     >
       <header>
+        <span
+          data-nia-reading={error ? "error" : report ? "ready" : "reading"}
+          aria-hidden="true"
+        />
         <div>
           <span>NIA DOCUMENTOS · 1.3</span>
           <h2 id="nia-doc-title">{name}</h2>
