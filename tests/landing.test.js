@@ -255,6 +255,25 @@ describe("Demonstração interativa", () => {
     get('.modules [data-open="tarefas"]').click();
     expect(get(".records .todos")).not.toBeNull();
   });
+  it("mantém uma tarefa por linha ao enviar o exemplo para a agenda", () => {
+    const css = document.createElement("style");
+    css.textContent = readFileSync("public/marketing/neka.css", "utf8");
+    document.head.append(css);
+    try {
+      for (let i = 0; i < 4; i++) get("#turn").click();
+      const tasks = get(".records > .todos");
+      expect(tasks.querySelectorAll("label")).toHaveLength(4);
+      expect(getComputedStyle(tasks).display).toBe("grid");
+      expect(getComputedStyle(tasks).gridTemplateColumns).toBe(
+        "minmax(0px, 1fr)",
+      );
+      expect(getComputedStyle(tasks.querySelector("span")).textAlign).not.toBe(
+        "right",
+      );
+    } finally {
+      css.remove();
+    }
+  });
   it("mostra uma resposta da NIA por vez e indica a opção selecionada", () => {
     expect(get("#niaResult")).toHaveAttribute("aria-live", "polite");
     const options = ["compare", "week", "documents", "task", "day"];
