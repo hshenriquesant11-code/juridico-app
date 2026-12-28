@@ -413,3 +413,26 @@ it("oferece teste opcional sem cartão com acesso ao cadastro", () => {
     "Sem cartão",
   );
 });
+
+it("distribui a caneca da NEKA e os ícones das duas versões da marca", () => {
+  execFileSync(process.execPath, ["scripts/build-landing.mjs"]);
+  const page = parse("dist-site/index.html");
+  expect(page.querySelectorAll(".brand img")).toHaveLength(3);
+  for (const img of page.querySelectorAll(
+    '.brand img,link[rel="icon"],link[rel="apple-touch-icon"]',
+  )) {
+    const file = (img.getAttribute("src") || img.getAttribute("href")).split(
+      "?",
+    )[0];
+    expect(readFileSync("dist-site" + file)).toEqual(
+      readFileSync("public" + file),
+    );
+  }
+  const manifest = JSON.parse(
+    readFileSync("public/manifest.webmanifest", "utf8"),
+  );
+  for (const icon of manifest.icons) {
+    const png = readFileSync("public" + icon.src.split("?")[0]);
+    expect(png.readUInt32BE(16) + "x" + png.readUInt32BE(20)).toBe(icon.sizes);
+  }
+});

@@ -243,7 +243,7 @@ export function AppShell() {
       >
         <div className="brand-row" aria-label="NEKA">
           <div className="brand-mark" aria-hidden="true">
-            <span>N</span>
+            <img src={dark ? "/neka-claro.svg" : "/neka.svg"} alt="" />
           </div>
           <span className="brand-name">
             neka<span className="brand-period">.</span>

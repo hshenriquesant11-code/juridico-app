@@ -769,7 +769,7 @@ function InvitationPage() {
       >
         <Link className="auth-brand" to="/entrar" aria-label="NEKA início">
           <span className="brand-mark">
-            <span>N</span>
+            <img src="/neka.svg" alt="" />
           </span>
           <span className="brand-name">
             neka<span className="brand-period">.</span>

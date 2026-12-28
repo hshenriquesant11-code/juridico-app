@@ -121,12 +121,6 @@
 .app-shell .sidebar .brand-mark {
   width: 32px;
   height: 32px;
-  background: linear-gradient(140deg, #b7a5ff, #7350eb 58%, #5639cd);
-  border: 1px solid #fff4;
-  box-shadow:
-    0 0 22px #8f73ff47,
-    inset 0 1px #ffffff60;
-  border-radius: 10px;
 }
 .app-shell .workspace-selector {
   margin: 15px 0 20px;

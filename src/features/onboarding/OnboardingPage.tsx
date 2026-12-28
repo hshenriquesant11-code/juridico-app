@@ -68,7 +68,7 @@ export function OnboardingPage() {
       >
         <div className="auth-brand" aria-label="NEKA">
           <span className="brand-mark">
-            <span>N</span>
+            <img src="/neka.svg" alt="" />
           </span>
           <span className="brand-name">
             neka<span className="brand-period">.</span>
