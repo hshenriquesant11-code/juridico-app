@@ -7,6 +7,7 @@ function AccessStatus({ title, detail }: { title: string; detail: string }) {
   return (
     <main className="auth-state auth-state-panel">
       <div className="auth-state-brand">
+        <img src="/neka.svg" alt="" width="30" height="30" />
         neka<span>.</span>
       </div>
       <h1>{title}</h1>

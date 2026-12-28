@@ -112,8 +112,7 @@ footer .wrap {
 }
 .brand img {
   margin-right: 10px;
-  border-radius: 26%;
-  box-shadow: 0 4px 10px #41248421;
+  object-fit: contain;
 }
 .brand span {
   color: #795adb;
@@ -225,9 +224,7 @@ header {
 .bar .brand img {
   color: #ffcb99;
 }
-.bar .brand img {
-  filter: brightness(1.45);
-}
+
 .bar nav {
   color: #efeaff;
 }

@@ -24,6 +24,11 @@ mkdirSync(join(out, "marketing"), { recursive: true });
 mkdirSync(join(out, "nia"), { recursive: true });
 for (const asset of [
   "favicon.svg",
+  "favicon.ico",
+  "apple-touch-icon.png",
+  "neka.svg",
+  "neka-claro.svg",
+  "neka-social.png",
   "neka-arcadas.svg",
   "marketing/portico.svg",
   "marketing/atrio.svg",

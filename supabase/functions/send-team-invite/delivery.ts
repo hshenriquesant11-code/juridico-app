@@ -58,7 +58,7 @@ function message(role: string, url: string, expiry: Date) {
   </head>
   <body style="margin:0;padding:24px 12px;background:#f5f5fa;color:#292942;font:16px/1.55 Arial,sans-serif">
     <div style="margin:auto;max-width:488px;padding:28px 24px;border:1px solid #ececf2;border-radius:16px;background:#fff">
-      <div style="font-weight:bold;font-size:26px;letter-spacing:-1px">neka<span style="color:#7772d4">.</span></div>
+      <div style="font-weight:bold;font-size:26px;letter-spacing:-1px"><img src="${new URL(url).origin}/apple-touch-icon.png?v=2" width="32" height="32" alt="" style="vertical-align:middle;margin-right:8px">neka<span style="color:#7772d4">.</span></div>
       <h1 style="font-size:23px;line-height:1.3;margin:24px 0 16px">${heading}</h1>
       <p>${intro}</p>
       <p>${action}</p>
