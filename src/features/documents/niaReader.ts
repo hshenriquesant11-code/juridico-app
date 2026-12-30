@@ -98,7 +98,7 @@ export async function withPdf<T>(
   if (!new TextDecoder().decode(data.subarray(0, 1024)).includes("%PDF-"))
     throw new ReadError("O arquivo não parece ser um PDF válido.");
   signal.throwIfAborted();
-  const pdf = await import("./pdfRuntime");
+  const pdf = await import("./pdfReaderRuntime");
   signal.throwIfAborted();
   pdf.GlobalWorkerOptions.workerSrc = workerUrl;
   const task = pdf.getDocument({
