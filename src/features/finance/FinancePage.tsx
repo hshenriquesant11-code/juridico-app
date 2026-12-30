@@ -8,6 +8,8 @@ import {
   validMonth,
   splitEntry,
   kindLabels,
+  settlementContext,
+  settlementLabel,
   type EntryKind,
   type FinanceEntry,
 } from "./ledger";
@@ -173,7 +175,9 @@ function Ledger({ org, userId }: { org: string; userId: string }) {
         .select("id")
         .maybeSingle();
       if (error || !data) throw new Error();
-      setNotice(row.settled ? "Baixa desfeita." : "Baixa registrada.");
+      setNotice(
+        `${row.settled ? "Baixa desfeita" : "Baixa registrada"}: ${settlementContext(row)}.`,
+      );
     } catch {
       setProblem(
         "Não foi possível confirmar a alteração. Confira o estado atual.",
@@ -349,7 +353,9 @@ function Ledger({ org, userId }: { org: string; userId: string }) {
                       </small>
                     </div>
                     <button
+                      type="button"
                       className="text-button"
+                      aria-label={settlementLabel(row)}
                       disabled={busy}
                       onClick={() => void settle(row)}
                     >
