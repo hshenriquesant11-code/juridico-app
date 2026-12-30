@@ -103,20 +103,31 @@ it("seleciona apenas casos e tarefas do escritório e do vínculo fixo", async (
     protocol_reference: cnj,
     benefit_type: "Caso correto",
   } as CaseRecord;
-  const pending = {
+  const pending: TaskRecord = {
+    id: "task-1",
     organization_id: "a",
     case_id: "case",
+    client_id: null,
     title: "Revisar intimação",
+    description: null,
+    due_date: null,
+    priority: "medium",
     status: "pending",
-  } as TaskRecord;
-  const loadTasks = vi
-    .fn()
-    .mockResolvedValue([
-      pending,
-      { ...pending, case_id: "other", title: "Outro caso" },
-      { ...pending, organization_id: "b", title: "Outro escritório" },
-      { ...pending, status: "completed", title: "Finalizada" },
-    ]);
+    created_at: "2026-12-30T00:00:00Z",
+    updated_at: "2026-12-30T00:00:00Z",
+  };
+  const loadTasks = vi.fn().mockResolvedValue([
+    pending,
+    { ...pending, id: "task-2", title: "Conferir documentos" },
+    { ...pending, id: "task-3", case_id: "other", title: "Outro caso" },
+    {
+      ...pending,
+      id: "task-4",
+      organization_id: "b",
+      title: "Outro escritório",
+    },
+    { ...pending, id: "task-5", status: "completed", title: "Finalizada" },
+  ]);
   const context: Context = {
     org: "a",
     fixed: "case",
@@ -139,6 +150,10 @@ it("seleciona apenas casos e tarefas do escritório e do vínculo fixo", async (
     </QueryClientProvider>,
   );
   expect(await screen.findByText("Revisar intimação")).toBeVisible();
+  expect(screen.getByText("Conferir documentos")).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "Tarefas em aberto (2)" }),
+  ).toBeVisible();
   expect(screen.getByLabelText("Processo para conferência")).toBeDisabled();
   expect(loadTasks).toHaveBeenCalledWith("case");
   expect(

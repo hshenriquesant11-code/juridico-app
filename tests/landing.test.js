@@ -198,6 +198,19 @@ describe("Demonstração interativa", () => {
     document.body.replaceChildren();
   });
 
+  it("distingue o retorno da visão geral e devolve o foco ao módulo", () => {
+    const overview = get('.modules [data-open="resumo"]');
+    get('.modules [data-open="agenda"]').click();
+    const back = get('#detail button[data-open="resumo"]');
+    expect(overview).toHaveAccessibleName("Visão geral");
+    expect(back).toHaveAccessibleName("Voltar à visão geral");
+    back.focus();
+    back.click();
+    expect(get("#detail")).not.toBeVisible();
+    expect(overview).toHaveAttribute("aria-pressed", "true");
+    expect(overview).toHaveFocus();
+  });
+
   it("liga a página dos autos ao recibo e à defesa", () => {
     expect(get("#lead-title")).toHaveTextContent("Você tem um dia.");
     expect(get("#evidence-title")).toHaveTextContent("página 347");

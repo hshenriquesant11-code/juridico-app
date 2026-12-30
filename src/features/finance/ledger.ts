@@ -15,6 +15,14 @@ export type FinanceEntry = {
   settled: boolean;
 };
 
+export function settlementContext(row: FinanceEntry) {
+  return `${row.description} · ${kindLabels[row.kind]} · Parcela ${row.installment}/${row.installments} · Vencimento ${row.due_on.split("-").reverse().join("/")}`;
+}
+
+export function settlementLabel(row: FinanceEntry) {
+  return `${row.settled ? "Desfazer baixa" : "Dar baixa"}: ${settlementContext(row)}`;
+}
+
 export function splitEntry(
   org: string,
   series: string,
