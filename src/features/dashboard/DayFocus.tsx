@@ -198,7 +198,55 @@ export function DayFocus({ today, hour, organizationId }: Props) {
           action: "Ir para tarefas",
           href: "/tarefas",
         });
-  if (!tasks || tasks.status === "pending")
+  const tasksFailed = tasks?.status === "error";
+  const noticesFailed =
+    notices?.status === "error" ||
+    (notices?.status === "success" && notices.data === null);
+  const warning =
+    tasksFailed || noticesFailed ? (
+      <div role="alert" className="day-loading">
+        Não foi possível atualizar{" "}
+        {tasksFailed && noticesFailed
+          ? "as tarefas e as intimações"
+          : tasksFailed
+            ? "as tarefas"
+            : "as intimações"}
+        .{" "}
+        <button
+          type="button"
+          className="text-button"
+          disabled={
+            tasks?.fetchStatus === "fetching" ||
+            notices?.fetchStatus === "fetching"
+          }
+          onClick={() => {
+            if (tasksFailed)
+              void client.refetchQueries({
+                queryKey: ["tasks", organizationId],
+                exact: true,
+              });
+            if (noticesFailed && access?.noticeOwner)
+              void client.refetchQueries({
+                queryKey: [
+                  "djen",
+                  organizationId,
+                  access.noticeOwner,
+                  "pending",
+                ],
+                exact: true,
+              });
+          }}
+        >
+          Tentar novamente
+        </button>
+      </div>
+    ) : null;
+  if (!queue.length && warning) return warning;
+  if (
+    !tasks ||
+    tasks.status === "pending" ||
+    (!queue.length && notices?.status === "pending")
+  )
     return (
       <div className="day-loading" role="status">
         Organizando as tarefas…
@@ -213,6 +261,7 @@ export function DayFocus({ today, hour, organizationId }: Props) {
       }
     >
       <DayScene />
+      {warning}
       <div className="day-content">
         <div className="day-line">
           <span>{queue.length ? "Próxima ação" : "Por onde começar"}</span>

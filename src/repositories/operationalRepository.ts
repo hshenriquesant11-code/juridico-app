@@ -150,13 +150,20 @@ function formatDueDate(
 }
 
 export async function getLeads(organizationId: string): Promise<LeadRecord[]> {
-  const { data, error } = await getClient()
-    .from("leads")
-    .select("*")
-    .eq("organization_id", organizationId)
-    .order("created_at", { ascending: false });
-  throwIfError(error);
-  return (data ?? []) as LeadRecord[];
+  const pageSize = 500;
+  const rows: LeadRecord[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await getClient()
+      .from("leads")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, from + pageSize - 1);
+    throwIfError(error);
+    rows.push(...((data ?? []) as LeadRecord[]));
+    if (!data || data.length < pageSize) return rows;
+  }
 }
 
 export async function createLead(
@@ -225,13 +232,20 @@ export async function deleteLead(
 export async function getClients(
   organizationId: string,
 ): Promise<ClientRecord[]> {
-  const { data, error } = await getClient()
-    .from("clients")
-    .select("*")
-    .eq("organization_id", organizationId)
-    .order("created_at", { ascending: false });
-  throwIfError(error);
-  return (data ?? []) as ClientRecord[];
+  const pageSize = 500;
+  const rows: ClientRecord[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await getClient()
+      .from("clients")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, from + pageSize - 1);
+    throwIfError(error);
+    rows.push(...((data ?? []) as ClientRecord[]));
+    if (!data || data.length < pageSize) return rows;
+  }
 }
 
 export async function createClientRecord(
@@ -372,13 +386,20 @@ export async function disableOrganizationPracticeArea(
   throwIfError(error);
 }
 export async function getCases(organizationId: string): Promise<CaseRecord[]> {
-  const { data, error } = await getClient()
-    .from("cases")
-    .select("*")
-    .eq("organization_id", organizationId)
-    .order("updated_at", { ascending: false });
-  throwIfError(error);
-  return (data ?? []) as CaseRecord[];
+  const pageSize = 500;
+  const rows: CaseRecord[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await getClient()
+      .from("cases")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .order("updated_at", { ascending: false })
+      .order("id")
+      .range(from, from + pageSize - 1);
+    throwIfError(error);
+    rows.push(...((data ?? []) as CaseRecord[]));
+    if (!data || data.length < pageSize) return rows;
+  }
 }
 
 export async function createCase(

@@ -8,44 +8,42 @@ import { Action, type TaskOptions } from "./NiaTools";
 type Changes = ReturnType<typeof compare>;
 function find(question: string, changes: Changes) {
   const q = fold(question);
-  const matches: RegExp[] = [];
-  if (/\b(valor|valores|quanto|preco|pagamento|custo)\b/.test(q))
-    matches.push(/r\$|\b(valor|valores|reais|preco|pagamento|custo)\b/);
-  if (/\b(data|entrega|prazo|quando|vencimento)\b/.test(q))
-    matches.push(
-      /\b(datas?|entrega\w*|prazos?|vencimento|dias?|\d{1,2} de [a-z]+|\d{1,2}[/.-]\d{1,2})\b/,
-    );
-  if (/\b(revisao|revisoes|rodadas?)\b/.test(q))
-    matches.push(/\b(revisao|revisoes|rodadas?)\b/);
+  const topics: [RegExp, RegExp][] = [
+    [/\bmultas?\b/, /\bmultas?\b/],
+    [/\bgarantias?\b/, /\bgarantias?\b/],
+    [/\b(?:revisao|revisoes|rodadas?)\b/, /\b(?:revisao|revisoes|rodadas?)\b/],
+    [
+      /\b(?:datas?|entregas?|prazos?|quando|vencimentos?)\b/,
+      /\b(?:datas?|entrega\w*|prazos?|vencimentos?|dias?|\d{1,2} de [a-z]+|\d{1,2}[/.-]\d{1,2})\b/,
+    ],
+    [
+      /\b(?:percentual|percentuais|porcentagem|juros)\b/,
+      /%|\b(?:percentua(?:l|is)|por cento|juros)\b/,
+    ],
+  ];
+  const money = /\b(?:valor(?:es)?|quanto|precos?|pagamentos?|custos?)\b/;
+  const matches = topics
+    .filter(([test]) => test.test(q))
+    .map(([, match]) => match);
   const terms = (q.match(/[a-z0-9]{3,}/g) ?? []).filter(
     (t) =>
-      ![
-        "mudou",
-        "mudaram",
-        "alteracoes",
-        "diferencas",
-        "entre",
-        "quais",
-        "qual",
-        "nos",
-        "das",
-        "dos",
-        "foi",
-        "sobre",
-        "que",
-        "como",
-        "houve",
-      ].includes(t),
+      !/^(?:mudou|mudaram|muda|alterou|alteracoes|diferencas|entre|quais|qual|nos|das|dos|foi|sobre|que|como|houve|quantas?|novo|nova|agora|uma|para|teve|antes|depois)$/.test(
+        t,
+      ) &&
+      !money.test(t) &&
+      !topics.some(([rx]) => rx.test(t)),
   );
+  if (!matches.length && !terms.length && money.test(q))
+    matches.push(/r\$|\b(?:valor(?:es)?|reais|precos?|pagamentos?|custos?)\b/);
   const rows: Changes = [];
   for (const row of changes) {
     const text = fold((row.before?.text ?? "") + " " + (row.after?.text ?? ""));
     if (
-      matches.length
-        ? matches.some((rx) => rx.test(text))
-        : terms.length
-          ? terms.every((t) => text.includes(t))
-          : /mudou|mudaram|diferencas|alteracoes/.test(q)
+      (matches.length ||
+        terms.length ||
+        /mudou|mudaram|diferencas|alteracoes/.test(q)) &&
+      matches.every((rx) => rx.test(text)) &&
+      terms.every((t) => text.includes(t))
     )
       rows.push(row);
     if (rows.length === 4) break;

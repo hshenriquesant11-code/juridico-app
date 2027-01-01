@@ -109,7 +109,10 @@ export function DocumentsPage() {
     source: File | CaseDocumentRecord;
     scope: AbortSignal;
     initial?: File[];
+    compare?: boolean;
   }>();
+  const pairPdf = useRef<HTMLInputElement>(null);
+  const [pairError, setPairError] = useState("");
   const localPdf = useRef<HTMLInputElement>(null);
   const launch = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -121,10 +124,15 @@ export function DocumentsPage() {
       launch.current?.focus();
     }
   }, [organizationId, canDownload]);
-  function analyze(source: File | CaseDocumentRecord, initial?: File[]) {
+  function analyze(
+    source: File | CaseDocumentRecord,
+    initial?: File[],
+    compare = false,
+  ) {
+    setPairError("");
     const scope = downloads.current?.signal;
     if (scope && !scope.aborted && canDownload)
-      setAnalysis({ source, scope, initial });
+      setAnalysis({ source, scope, initial, compare });
   }
   const downloads = useRef<AbortController | null>(null);
   useLayoutEffect(() => {
@@ -234,7 +242,7 @@ export function DocumentsPage() {
               !canTasks
             )
               throw Error();
-            await createTask(organizationId, {
+            const task = await createTask(organizationId, {
               title,
               case_id: id,
               client_id: entry.client_id,
@@ -246,6 +254,7 @@ export function DocumentsPage() {
             void queryClient.invalidateQueries({
               queryKey: ["dashboard", organizationId],
             });
+            return task?.id;
           },
         }
       : undefined;
@@ -419,7 +428,7 @@ export function DocumentsPage() {
           >
             <div>
               <strong>NIA Documentos</strong>
-              <span className="nd-version">1.5</span>
+              <span className="nd-version">1.6</span>
               <p>
                 Reúna até 6 PDFs no dossiê, compare argumentos e faça perguntas
                 em sequência. Salve o que importa por processo. Leitura local de
@@ -439,6 +448,43 @@ export function DocumentsPage() {
                 if (selected[0]) analyze(selected[0], selected.slice(1));
               }}
             />
+            <input
+              hidden
+              type="file"
+              accept="application/pdf,.pdf"
+              multiple
+              ref={pairPdf}
+              aria-label="Dois PDFs para comparação"
+              onChange={(event) => {
+                const files = Array.from(event.currentTarget.files ?? []);
+                event.currentTarget.value = "";
+                if (!files.length) return;
+                if (
+                  files.length !== 2 ||
+                  files.some(
+                    (file) =>
+                      !(
+                        /\.pdf$/i.test(file.name) ||
+                        file.type === "application/pdf"
+                      ),
+                  )
+                ) {
+                  setPairError(
+                    "Selecione exatamente dois PDFs. Para reunir mais arquivos, use Analisar PDF do dispositivo.",
+                  );
+                  return;
+                }
+                analyze(files[0], [files[1]], true);
+              }}
+            />
+            <button
+              type="button"
+              className="nia-pair-link"
+              onClick={() => pairPdf.current?.click()}
+            >
+              <Icon name="compare" size={17} /> Comparar duas versões
+            </button>
+            {pairError && <p role="alert">{pairError}</p>}
             <button type="button" onClick={() => localPdf.current?.click()}>
               Analisar PDF do dispositivo
             </button>
@@ -469,6 +515,7 @@ export function DocumentsPage() {
               <NiaDocuments
                 record={analysis.source}
                 initial={analysis.initial}
+                compare={analysis.compare}
                 context={reviewContext}
                 options={options}
                 close={() => setAnalysis(undefined)}

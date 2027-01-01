@@ -13,12 +13,14 @@ import "./niaDocuments.css";
 export function NiaDocuments({
   record,
   initial,
+  compare,
   options,
   context,
   close,
 }: {
   record: CaseDocumentRecord | File;
   initial?: File[];
+  compare?: boolean;
   close: () => void;
   options?: TaskOptions;
   context?: Context;
@@ -27,7 +29,9 @@ export function NiaDocuments({
   const [status, setStatus] = useState("Preparando leitura local…");
   const [error, setError] = useState("");
   const [report, setReport] = useState<Report>();
-  const [view, setView] = useState(initial?.length ? "Dossiê" : "Resumo");
+  const [view, setView] = useState(
+    compare ? "Comparar PDFs" : initial?.length ? "Dossiê" : "Resumo",
+  );
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(20);
   const local = record instanceof File;
@@ -122,7 +126,7 @@ export function NiaDocuments({
           aria-hidden="true"
         />
         <div>
-          <span>NIA DOCUMENTOS · 1.5</span>
+          <span>NIA DOCUMENTOS · 1.6</span>
           <h2 id="nia-doc-title">{name}</h2>
         </div>
         <button type="button" onClick={close}>

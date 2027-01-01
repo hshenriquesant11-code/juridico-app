@@ -182,6 +182,42 @@ it("abre e descarta a segunda leitura e sinaliza cobertura parcial", async () =>
   expect(await screen.findByText("B · B.pdf")).toBeVisible();
   expect(screen.getByRole("alert")).toHaveTextContent("Comparação parcial");
   expect(screen.getAllByText("Alterado")).toHaveLength(3);
+  fireEvent.click(screen.getByText("Inverter versões"));
+  expect(screen.getByText("Anterior · B")).toBeVisible();
+  expect(screen.getByText("Nova · A")).toBeVisible();
   fireEvent.click(screen.getByText("Remover segundo PDF"));
   expect(screen.queryByText("B · B.pdf")).toBeNull();
+});
+
+it("envia apenas os textos ao worker, cancela e permite repetir", async () => {
+  const terminate = vi.fn(),
+    post = vi.fn();
+  class LocalWorker {
+    postMessage = post;
+    terminate = terminate;
+  }
+  vi.stubGlobal("Worker", LocalWorker);
+  try {
+    vi.mocked(readPdf).mockResolvedValue(second);
+    const pages = ["Cláusula. ".repeat(10000)];
+    const app = render(
+      <NiaReview
+        report={{ ...first, texts: pages, source: new Blob(["file"]) }}
+        name="A"
+        view="Comparar PDFs"
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Segundo PDF do dispositivo"), {
+      target: { files: [new File(["test"], "B.pdf")] },
+    });
+    fireEvent.click(await screen.findByText("Cancelar comparação"));
+    expect(post).toHaveBeenCalledWith([pages, second.texts]);
+    expect(terminate).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText("Repetir comparação"));
+    expect(post).toHaveBeenCalledTimes(2);
+    app.unmount();
+    expect(terminate).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

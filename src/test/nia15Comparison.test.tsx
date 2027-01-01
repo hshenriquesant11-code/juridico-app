@@ -52,7 +52,7 @@ it("não afirma que uma cláusula ausente dos resultados foi mantida", () => {
   expect(screen.getByText(/Não encontrei esse assunto/)).toBeVisible();
 });
 it("exige o caso e confirmação humana, sem anexar trechos ou presumir uma data", async () => {
-  const save = vi.fn().mockResolvedValue(undefined);
+  const save = vi.fn().mockResolvedValue("task/1");
   chat({ save, cases: [{ id: "case-1", name: "Caso de teste" }] });
   fireEvent.click(screen.getByText("Preparar tarefa"));
   expect(screen.getByText("Confirmar criação")).toBeDisabled();
@@ -62,6 +62,9 @@ it("exige o caso e confirmação humana, sem anexar trechos ou presumir uma data
   expect(save).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("Confirmar criação"));
   expect(await screen.findByText("Tarefa criada.")).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Abrir tarefa em nova aba" }),
+  ).toHaveAttribute("href", "/tarefas?tarefa=task%2F1");
   expect(save).toHaveBeenCalledExactlyOnceWith(
     "case-1",
     "Conferir as diferenças entre as duas versões",
@@ -101,4 +104,46 @@ it("mantém a conferência textual quando o arquivo de origem não abre", async 
     dialog.showModal = originalShow;
     dialog.close = originalClose;
   }
+});
+
+it.each([
+  ["Mudou o valor da multa?", /multa de 5%/],
+  ["Mudaram os prazos?", /21 de fevereiro/],
+  ["Qual o valor da garantia?", null],
+])("filtra sem trocar o assunto de %s", (question, want) => {
+  const plus = (base: typeof a, n: number) => ({
+    ...base,
+    texts: [
+      base.texts[0],
+      base.texts[1] + " A multa de " + n + "% será aplicada.",
+    ],
+  });
+  const x = plus(a, 2),
+    y = plus(b, 5);
+  render(<ComparisonChat a={x} b={y} labels="AB" changes={compare(x, y)} />);
+  fireEvent.change(screen.getByPlaceholderText("O que mudou na multa?"), {
+    target: { value: question },
+  });
+  fireEvent.click(screen.getByText("Perguntar sobre mudanças"));
+  expect(screen.queryByText(/4300/)).toBeNull();
+  if (want) expect(screen.getByText(want)).toBeVisible();
+  else expect(screen.queryByText(/pág\. 2/)).toBeNull();
+  cleanup();
+});
+it("reconhece a edição de duas cláusulas após sete inserções", () => {
+  const old = {
+    ...a,
+    texts: [
+      "O valor do aluguel é R$ 1.000. O pagamento deverá ocorrer no dia 10.",
+    ],
+  };
+  const next = {
+    ...b,
+    texts: [
+      "Anexo inicial. Condição suspensiva. Novo item. Definições. Encargos. Pagamento adicional. Política de entrega. O valor do aluguel é R$ 1.500. O pagamento deverá ocorrer no dia 15.",
+    ],
+  };
+  const changes = compare(old, next);
+  expect(changes.filter((x) => x.kind === "Alterado")).toHaveLength(2);
+  expect(changes.filter((x) => x.kind === "Incluído")).toHaveLength(7);
 });

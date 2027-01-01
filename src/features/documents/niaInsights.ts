@@ -10,7 +10,7 @@ const subjects = [
   },
   {
     ask: /\b(negado|negada|indeferido|indeferida|negou|indeferiu|negativa)\b/,
-    find: /\b(indefiro|indeferid[oa]|nego|nao defiro|rejeito|improcedente|negad[oa])\b/,
+    find: /\b(indefiro|indeferid[oa]|nego|nao (?:defiro|acolho|concedo)|rejeito|improcedente|negad[oa])\b/,
   },
   {
     ask: /\b(pedidos?|pleiteado|requereu)\b/,
@@ -73,7 +73,11 @@ export function answer(question: string, report: Report) {
           text.includes(t.length > 5 ? t.replace(/s$/, "") : t),
         );
         const contextual = topics.filter((s) => s.find.test(text));
-        if (topics.includes(subjects[1]) && !subjects[1].find.test(text))
+        if (topics.includes(subjects[6]) && reading(part).release) continue;
+        if (
+          topics.includes(subjects[1]) &&
+          (!subjects[1].find.test(text) || reading(part).ambiguous)
+        )
           continue;
         if (terms.length && !matches.length) continue;
         if (topics.length && !contextual.length) continue;
@@ -193,7 +197,8 @@ export function suggestions(report: Report) {
       (h) =>
         h.labels.includes(label) &&
         !reading(h.text).contextual &&
-        !(label === "Providências" && reading(h.text).release) &&
+        !(label === "Providências" && !reading(h.text).measure) &&
+        !(label === "Decisões" && reading(h.text).ambiguous) &&
         !interpret(h.text).some(
           (x) =>
             x.label === "Citação ou histórico" ||

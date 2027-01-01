@@ -25,32 +25,44 @@ export function reading(text: string) {
     /\b(?:indeferiu|deferiu|julgou|condenou|determinou|indeferid[ao]s?|deferid[ao]s?|foi (?:negad[ao]|acolhid[ao]|julgad[ao]))\b/.test(
       s,
     );
+  // A negated verb cannot imply the opposite result. Keep explicit denials
+  // ("não acolho") separate from ambiguous statements ("não rejeito").
+  const scoped = s.replace(
+    /\bnao\s+(?:se\s+)?(?:condeno|rejeito|indefiro|nego provimento|determino|julgo|decido|homologo|extingo|resolvo|anulo|revogo|improcedentes?|procedentes?)\b/g,
+    " ",
+  );
+  const ambiguous = scoped !== s;
   const refused =
     /\b(?:indefiro|nego provimento|rejeito|nao (?:defiro|acolho|concedo|conheco|dou provimento)|improcedentes?)\b/.test(
-      s,
+      scoped,
     );
   const granted =
     /\b(?:defiro|acolho|concedo|dou provimento|procedentes?|condeno)\b/.test(
-      s.replace(
+      scoped.replace(
         /\bnao (?:defiro|acolho|concedo|dou provimento|procedente)\b/g,
         "",
       ),
     );
   const split =
     /\b(?:parcialmente|em parte|parcial provimento|provimento parcial|apenas em relacao)\b/.test(
-      s,
+      scoped,
     );
   const decision =
     refused ||
     granted ||
     /\b(?:julgo|decido|homologo|determino|extingo|resolvo|anulo|revogo|dou parcial provimento|acordam)\b/.test(
-      s,
+      scoped,
     );
   const action =
     /\b(?:intime[m]?|cite[m]?|determino|apresente[m]?|manifest\w*-se|junte[m]?|comprove[m]?|oficie|notifique|expeca|cumpra|devera[o]?|providencie|compareca)\b/.test(
       s,
     );
+  const negatedOrder =
+    /\bnao\s+(?:se\s+)?(?:intimem?|citem?|determino|apresentem?|manifestem?|juntem?|comprovem?|oficie|notifique|expeca|cumpra|deverao?|providencie|compareca|apresentar|juntar)\b/.test(
+      s,
+    );
   const release =
+    negatedOrder ||
     /\b(?:dispens\w*|desnecessari\w*|sem necessidade|fica sem efeito|deixa de ser exigid\w*|nao (?:intime|devera|se exige|e necessar\w*|ha necessidade|precisa))\b/.test(
       s,
     );
@@ -60,7 +72,7 @@ export function reading(text: string) {
     );
   const contextual = quote || claim || reported;
   const ruling = decision && !contextual;
-  const measure = action && !contextual && !release;
+  const measure = action && !contextual && !release && !ambiguous;
   const actor = text.match(
     /\b(?:parte (?:autora|requerida|requerente|ré|reclamante|reclamada)|autora?|r[eé]u|requerente|requerid[ao]|exequente|executad[ao]|reclamante|reclamad[ao]|agravante|agravad[ao]|perit[ao]|inss)\b/iu,
   )?.[0];
@@ -85,15 +97,17 @@ export function reading(text: string) {
                   : "Comando judicial"
             : measure
               ? "Providência indicada"
-              : historical
-                ? "Decisão relatada"
-                : noDispute
-                  ? "Ausência de oposição mencionada"
-                  : reply
-                    ? "Manifestação da defesa"
-                    : duration
-                      ? "Intervalo citado"
-                      : "";
+              : ambiguous
+                ? "Negação a conferir"
+                : historical
+                  ? "Decisão relatada"
+                  : noDispute
+                    ? "Ausência de oposição mencionada"
+                    : reply
+                      ? "Manifestação da defesa"
+                      : duration
+                        ? "Intervalo citado"
+                        : "";
   const check =
     quote || (historical && !ruling)
       ? "Confira a qual decisão o trecho se refere."
@@ -110,6 +124,7 @@ export function reading(text: string) {
     label,
     check,
     contextual,
+    ambiguous,
     ruling,
     measure,
     refused,

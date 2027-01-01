@@ -65,6 +65,9 @@ it("IA local só pode ordenar trechos existentes", async () => {
     texts: ["Prazo de dez dias.", "Em 15 dias úteis."],
   });
   const signal = new AbortController().signal;
+  const same = [picks[0], { ...picks[0], page: 42 }];
+  expect(await rank("prazo", same, signal)).toBe(same);
+  expect(model.create).not.toHaveBeenCalled();
   expect((await rank("prazo", picks, signal))[0]).toBe(picks[1]);
   expect(await rank("prazo", picks, signal)).toEqual(picks);
   expect(destroy).toHaveBeenCalledTimes(2);

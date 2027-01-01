@@ -175,12 +175,19 @@ function AuthNotConfigured() {
     <AuthLayout
       eyebrow="ACESSO À NEKA"
       title="Conexão indisponível"
-      description="A NEKA não conseguiu iniciar o acesso à sua conta."
+      description="A NEKA não conseguiu carregar o serviço de acesso à sua conta."
     >
       <p className="auth-notice auth-notice-error">
-        Atualize a página. Se o problema continuar, fale com o suporte da NEKA.
+        Se o problema continuar após recarregar, fale com o suporte da NEKA.
         Nunca compartilhe sua senha.
       </p>
+      <button
+        type="button"
+        className="auth-button"
+        onClick={() => window.location.reload()}
+      >
+        Recarregar página
+      </button>
     </AuthLayout>
   );
 }
