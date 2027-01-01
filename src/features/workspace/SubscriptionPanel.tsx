@@ -711,7 +711,7 @@ export function SubscriptionPanel() {
           {checkoutMutation.isError && (
             <div className="billing-feedback billing-error" role="alert">
               <strong>Não foi possível iniciar a contratação.</strong>
-              <p>{checkoutMutation.error.message}</p>
+              <p>{checkoutHint(checkoutMutation.error.message)}</p>
             </div>
           )}
 

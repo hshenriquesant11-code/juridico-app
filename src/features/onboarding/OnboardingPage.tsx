@@ -53,7 +53,7 @@ export function OnboardingPage() {
       navigate("/", { replace: true });
     } catch {
       setError(
-        "Não foi possível criar o escritório. Verifique sua conexão e tente novamente.",
+        "Não foi possível confirmar a criação. Clique em Atualizar situação para conferir se o escritório já aparece antes de tentar de novo.",
       );
     } finally {
       setBusy(false);
@@ -105,8 +105,7 @@ export function OnboardingPage() {
           </label>
           <p className="auth-helper">
             Sua conta será registrada automaticamente como proprietária do
-            escritório. Essa permissão é definida pelo banco, não pelo
-            navegador.
+            escritório. Você poderá convidar sua equipe em Configurações.
           </p>
           {error && (
             <p className="auth-form-error" role="alert">
@@ -120,7 +119,14 @@ export function OnboardingPage() {
         <button
           className="auth-text-button"
           type="button"
-          onClick={() => void refresh()}
+          onClick={() => {
+            setError(null);
+            void refresh().catch(() =>
+              setError(
+                "Verifique a conexão e atualize a página antes de cadastrar o escritório de novo.",
+              ),
+            );
+          }}
         >
           Atualizar situação
         </button>

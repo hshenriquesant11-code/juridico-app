@@ -83,7 +83,16 @@ export function DocumentsPage() {
   const canDelete =
     organization?.role === "owner" || organization?.role === "admin";
   const queryClient = useQueryClient();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const filterOwner =
+    canViewClients && params.get("filtrar") === "1"
+      ? params.get("cliente")
+      : null;
+  const filterCase = filterOwner && canViewCases ? params.get("caso") : null;
+  const linkedList = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (filterOwner) linkedList.current?.focus();
+  }, [filterOwner, filterCase]);
   const [clientId, setClientId] = useState(
     canViewClients ? (params.get("cliente") ?? "") : "",
   );
@@ -241,7 +250,7 @@ export function DocumentsPage() {
         }
       : undefined;
   const term = normalize(search.trim());
-  const visibleDocuments = term
+  const searchedDocuments = term
     ? documents.filter((record) => {
         const linkedCase = record.case_id && caseById.get(record.case_id);
         return normalize(
@@ -254,6 +263,13 @@ export function DocumentsPage() {
       })
     : documents;
 
+  const visibleDocuments = filterOwner
+    ? searchedDocuments.filter(
+        (d) =>
+          d.client_id === filterOwner &&
+          (!filterCase || d.case_id === filterCase),
+      )
+    : searchedDocuments;
   function clearFile() {
     setFile(null);
     if (fileInput.current) fileInput.current.value = "";
@@ -308,13 +324,10 @@ export function DocumentsPage() {
       setConfirmDeleteId(null);
       setActionError(null);
     },
-    onError: (error) =>
-      setActionError(
-        errorMessage(
-          error,
-          "Não foi possível confirmar a exclusão. Atualize a lista.",
-        ),
-      ),
+    onError: () => {
+      setConfirmDeleteId(null);
+      setActionError(null);
+    },
   });
 
   const handleUpload = (event: FormEvent<HTMLFormElement>) => {
@@ -612,9 +625,33 @@ export function DocumentsPage() {
       )}
 
       {actionError && (
-        <p className="documents-alert" role="alert">
-          {actionError}
-        </p>
+        <div className="documents-alert" role="alert">
+          <span>{actionError}</span>
+          {actionError === "Falha no envio" && (
+            <p>
+              Confira a conexão e a lista de documentos antes de reenviar.
+              Verifique se o cliente e o arquivo selecionados estão corretos.
+            </p>
+          )}
+          {uploadMutation.isError && !pendingPublication && (
+            <button
+              type="button"
+              className="text-button"
+              disabled={
+                clientsQuery.isFetching ||
+                casesQuery.isFetching ||
+                documentsQuery.isFetching
+              }
+              onClick={() => {
+                if (canViewClients) void clientsQuery.refetch();
+                if (canViewCases) void casesQuery.refetch();
+                void documentsQuery.refetch();
+              }}
+            >
+              Atualizar vínculos e lista
+            </button>
+          )}
+        </div>
       )}
       {(canViewClients && clientsQuery.isError) ||
       (canViewCases && casesQuery.isError) ? (
@@ -647,6 +684,25 @@ export function DocumentsPage() {
         className="panel feature-panel documents-list-panel"
         data-nia="document-list"
       >
+        {filterOwner && (
+          <div ref={linkedList} tabIndex={-1} className="task-selection">
+            <span>
+              {filterCase
+                ? "Documentos vinculados ao caso"
+                : "Documentos vinculados ao cliente"}
+            </span>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                setSearch("");
+                setParams({});
+              }}
+            >
+              Ver todos os documentos
+            </button>
+          </div>
+        )}
         <div className="documents-list-heading">
           <div>
             <h2 className="text-base font-semibold">Arquivos do escritório</h2>
@@ -699,7 +755,9 @@ export function DocumentsPage() {
           )
         ) : visibleDocuments.length === 0 ? (
           <p className="documents-empty" role="status">
-            Nenhum documento corresponde à busca.
+            {filterOwner && !term
+              ? "Nenhum documento disponível neste vínculo. Se a exclusão continuar bloqueada, peça ao suporte para verificar os registros pendentes."
+              : "Nenhum documento corresponde à busca."}
           </p>
         ) : (
           <div className="documents-list">
@@ -717,6 +775,29 @@ export function DocumentsPage() {
                     <strong title={record.original_name}>
                       {record.original_name}
                     </strong>
+                    {confirmDeleteId === record.id && (
+                      <p role="status">
+                        Excluir este arquivo do escritório? A exclusão é
+                        permanente. Cancele para manter o documento.
+                      </p>
+                    )}
+                    {deleteMutation.isError &&
+                      deleteMutation.variables.id === record.id && (
+                        <div className="documents-alert" role="alert">
+                          {errorMessage(
+                            deleteMutation.error,
+                            "Não foi possível confirmar a exclusão. Confira a lista antes de repetir.",
+                          )}{" "}
+                          <button
+                            className="text-button"
+                            type="button"
+                            disabled={documentsQuery.isFetching}
+                            onClick={() => void documentsQuery.refetch()}
+                          >
+                            Atualizar lista
+                          </button>
+                        </div>
+                      )}
                     {canViewClients && (
                       <span>
                         {client?.full_name ?? "Cliente não encontrado"}
@@ -783,7 +864,10 @@ export function DocumentsPage() {
                           type="button"
                           aria-label={`Excluir documento: ${record.original_name}`}
                           disabled={deleteMutation.isPending}
-                          onClick={() => setConfirmDeleteId(record.id)}
+                          onClick={() => {
+                            deleteMutation.reset();
+                            setConfirmDeleteId(record.id);
+                          }}
                         >
                           <Icon name="trash" size={16} /> Excluir
                         </button>

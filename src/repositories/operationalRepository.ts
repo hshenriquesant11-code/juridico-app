@@ -115,7 +115,10 @@ function getClient() {
 }
 
 function throwIfError(error: { message: string } | null) {
-  if (error) throw new Error(error.message);
+  if (error)
+    throw Object.assign(new Error(error.message), {
+      code: "code" in error ? error.code : undefined,
+    });
 }
 
 function initials(name: string): string {
@@ -205,12 +208,18 @@ export async function deleteLead(
   organizationId: string,
   leadId: string,
 ): Promise<void> {
-  const { error } = await getClient()
+  const { data, error } = await getClient()
     .from("leads")
     .delete()
     .eq("organization_id", organizationId)
-    .eq("id", leadId);
+    .eq("id", leadId)
+    .select("id")
+    .single();
   throwIfError(error);
+  if (data?.id !== leadId)
+    throw new Error(
+      "Não foi possível confirmar a alteração. Confira o acesso e atualize a lista.",
+    );
 }
 
 export async function getClients(
@@ -262,12 +271,18 @@ export async function deleteClient(
   organizationId: string,
   clientId: string,
 ): Promise<void> {
-  const { error } = await getClient()
+  const { data, error } = await getClient()
     .from("clients")
     .delete()
     .eq("organization_id", organizationId)
-    .eq("id", clientId);
+    .eq("id", clientId)
+    .select("id")
+    .single();
   throwIfError(error);
+  if (data?.id !== clientId)
+    throw new Error(
+      "Não foi possível confirmar a alteração. Confira o acesso e atualize a lista.",
+    );
 }
 
 export interface PracticeAreaRecord {
@@ -409,12 +424,18 @@ export async function deleteCase(
   organizationId: string,
   caseId: string,
 ): Promise<void> {
-  const { error } = await getClient()
+  const { data, error } = await getClient()
     .from("cases")
     .delete()
     .eq("organization_id", organizationId)
-    .eq("id", caseId);
+    .eq("id", caseId)
+    .select("id")
+    .single();
   throwIfError(error);
+  if (data?.id !== caseId)
+    throw new Error(
+      "Não foi possível confirmar a alteração. Confira o acesso e atualize a lista.",
+    );
 }
 
 export async function getTasks(

@@ -402,8 +402,17 @@ function Inbox({
       )}
       {edit.isError && (
         <p role="alert">
-          Não foi possível salvar. Atualize a página e confira as permissões e o
-          número do processo.
+          {edit.variables?.kind === "review"
+            ? "Não foi possível confirmar a revisão. Confira as listas de pendentes e conferidas antes de repetir."
+            : edit.variables?.kind === "toggle"
+              ? "Não foi possível confirmar a mudança no acompanhamento. Confira se ele está ativo antes de alterar novamente."
+              : "Não foi possível confirmar o cadastro. Confira o número e a lista de acompanhamentos antes de repetir."}{" "}
+          <button
+            type="button"
+            onClick={() => void cache.invalidateQueries({ queryKey: key })}
+          >
+            Atualizar dados
+          </button>
         </p>
       )}
       <section id="caixa-equipe" ref={inboxSection} tabIndex={-1}>

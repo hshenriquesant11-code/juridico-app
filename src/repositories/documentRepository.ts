@@ -317,6 +317,14 @@ export async function uploadCaseDocument(
     size_bytes: file.size,
     status: "pending",
   });
+  if (insertError?.code === "23503")
+    throw new DocumentOperationError(
+      "Não foi possível vincular o arquivo. Atualize os vínculos e confira o cliente e o caso antes de enviar.",
+    );
+  if (insertError?.code === "42501")
+    throw new DocumentOperationError(
+      "Seu acesso não permite enviar documentos. Peça ao responsável pelo escritório para conferir suas permissões.",
+    );
   throwIfError(insertError);
 
   try {
@@ -374,7 +382,10 @@ export async function deleteCaseDocument(
     .eq("organization_id", organizationId)
     .eq("status", "available")
     .single();
-  throwIfError(lookupError);
+  if (lookupError)
+    throw new DocumentOperationError(
+      "Não consegui verificar o documento para exclusão. Atualize a lista e confira seu acesso.",
+    );
 
   if (!record) {
     throw new DocumentOperationError(
@@ -384,7 +395,7 @@ export async function deleteCaseDocument(
 
   if (record.storage_path !== storagePath) {
     throw new DocumentOperationError(
-      "O caminho do arquivo não corresponde ao registro selecionado.",
+      "O documento mudou desde que a lista foi aberta. Atualize a lista e confira o arquivo antes de excluir.",
     );
   }
 

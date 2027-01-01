@@ -1,0 +1,28 @@
+.removal-notice {
+  margin: 16px 0;
+  padding: 16px 20px;
+  background: var(--neka-tint, #f4f1fe);
+  color: var(--neka-ink, #21193a);
+  border: 1px solid var(--neka-line, #dbd6ee);
+  border-left: 4px solid var(--neka-accent, #6842a9);
+  border-radius: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  scroll-margin-block: 100px;
+}
+.removal-notice p {
+  font-size: 14px;
+  margin: 5px 0;
+}
+.removal-notice .text-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  white-space: normal;
+  margin-right: 16px;
+  color: var(--neka-accent, #5431a5);
+}
+.removal-notice:focus-visible {
+  outline: 2px solid var(--neka-accent, #5431a5);
+  outline-offset: 2px;
+}
