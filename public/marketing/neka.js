@@ -23,6 +23,39 @@ document.querySelector("header").addEventListener("focusout", (e) => {
   if (!e.currentTarget.contains(e.relatedTarget)) openMenu(false);
 });
 
+// Uma linha de leitura a um quarto da tela indica a seção atual.
+// O observador só reage à entrada e à saída de cada seção.
+function followSections() {
+  if (!window.IntersectionObserver) return;
+  const links = new Map(
+    Array.from(menu.querySelectorAll('a[href^="#"]'), (link) => [
+      document.querySelector(link.hash),
+      link,
+    ]),
+  );
+  let observer;
+  function watch() {
+    observer?.disconnect();
+    const top = Math.floor(innerHeight / 4);
+    const bottom = innerHeight - top - 1;
+    observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const link = links.get(entry.target);
+          if (entry.isIntersecting)
+            link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        }
+      },
+      { rootMargin: `-${top}px 0px -${bottom}px 0px` },
+    );
+    for (const section of links.keys()) observer.observe(section);
+  }
+  watch();
+  window.addEventListener("resize", watch);
+}
+followSections();
+
 // A semana usa a data local do visitante. As tarefas são sempre fictícias.
 const now = new Date();
 function displayDate(options) {
@@ -120,6 +153,18 @@ const examples = {
       ["Comprovante de residência.png", "Rafael Borges"],
     ],
   ],
+  agenda: [
+    "Veja as tarefas em aberto de hoje e amanhã, incluindo as que você simulou nesta página.",
+    [],
+  ],
+  equipe: [
+    "Veja quem faz parte deste escritório fictício e a função de cada pessoa.",
+    [
+      ["Ana Lima", "Proprietária"],
+      ["Lucas Alves", "Advogado"],
+      ["Beatriz Silva", "Assistente"],
+    ],
+  ],
   financeiro: [
     "Proprietários e administradores acompanham os lançamentos do mês.",
     [
@@ -184,9 +229,22 @@ function showView(id) {
   document.querySelector(".list").append(items);
   list.replaceChildren();
   if (!home) {
-    const [description, rows] = examples[id];
+    const [description, examplesForView] = examples[id];
+    const rows =
+      id === "agenda"
+        ? Array.from(items.querySelectorAll("label"))
+            .filter((row) => !row.querySelector("input").checked)
+            .map((row) => [
+              row.querySelector("span").textContent,
+              row.querySelector("small").textContent,
+            ])
+        : examplesForView;
     heading.textContent = title;
-    detail.querySelector("p").textContent = description;
+    detail.querySelector("p").textContent =
+      id === "agenda" && !rows.length
+        ? "Todas as tarefas foram concluídas."
+        : description;
+    if (id === "agenda") list.hidden = !rows.length;
     if (id === "tarefas") list.append(items);
     for (const [title, context] of rows) {
       const row = document.createElement("div");
@@ -208,9 +266,10 @@ function showView(id) {
     active.offsetLeft -
     buttons[0].offsetLeft -
     (modules.clientWidth - active.clientWidth) / 2;
+  const top = demo.getBoundingClientRect().top;
   if (
-    demo.getBoundingClientRect().top < 0 ||
-    demo.getBoundingClientRect().top > innerHeight * 0.34
+    top < document.querySelector("header").getBoundingClientRect().bottom ||
+    top > innerHeight * 0.34
   )
     demo.scrollIntoView({ block: "start" });
 }
@@ -220,6 +279,9 @@ demo.addEventListener("click", (event) => {
 });
 document.querySelector("#reset").addEventListener("click", () => {
   niaTask.remove();
+  receiptTask.remove();
+  openSheet(0);
+  document.querySelector(".comparison details").open = false;
   items.querySelectorAll("input").forEach((check) => (check.checked = false));
   showNia("day");
   readDemo.disabled = checkDemo.disabled = false;
@@ -256,6 +318,7 @@ function showNia(view) {
   const saved = niaTask.isConnected;
   const pose = {
     day: "day",
+    compare: "week",
     week: "week",
     documents: "guide",
     task: saved ? "saved" : "draft",
@@ -281,6 +344,12 @@ function showNia(view) {
 for (const button of niaChoices)
   button.addEventListener("click", () => showNia(button.dataset.niaDemo));
 document.querySelector(".nia-choices").hidden = false;
+for (const link of document.querySelectorAll("[data-compare]")) {
+  link.addEventListener("click", () => {
+    showNia("compare");
+    document.querySelector(".comparison details").open = true;
+  });
+}
 niaSave.addEventListener("click", () => {
   if (niaTask.isConnected) return showView("tarefas");
   niaTask.querySelector("input").checked = false;
@@ -288,6 +357,46 @@ niaSave.addEventListener("click", () => {
   updateCounts();
   showNia("task");
 });
+
+// O exemplo só acrescenta uma tarefa à demonstração local, depois da confirmação.
+// A mesma tarefa pode ser aberta outra vez, sem duplicar a pendência do dia.
+const sheets = [...document.querySelectorAll("[data-sheet]")];
+const rewind = document.querySelector("#rewind");
+const turn = document.querySelector("#turn");
+const receiptTask = items.lastElementChild.cloneNode(true);
+receiptTask.querySelector("span").textContent = "Conferir comprovante de abril";
+let sheetIndex = 0;
+function openSheet(index) {
+  sheetIndex = index;
+  sheets.forEach((page, i) => (page.hidden = i !== index));
+  rewind.disabled = index === 0;
+  turn.querySelector("span").textContent = [
+    "Ler a defesa",
+    "Abrir o recibo",
+    "Comparar trechos",
+    receiptTask.isConnected ? "Ver tarefa" : "Simular tarefa",
+  ][index];
+}
+rewind.addEventListener("click", () => {
+  openSheet(sheetIndex - 1);
+  if (rewind.disabled) turn.focus({ preventScroll: true });
+});
+turn.addEventListener("click", () => {
+  if (sheetIndex < sheets.length - 1) {
+    openSheet(sheetIndex + 1);
+    return;
+  }
+  if (!receiptTask.isConnected) {
+    receiptTask.querySelector("input").checked = false;
+    items.append(receiptTask);
+    updateCounts();
+    openSheet(sheetIndex);
+  }
+  showView("tarefas");
+  receiptTask.querySelector("input").focus({ preventScroll: true });
+  receiptTask.scrollIntoView?.({ block: "center" });
+});
+document.querySelector(".file-actions").hidden = false;
 
 // Carrega a folha de 17 quadros quando a personagem entra na tela.
 // A pose estática continua visível se a imagem não puder ser decodificada.
@@ -416,7 +525,7 @@ function measureSite() {
       if (
         event.target instanceof Element &&
         event.target.closest(
-          '.demo button, .demo input, .nia-link, #nia button, #tryNotice, .ctas a[href="#plataforma"]',
+          ".file-actions button, .demo button, .demo input, .nia-link, #nia button, #tryNotice, [data-compare]",
         )
       )
         record("demo");

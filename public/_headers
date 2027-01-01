@@ -1,7 +1,7 @@
 # Cabeçalhos de segurança (Netlify e Cloudflare Pages leem este arquivo).
 # O CSP libera o projeto Supabase atualmente vinculado. Atualize o host exato se trocar de projeto.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://hseympfpcqcygdygiafj.supabase.co wss://hseympfpcqcygdygiafj.supabase.co https://ypmyhdozqneuchtvhygm.supabase.co wss://ypmyhdozqneuchtvhygm.supabase.co; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://hseympfpcqcygdygiafj.supabase.co wss://hseympfpcqcygdygiafj.supabase.co https://ypmyhdozqneuchtvhygm.supabase.co wss://ypmyhdozqneuchtvhygm.supabase.co; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
@@ -9,8 +9,10 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Cross-Origin-Opener-Policy: same-origin
 
+# A rota SPA também pode responder a um recurso /assets/ inexistente.
+# Revalidar evita que esse HTML fique armazenado por um ano como JavaScript.
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: no-cache
 
 /index.html
   Cache-Control: no-cache

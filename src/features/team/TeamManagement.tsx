@@ -37,7 +37,7 @@ type InvitationInput = {
 };
 const emailLabels = {
   reserved: "Envio em processamento",
-  sent: "E-mail aceito para envio",
+  sent: "E-mail aceito para envio · entrega não confirmada",
   failed: "Falha no envio do e-mail",
   limited: "Limite de envios atingido",
   unknown: "Envio de e-mail sem confirmação",
@@ -617,6 +617,15 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
                           : `Criado em ${formatDate(invitation.created_at)}`}
                       </small>
                       {emailStatus && <small>{emailLabels[emailStatus]}</small>}
+                      {invitation.status === "pending" && !emailStatus && (
+                        <small>
+                          {emailsQuery.isError
+                            ? "Histórico de envio indisponível"
+                            : emailsQuery.isFetching
+                              ? "Consultando envio…"
+                              : "Sem registro de envio automático"}
+                        </small>
+                      )}
                     </div>
                     {canManageInvitation && (
                       <>
@@ -760,7 +769,7 @@ function InvitationPage() {
       >
         <Link className="auth-brand" to="/entrar" aria-label="NEKA início">
           <span className="brand-mark">
-            <span>N</span>
+            <img src="/neka.svg" alt="" />
           </span>
           <span className="brand-name">
             neka<span className="brand-period">.</span>

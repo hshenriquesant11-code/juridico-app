@@ -1,0 +1,85 @@
+[data-nia-stage] {
+  position: relative;
+  width: 100%;
+  height: 88px;
+  pointer-events: none;
+}
+[data-nia-stage] > img,
+[data-nia-stage] > nia-walk {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(calc(100% - 80px), 576px);
+  max-width: calc(100% - 80px);
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+[data-nia-stage] canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+[data-nia-stage] > img:has(+ nia-walk[data-ready]) {
+  visibility: hidden;
+}
+[data-nia-stage] > button {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #45246144;
+  border-radius: 50%;
+  place-items: center;
+  color: #4d336e;
+  background: #fffc;
+  pointer-events: auto;
+  cursor: pointer;
+  transition:
+    transform 160ms,
+    background 160ms,
+    color 160ms;
+}
+[data-nia-stage] > button::before {
+  content: "";
+  width: 4px;
+  height: 11px;
+  border-inline: 3px solid;
+  box-sizing: content-box;
+}
+[data-nia-stage] > nia-walk[paused] + button::before {
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  border-left: 9px solid;
+  border-right: none;
+  margin-left: 2px;
+}
+[data-nia-stage] > button:hover,
+[data-nia-stage] > button:focus-visible {
+  background: #4d336e;
+  color: #fff;
+  transform: scale(1.08);
+}
+[data-nia-stage] > button:focus-visible {
+  outline: 2px solid #4d336e;
+  outline-offset: 2px;
+}
+[data-nia-stage] > button:active {
+  transform: scale(0.95);
+}
+[data-nia-stage] > nia-walk:not([data-ready], [paused]) + button {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-nia-stage] > nia-walk,
+  [data-nia-stage] > button {
+    display: none;
+  }
+  [data-nia-stage] > img:has(+ nia-walk[data-ready]) {
+    visibility: visible;
+  }
+}

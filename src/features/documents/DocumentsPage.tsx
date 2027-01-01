@@ -1,3 +1,5 @@
+import { ProcessNotebook } from "./ProcessNotebook";
+import { NiaDocuments } from "./NiaDocuments";
 import { LinkedClient } from "../workspace/ClientProfile";
 import { saveDocumentDownload } from "./saveDocumentDownload";
 import {
@@ -14,6 +16,8 @@ import { useOrganization } from "../../app/providers/OrganizationContext";
 import { useSections } from "../../app/providers/useSections";
 import { Icon } from "../../components/ui/Icon";
 import {
+  createTask,
+  getTasks,
   getCases,
   getClients,
   type CaseRecord,
@@ -71,6 +75,7 @@ export function DocumentsPage() {
   const { organization } = useOrganization();
   const { user } = useAuth();
   const { can } = useSections();
+  const canTasks = can("tarefas");
   const canDownload = can("documentos");
   const canViewClients = can("clientes");
   const canViewCases = can("casos");
@@ -91,10 +96,33 @@ export function DocumentsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
+  const [analysis, setAnalysis] = useState<{
+    source: File | CaseDocumentRecord;
+    scope: AbortSignal;
+    initial?: File[];
+  }>();
+  const localPdf = useRef<HTMLInputElement>(null);
+  const launch = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (
+      canDownload &&
+      organizationId &&
+      window.location.hash === "#nia-documentos"
+    ) {
+      launch.current?.focus();
+    }
+  }, [organizationId, canDownload]);
+  function analyze(source: File | CaseDocumentRecord, initial?: File[]) {
+    const scope = downloads.current?.signal;
+    if (scope && !scope.aborted && canDownload)
+      setAnalysis({ source, scope, initial });
+  }
   const downloads = useRef<AbortController | null>(null);
   useLayoutEffect(() => {
     const controller = new AbortController();
     downloads.current = controller;
+    const clear = () => setAnalysis(undefined);
+    controller.signal.addEventListener("abort", clear, { once: true });
     return () => {
       controller.abort();
       downloads.current = null;
@@ -104,6 +132,7 @@ export function DocumentsPage() {
     organization?.role,
     user?.id,
     canDownload,
+    canTasks,
     canViewClients,
     canViewCases,
   ]);
@@ -148,6 +177,69 @@ export function DocumentsPage() {
 
   const documents =
     canDownload && !documentsQuery.isError ? (documentsQuery.data ?? []) : [];
+  const saved = analysis?.source instanceof File ? undefined : analysis?.source;
+  const linkedCases = cases.filter(
+    (c) =>
+      c.organization_id === organizationId &&
+      (!saved ||
+        (c.client_id === saved.client_id &&
+          (!saved.case_id || saved.case_id === c.id))),
+  );
+  const reviewContext = {
+    user: user?.id,
+    client: saved?.client_id,
+    org: organizationId,
+    cases: canViewCases ? linkedCases : [],
+    fixed: saved?.case_id ?? undefined,
+    documents: documents.filter(
+      (d) =>
+        d.id !== saved?.id &&
+        d.organization_id === organizationId &&
+        d.status === "available",
+    ),
+    loadTasks:
+      canTasks && canViewCases && analysis
+        ? async (id: string) => {
+            if (analysis.scope.aborted || !linkedCases.some((c) => c.id === id))
+              throw Error();
+            const rows = await getTasks(organizationId, id);
+            analysis.scope.throwIfAborted();
+            return rows.filter(
+              (t) => t.organization_id === organizationId && t.case_id === id,
+            );
+          }
+        : undefined,
+  };
+  const options =
+    canTasks && canViewClients && canViewCases && linkedCases.length
+      ? {
+          fixed: saved?.case_id ?? undefined,
+          cases: linkedCases.map((c) => ({ id: c.id, name: caseLabel(c) })),
+          async save(id: string, title: string, date: string) {
+            const entry = linkedCases.find((c) => c.id === id);
+            if (
+              !entry ||
+              !analysis ||
+              analysis.scope.aborted ||
+              !canDownload ||
+              !canTasks
+            )
+              throw Error();
+            await createTask(organizationId, {
+              title,
+              case_id: id,
+              client_id: entry.client_id,
+              due_date: date || null,
+            });
+            await queryClient.invalidateQueries({
+              queryKey: ["tasks", organizationId],
+            });
+            void queryClient.invalidateQueries({
+              queryKey: ["dashboard", organizationId],
+            });
+          },
+        }
+      : undefined;
   const term = normalize(search.trim());
   const visibleDocuments = term
     ? documents.filter((record) => {
@@ -303,6 +395,74 @@ export function DocumentsPage() {
         </div>
       </section>
 
+      {canDownload && organizationId && (
+        <>
+          <section
+            id="nia-documentos"
+            tabIndex={-1}
+            ref={launch}
+            className="nia-launch"
+            aria-label="NIA Documentos"
+          >
+            <div>
+              <strong>NIA Documentos</strong>
+              <span className="nd-version">1.5</span>
+              <p>
+                Reúna até 6 PDFs no dossiê, compare argumentos e faça perguntas
+                em sequência. Salve o que importa por processo. Leitura local de
+                até 20 MB e 600 páginas por PDF.
+              </p>
+            </div>
+            <input
+              hidden
+              ref={localPdf}
+              multiple
+              type="file"
+              accept=".pdf,application/pdf"
+              aria-label="PDF para análise local"
+              onChange={(e) => {
+                const selected = Array.from(e.currentTarget.files ?? []);
+                e.currentTarget.value = "";
+                if (selected[0]) analyze(selected[0], selected.slice(1));
+              }}
+            />
+            <button type="button" onClick={() => localPdf.current?.click()}>
+              Analisar PDF do dispositivo
+            </button>
+            {canViewCases && !analysis && (
+              <ProcessNotebook
+                key={JSON.stringify([user?.id, organizationId])}
+                cases={cases}
+                user={user?.id}
+                org={organizationId}
+              />
+            )}
+          </section>
+          {analysis &&
+            !analysis.scope.aborted &&
+            (analysis.source instanceof File ||
+              documents.some(
+                (d) =>
+                  d.id === (analysis.source as CaseDocumentRecord).id &&
+                  d.case_id ===
+                    (analysis.source as CaseDocumentRecord).case_id &&
+                  d.client_id ===
+                    (analysis.source as CaseDocumentRecord).client_id &&
+                  d.storage_path ===
+                    (analysis.source as CaseDocumentRecord).storage_path &&
+                  d.status === "available" &&
+                  d.organization_id === organizationId,
+              )) && (
+              <NiaDocuments
+                record={analysis.source}
+                initial={analysis.initial}
+                context={reviewContext}
+                options={options}
+                close={() => setAnalysis(undefined)}
+              />
+            )}
+        </>
+      )}
       {!canViewClients ? (
         <p className="mb-5 text-sm" role="status">
           Para enviar documentos, solicite acesso à seção Clientes.
@@ -573,6 +733,18 @@ export function DocumentsPage() {
                     </small>
                   </div>
                   <div className="document-actions">
+                    {record.mime_type === "application/pdf" &&
+                      record.status === "available" &&
+                      record.organization_id === organizationId && (
+                        <button
+                          type="button"
+                          className="text-button nia-analyze"
+                          onClick={() => analyze(record)}
+                          aria-label={`Analisar com a NIA: ${record.original_name}`}
+                        >
+                          Analisar com a NIA
+                        </button>
+                      )}
                     <button
                       className="text-button"
                       type="button"

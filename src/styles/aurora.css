@@ -1,0 +1,1244 @@
+/* Identidade visual do ambiente autenticado. */
+.app-shell {
+  --neka-surface: #fff;
+  --neka-accent: #5736ae;
+  --neka-glass: linear-gradient(130deg, #ffffffed, #fcfbffba);
+  --neka-dim: #453b8610;
+  --neka-control: #ffffffc7;
+  --neka-top: #f8f8ffdf;
+  --neka-active: #eae4ff;
+  --neka-active-ink: #412192;
+  --neka-light-edge: #fff;
+  --neka-input-edge: #9996b3;
+  --neka-brand: #633ad1;
+  --neka-glow: #8361ea;
+  --neka-positive: #5540ae;
+  --neka-green: var(--neka-positive);
+  --neka-danger: #a82543;
+  --neka-amber: #84420c;
+  --neka-canvas: #f8f6fb;
+  --neka-line: #20163e20;
+  --neka-shadow: inset 0 1px #ffffffc9, 0 6px 26px #30246509;
+  --neka-rail: clamp(206px, 16vw, 238px);
+  --neka-inset: 14px;
+  --neka-pad: clamp(18px, 1.85vw, 30px);
+  --neka-aurora: 0.12;
+  isolation: isolate;
+  min-height: 100dvh;
+  background: var(--neka-canvas);
+  color-scheme: light;
+  color: var(--neka-ink);
+  accent-color: var(--neka-brand);
+}
+
+.app-shell.neka-dark {
+  color-scheme: dark;
+  --neka-canvas: #100e20;
+  --neka-surface: #1b1830;
+  --neka-ink: #f7f7ff;
+  --neka-muted: #c5c6df;
+  --neka-accent: #dac5ff;
+  --neka-accent-hover: #ede6ff;
+  --neka-brand: #7956ed;
+  --neka-glow: #a894ff;
+  --neka-positive: #c6b9ff;
+  --neka-green: var(--neka-positive);
+  --neka-danger: #ff9fb9;
+  --neka-amber: #ffc990;
+  --neka-tint: #b29eff24;
+  --neka-dim: #d3d6ff0d;
+  --neka-control: #14102b5c;
+  --neka-top: #17112add;
+  --neka-active: #c3b4ff30;
+  --neka-active-ink: white;
+  --neka-light-edge: #e9eaff1c;
+  --neka-line: #dfdfff29;
+  --neka-input-edge: #979bba;
+  --neka-glass: linear-gradient(125deg, #e8e9ff12, #d9dfff07 64%), #20193866;
+  --neka-shadow: inset 0 1px #ffffff0c, 0 6px 22px #03052221;
+  --neka-aurora: 1;
+  --muted: var(--neka-muted);
+  --border: var(--neka-line);
+}
+
+.app-shell::before {
+  position: fixed;
+  z-index: -1;
+  content: "";
+  inset: -12%;
+  background:
+    radial-gradient(ellipse 33% 50% at 28% 10%, #6a47c777, transparent 90%),
+    radial-gradient(ellipse 31% 52% at 91% 17%, #f09e7c38, transparent 90%),
+    radial-gradient(ellipse 35% 44% at 66% 97%, #aa488d43, transparent 95%),
+    radial-gradient(ellipse 32% 42% at 6% 81%, #6054b636, transparent 88%);
+  opacity: var(--neka-aurora);
+  pointer-events: none;
+}
+.app-shell:is(
+    [data-section="leads"],
+    [data-section="intimacoes"],
+    [data-section="tarefas"]
+  )::before {
+  transform: translate(7%, 5%);
+}
+.app-shell:is(
+    [data-section="clientes"],
+    [data-section="financeiro"],
+    [data-section="ajuda"]
+  )::before {
+  transform: translate(-7%, 8%);
+}
+.app-shell:is(
+    [data-section="casos"],
+    [data-section="documentos"],
+    [data-section="configuracoes"]
+  )::before {
+  transform: translate(3%, -5%);
+}
+
+/* Barra lateral flutuante */
+.app-shell .sidebar {
+  inset: var(--neka-inset) auto var(--neka-inset) var(--neka-inset);
+  width: var(--neka-rail);
+  padding: 15px 10px 11px;
+  border: 1px solid var(--neka-line);
+  border-radius: 20px;
+  background: var(--neka-glass);
+  box-shadow: var(--neka-shadow);
+  color: var(--neka-ink);
+}
+.app-shell .sidebar .brand-row {
+  gap: 9px;
+  padding-inline: 10px;
+}
+.app-shell .sidebar .brand-name {
+  font-size: 25px;
+  letter-spacing: -0.06em;
+}
+.app-shell .sidebar .brand-period {
+  color: var(--neka-amber);
+}
+.app-shell .sidebar .brand-mark {
+  width: 32px;
+  height: 32px;
+}
+.app-shell .workspace-selector {
+  margin: 15px 0 20px;
+}
+.app-shell .sidebar .workspace-switch {
+  border-color: var(--neka-line);
+  padding: 10px 8px;
+  background: var(--neka-control);
+  gap: 7px;
+}
+.app-shell .workspace-avatar {
+  flex: 0 0 30px;
+  height: 30px;
+  font-size: 11px;
+  color: var(--neka-accent);
+  background: var(--neka-tint);
+}
+.app-shell .sidebar .workspace-copy {
+  margin: 0;
+  gap: 3px;
+}
+.app-shell .sidebar .workspace-copy small,
+.app-shell .sidebar .profile-copy small,
+.app-shell .sidebar .workspace-chevron,
+.app-shell .sidebar .side-label {
+  color: var(--neka-muted);
+  font-size: 11px;
+}
+.app-shell .sidebar .side-label {
+  font-weight: 650;
+  letter-spacing: 0.105em;
+  margin-left: 11px;
+  font-size: 10px;
+}
+.app-shell .sidebar .side-navigation {
+  padding: 4px;
+  scroll-padding: 5px;
+}
+.app-shell .sidebar .nav-list {
+  gap: 3px;
+}
+.app-shell .sidebar .nav-item {
+  color: var(--neka-muted);
+  min-height: 43px;
+  border: 1px solid transparent;
+  gap: 11px;
+  padding-inline: 10px;
+  font-weight: 500;
+}
+.app-shell .sidebar .nav-item > svg {
+  flex-shrink: 0;
+}
+.app-shell
+  .sidebar
+  :is(
+    .nav-item:not(.nav-item-active),
+    .workspace-switch-button,
+    .icon-button
+  ):hover,
+.app-shell .sidebar .workspace-switch-button[aria-expanded="true"] {
+  background: var(--neka-tint);
+  color: var(--neka-ink);
+}
+.app-shell .sidebar .nav-item-active,
+.app-shell .sidebar .nav-item-active:hover {
+  color: var(--neka-active-ink);
+  background: linear-gradient(100deg, var(--neka-active), var(--neka-tint));
+  border-color: var(--neka-line);
+  box-shadow:
+    inset 0 1px var(--neka-light-edge),
+    0 4px 14px #09091a0a;
+  font-weight: 700;
+}
+.app-shell .sidebar .nav-item-active > svg {
+  color: var(--neka-accent);
+  filter: drop-shadow(0 1px 5px #a77bff55);
+}
+.app-shell .sidebar .nav-item {
+  position: relative;
+}
+.app-shell .sidebar .nav-item:not(.nav-item-active) .nav-cursor {
+  display: none;
+}
+.app-shell .sidebar .nav-item-active .nav-cursor {
+  position: absolute;
+  left: -1px;
+  top: calc(50% - 10px);
+  width: 3px;
+  height: 20px;
+  background: var(--neka-amber);
+  border-radius: 4px;
+  pointer-events: none;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--neka-amber) 40%, transparent);
+}
+.app-shell .sidebar .nav-item:focus-visible {
+  outline: 2px solid var(--neka-accent);
+  outline-offset: 1px;
+}
+.app-shell .sidebar .djen-count {
+  color: #2c0020;
+  background: #ff97ce;
+}
+.app-shell .sidebar .profile-row {
+  border-color: var(--neka-line);
+  padding: 13px 4px 2px;
+}
+.app-shell .sidebar .icon-button {
+  color: var(--neka-muted);
+}
+.app-shell .sidebar .profile-signout-error {
+  color: var(--neka-danger);
+}
+.app-shell .profile-avatar {
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
+  font-weight: 750;
+  font-size: 12px;
+  background: linear-gradient(125deg, #ffddc1, #bfa9ff 67%, #edb8f5);
+  color: #241949;
+  border: 1px solid #fff7;
+  box-shadow: 0 2px 12px #07072514;
+}
+
+.app-shell .online-dot,
+.app-shell .event-dot,
+.app-shell .calendar-task-marker.priority-low {
+  background: var(--neka-glow);
+}
+.app-shell .status-qualificado {
+  color: var(--neka-accent);
+  background: var(--neka-tint);
+}
+/* Cabeçalho e busca */
+.app-shell .main-area {
+  margin-left: calc(var(--neka-rail) + var(--neka-inset));
+}
+.app-shell .page-content {
+  padding: 8px var(--neka-pad) max(40px, env(safe-area-inset-bottom));
+  max-width: 1600px;
+}
+.app-shell .topbar {
+  height: 68px;
+  background: transparent;
+  border: 0;
+  padding: 0 max(var(--neka-pad), calc((100% - 1600px) / 2 + var(--neka-pad)));
+  backdrop-filter: none;
+}
+.app-shell .topbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--neka-top);
+  backdrop-filter: blur(22px);
+  border-bottom: 1px solid var(--neka-line);
+  pointer-events: none;
+}
+@supports (animation-timeline: scroll()) {
+  .app-shell .topbar::before {
+    opacity: 0;
+    animation: neka-header linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0px 50px;
+  }
+  @keyframes neka-header {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+.app-shell .breadcrumb {
+  color: var(--neka-muted);
+  font-size: 14px;
+}
+.app-shell .breadcrumb svg {
+  color: inherit;
+  opacity: 0.7;
+}
+.app-shell .breadcrumb strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.app-shell .top-divider {
+  background: var(--neka-line);
+  margin: 0 4px;
+}
+.app-shell .top-actions {
+  gap: 10px;
+}
+.app-shell .top-profile {
+  color: var(--neka-ink);
+  font-size: 13px;
+}
+.app-shell .top-profile > span:last-child {
+  display: none;
+}
+.app-shell .quick-nav-trigger,
+.app-shell .topbar .icon-button {
+  border-radius: 12px;
+  border: 1px solid var(--neka-line);
+  background: var(--neka-dim);
+  color: var(--neka-ink);
+  min-height: 40px;
+}
+.app-shell .quick-nav-trigger kbd {
+  background: var(--neka-tint);
+  color: var(--neka-ink);
+  border-color: var(--neka-line);
+}
+.app-shell .topbar .icon-button:hover,
+.app-shell .quick-nav-trigger:hover,
+.app-shell .quick-nav-trigger[aria-expanded="true"] {
+  color: var(--neka-accent-hover);
+  border-color: var(--neka-glow);
+  background: var(--neka-tint);
+}
+.app-shell .workspace-menu,
+.app-shell .quick-nav-popover {
+  background: var(--neka-surface);
+  border-color: var(--neka-line);
+  box-shadow: 0 16px 60px #07062331;
+}
+.app-shell .workspace-option {
+  color: var(--neka-ink);
+}
+.app-shell .workspace-option-copy small {
+  color: var(--neka-muted);
+}
+.app-shell .workspace-option-check {
+  color: var(--neka-accent);
+}
+.app-shell
+  :is(
+    .workspace-option-active,
+    .workspace-option:hover,
+    .quick-nav-list a:hover
+  ) {
+  color: var(--neka-accent);
+  background: var(--neka-tint);
+}
+.app-shell .quick-nav-field input::placeholder {
+  color: var(--neka-muted);
+}
+.app-shell .skip-link {
+  background: var(--neka-surface);
+}
+.app-shell :is(.sidebar, .topbar) :focus-visible {
+  outline: 2px solid var(--neka-accent);
+  outline-offset: 2px;
+}
+.app-shell .topbar .quick-nav-field input:focus-visible {
+  outline: none;
+}
+.app-shell .quick-nav-field:focus-within {
+  border-color: var(--neka-accent);
+}
+.app-shell .page-footer {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.app-shell .page-footer > span:last-child {
+  white-space: normal;
+}
+
+/* Ajustes de altura e uso no celular */
+@media (max-height: 800px) {
+  .app-shell .sidebar {
+    padding-block: 8px;
+  }
+  .app-shell .workspace-selector {
+    margin: 9px 0 12px;
+  }
+  .app-shell .sidebar .nav-list {
+    gap: 1px;
+  }
+  .app-shell .sidebar .nav-item {
+    min-height: 37px;
+    height: 37px;
+  }
+  .app-shell .sidebar .profile-row {
+    padding-top: 8px;
+  }
+}
+@media (max-width: 860px) {
+  .app-shell {
+    --neka-inset: 10px;
+    --neka-rail: min(275px, calc(100vw - 42px));
+    --neka-pad: 16px;
+  }
+  .app-shell .sidebar {
+    background: var(--neka-surface);
+    transform: translateX(calc(-100% - var(--neka-inset)));
+  }
+  .app-shell .sidebar-open {
+    transform: none;
+  }
+  .app-shell .sidebar .nav-item {
+    min-height: 43px;
+  }
+  .app-shell .mobile-scrim {
+    background: #04081eb0;
+    backdrop-filter: blur(5px);
+  }
+  .app-shell .main-area {
+    margin: 0;
+  }
+  .app-shell .topbar {
+    height: 65px;
+  }
+}
+@media (max-width: 680px) {
+  .app-shell .top-actions {
+    gap: 6px;
+  }
+  .app-shell .topbar .icon-button,
+  .app-shell .quick-nav-trigger {
+    height: 42px;
+    width: 42px;
+    min-height: 42px;
+    flex-shrink: 0;
+  }
+  .app-shell .breadcrumb strong {
+    flex-shrink: 1;
+  }
+  .app-shell .top-profile {
+    display: none;
+  }
+  .app-shell .page-footer {
+    padding-bottom: 48px;
+  }
+}
+@media (max-width: 390px) {
+  .app-shell {
+    --neka-pad: 12px;
+  }
+  .app-shell .breadcrumb {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell::before {
+    transition: transform 930ms cubic-bezier(0.2, 0.72, 0.19, 1);
+  }
+  .app-shell .topbar .theme-toggle svg {
+    transition: rotate 360ms;
+  }
+  .app-shell .topbar .theme-toggle:hover svg {
+    rotate: 25deg;
+  }
+  .app-shell .sidebar .workspace-chevron {
+    transition: transform 220ms;
+  }
+  .app-shell .sidebar [aria-expanded="true"] .workspace-chevron {
+    transform: rotate(-90deg);
+  }
+  .app-shell
+    .feature-page
+    > :is(.panel, .office-profile, .settings-tabs, section, aside),
+  .app-shell .page-content > .bg-white {
+    animation: neka-module-in 340ms cubic-bezier(0.18, 0.8, 0.22, 1) backwards;
+  }
+  .app-shell .feature-page > :nth-child(3) {
+    animation-delay: 40ms;
+  }
+  .app-shell .feature-page > :nth-child(4) {
+    animation-delay: 80ms;
+  }
+  @keyframes neka-module-in {
+    from {
+      opacity: 0.25;
+      translate: 0 10px;
+    }
+  }
+}
+/* Leitura, formulários e listas nos módulos */
+.app-shell :is(.feature-page, .feature-heading, .office-guide, .route-loading) {
+  color: var(--neka-ink);
+}
+.app-shell :is(.feature-heading, .feature-page .welcome-row) {
+  align-items: center;
+  gap: 16px;
+  margin-block: 6px;
+}
+.app-shell .page-content > .feature-heading {
+  margin-bottom: 20px;
+}
+.app-shell :is(.feature-heading, .feature-page .welcome-row) h1 {
+  font-size: clamp(28px, 2.35vw, 38px);
+  line-height: 1.16;
+  letter-spacing: -0.045em;
+  font-weight: 730;
+  color: var(--neka-ink);
+}
+.app-shell .eyebrow {
+  color: var(--neka-muted);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+.app-shell .eyebrow-dot {
+  background: var(--neka-glow);
+  box-shadow: 0 0 10px var(--neka-glow);
+  flex-shrink: 0;
+}
+.app-shell :is(.welcome-subtitle, .feature-heading p, .documents-help) {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--neka-muted);
+}
+.app-shell :is(.feature-page, .feature-panel) .primary-button,
+.app-shell .page-content > .bg-white .bg-indigo-600,
+.app-shell .feature-page .team-button-primary,
+.app-shell
+  .feature-page.djen
+  button:is([aria-pressed="true"], [type="submit"]) {
+  background: linear-gradient(155deg, #8159f3, #5934c7);
+  border: 1px solid #ab92ff;
+  color: white;
+  box-shadow:
+    inset 0 1px #eee9ff33,
+    0 4px 18px #5f3eb327;
+  font-weight: 700;
+  min-height: 42px;
+  cursor: pointer;
+}
+.app-shell
+  :is(.feature-page, .feature-panel)
+  .primary-button:not(:disabled):hover,
+.app-shell .page-content > .bg-white .bg-indigo-600:not(:disabled):hover,
+.app-shell .feature-page .team-button-primary:enabled:hover,
+.app-shell
+  .feature-page.djen
+  button:is([aria-pressed="true"], [type="submit"]):enabled:hover {
+  background: #5532c4;
+  box-shadow: 0 4px 24px #8656f551;
+}
+.app-shell :is(.feature-page, .feature-panel) .primary-button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.app-shell
+  :is(
+    .feature-page .panel,
+    .ledger-totals .stat-card,
+    .page-content > .feature-panel,
+    .office-profile,
+    .office-guide,
+    .djen > section,
+    .djen > aside,
+    .page-content > .bg-white
+  ) {
+  background: var(--neka-glass);
+  border: 1px solid var(--neka-line);
+  box-shadow: var(--neka-shadow);
+  color: var(--neka-ink);
+  min-width: 0;
+}
+.app-shell
+  :is(.feature-page, .feature-panel)
+  :is(
+    .text-button,
+    .office-actions a,
+    .office-linked summary,
+    .settings-status,
+    .help-faq summary,
+    .team-refresh-button
+  ),
+.app-shell
+  :is(.office-guide, .office-profile, .help-page-panel, .task-selection)
+  a,
+.app-shell .djen :is(a, summary, article b, .judicial-result time) {
+  color: var(--neka-accent);
+  text-underline-offset: 3px;
+}
+.app-shell
+  :is(.feature-page, .feature-panel)
+  :is(.text-button:enabled, a, summary):hover:not(
+    .primary-button,
+    .billing-payment-link
+  ) {
+  color: var(--neka-accent-hover);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.app-shell
+  :is(.feature-page, .feature-panel)
+  :is(
+    .status-select,
+    .field-input,
+    .feature-search,
+    .filter-select-label select,
+    .auth-field input,
+    .team-field input,
+    .team-field select,
+    .team-member-actions select,
+    .team-created-invite input,
+    .billing-document-field input,
+    .acquisition input,
+    .acq-filters select,
+    .ledger-form input,
+    .ledger-form select,
+    .ledger-month input
+  ),
+.app-shell .djen :is(input, select, textarea),
+.app-shell .page-content > .bg-white :is(input, select, textarea) {
+  border-color: var(--neka-input-edge);
+  color: var(--neka-ink);
+  background: var(--neka-control);
+  min-width: 0;
+}
+.app-shell .feature-search input {
+  color: var(--neka-ink);
+  background: transparent;
+}
+.app-shell
+  :is(.feature-page, .feature-panel, .page-content > .bg-white)
+  :is(input, textarea)::placeholder {
+  color: var(--neka-muted);
+  opacity: 0.9;
+}
+.app-shell select option {
+  color: var(--neka-ink);
+  background: var(--neka-surface);
+}
+.app-shell
+  :is(.feature-page, .feature-panel, .page-content > .bg-white)
+  :is(input, textarea, select)[aria-invalid="true"] {
+  border-color: var(--neka-danger);
+}
+.app-shell .feature-panel .feature-search:focus-within,
+.app-shell
+  :is(.feature-page, .feature-panel)
+  :is(.status-select, .field-input, textarea, select):focus-visible {
+  border-color: var(--neka-accent);
+  box-shadow: 0 0 0 3px var(--neka-tint);
+}
+.app-shell
+  :is(.feature-page, .feature-panel, .page-content > .bg-white)
+  :is(button, a, input, select, summary, textarea):focus-visible {
+  outline: 2px solid var(--neka-accent);
+  outline-offset: 2px;
+}
+.app-shell .feature-panel .feature-search input:focus-visible {
+  outline: 0;
+}
+.app-shell .feature-panel .feature-toolbar {
+  margin-inline: -18px;
+}
+.app-shell .feature-panel .feature-toolbar,
+.app-shell .feature-panel .table-wrap thead {
+  background: var(--neka-dim);
+}
+.app-shell .feature-panel .table-wrap td {
+  border-color: var(--neka-line);
+}
+.app-shell .feature-panel .table-wrap tbody tr:hover,
+.app-shell .feature-page .ledger-list li:hover,
+.app-shell .feature-panel .document-row:hover {
+  background: var(--neka-tint);
+}
+.app-shell
+  :is(
+    .task-page-row,
+    .settings-tabs,
+    .task-filter-tabs,
+    .help-faq,
+    .help-faq details,
+    .practice-area-row,
+    .office-profile fieldset,
+    .ledger-list li,
+    .document-row,
+    .team-invitation-list,
+    .team-member-list,
+    .team-member-row,
+    .team-invitation-row,
+    .billing-payment
+  ),
+.app-shell .djen :is(article, form, fieldset, details, .dj-confirm) {
+  border-color: var(--neka-line);
+}
+.app-shell .task-filter-tabs .tab-active {
+  border-color: var(--neka-accent);
+}
+.app-shell .task-filter-tabs button:hover {
+  color: var(--neka-accent);
+}
+.app-shell .feature-panel .feature-search svg {
+  color: var(--neka-muted);
+  flex-shrink: 0;
+}
+.app-shell .feature-panel .feature-toolbar .result-count {
+  font-size: 13px;
+}
+.app-shell .feature-panel .person-avatar {
+  font-size: 11px;
+}
+.app-shell
+  .feature-page
+  :is(
+    .task-page-copy strong,
+    .table-primary-text,
+    .empty-state strong,
+    .office-linked p,
+    .office-profile,
+    .team-member-identity strong,
+    .team-invitation-row strong,
+    .team-panel-heading h2,
+    .team-invite-box h3,
+    .team-section-heading h3,
+    .settings-card h2,
+    .help-page-panel h2,
+    .ledger-totals .stat-value,
+    .acquisition
+  ),
+.app-shell .feature-panel .document-copy strong {
+  color: var(--neka-ink);
+}
+.app-shell
+  :is(
+    .empty-state span,
+    .documents-empty,
+    .document-copy small,
+    .document-copy span,
+    .documents-help,
+    .office-guide p,
+    .office-profile p,
+    .section-editor p,
+    .office-more summary,
+    .help-faq details p,
+    .help-page-panel > p,
+    .settings-card p,
+    .task-page-due,
+    .task-page-copy span,
+    .inline-demo-note,
+    .stat-label,
+    .ledger-list small,
+    .acquisition p,
+    .acq-stats span,
+    .judicial-start small,
+    .djen p,
+    .text-slate-500,
+    .text-slate-600
+  ) {
+  color: var(--neka-muted);
+}
+.app-shell
+  .feature-page
+  :is(
+    .team-panel-heading p,
+    .team-field,
+    .team-invite-box > div > p,
+    .team-security-note,
+    .team-muted,
+    .team-created-invite small,
+    .team-created-invite-footer span,
+    .team-member-identity span,
+    .team-invitation-row span,
+    .team-member-identity small,
+    .team-invitation-row small,
+    .billing-security-note,
+    .auth-field
+  ) {
+  color: var(--neka-muted);
+}
+.app-shell .feature-panel .document-file-icon,
+.app-shell .feature-panel .soft-badge,
+.app-shell
+  .feature-page
+  :is(
+    .subtle-action-label,
+    .settings-icon,
+    .team-count,
+    .team-avatar,
+    .team-button-secondary,
+    .team-role-admin,
+    .acq-links button,
+    .dj-personal h2 span
+  ) {
+  color: var(--neka-accent);
+  background: var(--neka-tint);
+  border-color: var(--neka-line);
+}
+.app-shell
+  .feature-page
+  :is(
+    .office-linked[open],
+    .team-invite-box,
+    .section-editor fieldset,
+    .team-created-invite,
+    .team-created-invite:not([data-status="sent"]),
+    .acq-stats > div,
+    .judicial-result,
+    .dj-wa,
+    .dj-confirm,
+    .dj-push [role="status"],
+    .dj-linked-tasks form
+  ) {
+  background: var(--neka-dim);
+  border-color: var(--neka-line);
+}
+.app-shell .feature-page :is(.team-created-invite > strong, .team-feedback) {
+  color: var(--neka-positive);
+}
+.app-shell
+  .feature-page
+  .team-created-invite:not([data-status="sent"])
+  > strong {
+  color: var(--neka-accent);
+}
+.app-shell
+  .feature-page
+  :is(.acquisition summary, .acq-rate strong, .acq-stats strong) {
+  color: var(--neka-accent);
+}
+.app-shell
+  .feature-page
+  :is(.office-state, .practice-area-state, .priority-label, .team-role-badge) {
+  background: var(--neka-dim);
+  color: var(--neka-muted);
+  font-size: 12px;
+}
+.app-shell
+  .feature-page
+  :is(
+    .office-state.active,
+    .practice-area-state.is-enabled,
+    .priority-low,
+    .team-role-lawyer
+  ) {
+  background: color-mix(in srgb, var(--neka-positive) 11%, transparent);
+  color: var(--neka-positive);
+}
+.app-shell .feature-page :is(.priority-medium, .team-role-owner) {
+  background: color-mix(in srgb, var(--neka-amber) 11%, transparent);
+  color: var(--neka-amber);
+}
+.app-shell
+  :is(
+    .feature-page .priority-high,
+    .team-button-danger,
+    .billing-panel .billing-error,
+    .documents-alert
+  ) {
+  border-color: color-mix(in srgb, var(--neka-danger) 25%, transparent);
+  background: color-mix(in srgb, var(--neka-danger) 9%, transparent);
+  color: var(--neka-danger);
+}
+.app-shell
+  .feature-page
+  :is(
+    .text-red-700,
+    .team-error,
+    .task-change-date [role="alert"],
+    .team-button-danger,
+    .billing-panel .billing-error p
+  ),
+.app-shell .djen [role="alert"],
+.app-shell
+  .page-content
+  :is(.text-red-600, .text-red-700, .text-button.text-red-700) {
+  color: var(--neka-danger);
+}
+.app-shell .page-content :is(.text-amber-700, .billing-notice) {
+  color: var(--neka-amber);
+}
+.app-shell .page-content .billing-notice {
+  background: var(--neka-dim);
+}
+.app-shell .feature-page .billing-success {
+  background: var(--neka-dim);
+  color: var(--neka-positive);
+}
+.app-shell .feature-page .ledger-totals .stat-card {
+  border-top-color: var(--neka-positive);
+}
+.app-shell .feature-page .ledger-totals .stat-card:nth-child(even) {
+  border-top-color: var(--neka-amber);
+}
+.app-shell .feature-page .task-check {
+  border-color: var(--neka-input-edge);
+  background: var(--neka-control);
+}
+.app-shell .feature-page .task-check[aria-pressed="true"] {
+  background: var(--neka-accent);
+  box-shadow: inset 0 0 0 3px var(--neka-surface);
+}
+.app-shell .feature-page .settings-card [aria-label] img {
+  background: white;
+  padding: 6px;
+  max-width: 100%;
+  height: auto;
+}
+.app-shell .office-profile fieldset {
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 12px;
+}
+.app-shell .office-profile h3 {
+  margin: 0;
+  font-weight: 650;
+}
+.app-shell .feature-page .task-check:enabled:hover {
+  border-color: var(--neka-accent);
+  background-color: var(--neka-tint);
+}
+.app-shell .feature-page .settings-card a {
+  color: var(--neka-accent);
+}
+.app-shell
+  .feature-page
+  :is(.team-button-secondary, .team-button-danger, .acq-links button):hover {
+  border-color: currentColor;
+}
+
+/* Formulário inicial, publicações judiciais e assinatura */
+.app-shell .page-content > .bg-white {
+  max-width: 780px;
+}
+.app-shell .page-content > .bg-white :is(.text-slate-800, .text-slate-700) {
+  color: var(--neka-ink);
+}
+.app-shell .page-content > .bg-white :is(.text-indigo-700, a) {
+  color: var(--neka-accent);
+}
+.app-shell .djen button,
+.app-shell .djen .judicial-start nav button {
+  color: var(--neka-ink);
+  border-color: var(--neka-line);
+  background: var(--neka-dim);
+}
+.app-shell .djen button:enabled:hover,
+.app-shell .djen .judicial-start nav button:enabled:hover {
+  border-color: var(--neka-accent);
+  background: var(--neka-tint);
+}
+.app-shell .djen .dj-national [aria-invalid="true"] {
+  border-color: var(--neka-danger);
+}
+.app-shell
+  .feature-page
+  .billing-panel
+  :is(
+    .billing-plan-card:not(.founder-plan),
+    .billing-payment-option,
+    .billing-review dl
+  ) {
+  background: var(--neka-dim);
+  border-color: var(--neka-line);
+  color: var(--neka-ink);
+}
+.app-shell
+  .feature-page
+  .billing-panel
+  :is(.billing-plan-card:not(.founder-plan), .billing-payment-option):is(
+    .is-selected,
+    :enabled:hover
+  ) {
+  border-color: var(--neka-accent);
+  background: var(--neka-tint);
+}
+.app-shell
+  .billing-panel
+  :is(
+    .plan-features,
+    .billing-plan-name,
+    .billing-plan-card strong,
+    .billing-heading h2,
+    .billing-payment h3,
+    .billing-document-field
+  ) {
+  color: var(--neka-ink);
+}
+.app-shell
+  .billing-panel
+  :is(
+    .plan-features svg,
+    .billing-plan-detail,
+    .billing-review dl div:last-child
+  ) {
+  color: var(--neka-accent);
+  border-color: var(--neka-line);
+}
+.app-shell
+  .billing-panel
+  .billing-plan-card:not(.founder-plan)
+  :is(.billing-plan-description, .billing-plan-renewal, .founder-count) {
+  color: var(--neka-muted);
+}
+.app-shell .billing-panel .founder-plan :is(.billing-plan-name, strong) {
+  color: white;
+}
+.app-shell
+  .billing-panel
+  .billing-plan-card:not(.founder-plan)
+  .billing-plan-selection {
+  background: var(--neka-tint);
+  color: var(--neka-accent);
+}
+.app-shell
+  .billing-panel
+  .billing-plan-card:not(.founder-plan).is-selected
+  .billing-plan-selection {
+  background: var(--neka-accent);
+  color: var(--neka-surface);
+}
+.app-shell .trial-note {
+  background: var(--neka-tint);
+  border-color: var(--neka-line);
+  color: var(--neka-ink);
+}
+@media (max-width: 680px) {
+  .app-shell :is(.feature-heading, .feature-page .welcome-row) {
+    align-items: start;
+    flex-direction: column;
+  }
+  .app-shell
+    .feature-page
+    :is(.field-input, select, input[type="text"], input[type="search"]) {
+    font-size: 16px;
+  }
+  .app-shell .feature-panel .feature-toolbar {
+    margin-inline: -12px;
+  }
+  .app-shell .feature-page .welcome-row .primary-button {
+    align-self: start;
+  }
+  .app-shell
+    .feature-panel
+    :is(.feature-search, .filter-select-label, .filter-select-label select) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .app-shell .page-content > .bg-white {
+    padding: 18px;
+  }
+}
+
+.app-shell .feature-page .help-page-panel a {
+  display: flex;
+  width: fit-content;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.app-shell .feature-page .help-page-panel .help-faq {
+  margin-bottom: 24px;
+}
+.app-shell .feature-page :is(.settings-card h2, .help-page-panel h2) {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.app-shell .feature-page :is(.settings-card h3, .help-faq summary) {
+  font-size: 15px;
+}
+.app-shell
+  .feature-page
+  :is(
+    .settings-card p,
+    .help-page-panel p,
+    .route-loading,
+    .empty-state,
+    .task-page-copy strong,
+    .auth-field
+  ) {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.app-shell
+  .feature-page
+  :is(
+    .settings-status,
+    .settings-card a,
+    .stat-label,
+    .team-member-identity small,
+    .ledger-list small,
+    .team-security-note,
+    .team-muted,
+    .inline-demo-note,
+    .document-copy small
+  ) {
+  font-size: 13px;
+}
+.app-shell .feature-page .ledger-list li strong {
+  font-size: 15px;
+}
+.app-shell .feature-page .ledger-totals .stat-card {
+  align-content: space-between;
+}
+.app-shell .feature-page .settings-card .primary-button {
+  margin-block: 12px;
+  white-space: normal;
+}
+.app-shell .feature-page .task-page-list .task-check {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  position: relative;
+}
+.app-shell .feature-page .task-page-list .task-check::after {
+  position: absolute;
+  content: "";
+  inset: -8px;
+}
+.app-shell
+  .feature-panel
+  :is(.avatar-lavender, .avatar-mint, .avatar-peach, .avatar-blue) {
+  color: var(--neka-ink);
+  background: var(--neka-active);
+}
+.app-shell .avatar-mint,
+.app-shell .feature-panel .avatar-mint {
+  color: var(--neka-positive);
+  background: color-mix(in srgb, var(--neka-positive) 15%, transparent);
+}
+.app-shell .feature-panel .avatar-peach {
+  color: var(--neka-amber);
+  background: color-mix(in srgb, var(--neka-amber) 15%, transparent);
+}
+.app-shell .feature-panel .table-wrap td {
+  padding-block: 10px;
+}
+@media (max-width: 680px) {
+  .app-shell .feature-page .settings-card {
+    gap: 10px;
+  }
+  .app-shell .feature-page .settings-card .settings-icon {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+  }
+  .app-shell .feature-page .task-page-list .task-check::after {
+    inset: -10px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell .breadcrumb strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    animation: neka-section 260ms cubic-bezier(0.18, 0.78, 0.24, 1);
+  }
+  @keyframes neka-section {
+    from {
+      opacity: 0.4;
+      translate: -6px 0;
+    }
+  }
+  .app-shell
+    :is(
+      .quick-nav-popover,
+      .workspace-menu,
+      dialog[open],
+      .feature-panel .document-row details[open] > :not(summary)
+    ) {
+    transform-origin: top center;
+    animation: neka-expand 200ms cubic-bezier(0.18, 0.78, 0.24, 1);
+  }
+  @keyframes neka-expand {
+    from {
+      opacity: 0.35;
+      scale: 0.984;
+      translate: 0 -4px;
+    }
+  }
+  .app-shell .route-loading::after {
+    display: block;
+    content: "";
+    height: 3px;
+    width: min(200px, 50%);
+    margin: 12px auto;
+    border-radius: 8px;
+    background: linear-gradient(
+        90deg,
+        var(--neka-tint),
+        var(--neka-accent),
+        var(--neka-tint)
+      )
+      0 0/200% 100%;
+    animation: neka-wait 1.45s ease-in-out infinite alternate;
+  }
+  @keyframes neka-wait {
+    to {
+      background-position: 100% 0;
+    }
+  }
+  .app-shell .nav-item > svg {
+    transition: scale 0.18s;
+  }
+  .app-shell .nav-item:is(:focus-visible, :hover) > svg {
+    scale: 1.1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell
+    :is(.sidebar, .topbar, .page-content)
+    :is(
+      .nav-item,
+      .icon-button,
+      .text-button,
+      .primary-button,
+      .add-task-button,
+      .workspace-option,
+      .quick-nav-trigger,
+      .quick-nav-list a,
+      .task-check,
+      .calendar-days button
+    ) {
+    transition: none;
+    translate: none;
+    scale: none;
+  }
+}

@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import {
   taskFilterPath,
   taskHour,
+  taskToday,
   taskTimeZone,
 } from "../workspace/taskFilters";
 import { useTaskNow } from "../workspace/useTaskToday";
@@ -13,7 +14,10 @@ import {
   getDashboardData,
   updateTaskStatus,
 } from "../../repositories/operationalRepository";
+import { DayFocus } from "./DayFocus";
 import { CalendarPanel } from "./CalendarPanel";
+import { TaskInsights } from "./TaskInsights";
+import "./dashboard.css";
 
 const dashboardDate = new Intl.DateTimeFormat("pt-BR", {
   timeZone: taskTimeZone,
@@ -73,46 +77,65 @@ export function DashboardPage() {
       ]),
     [queryClient, organizationId],
   );
-  const today = useTaskNow(refreshTasks);
+  const today = useTaskNow(refreshTasks, "hour");
 
   const taskMutation = useMutation({
     mutationFn: (taskId: string) =>
       updateTaskStatus(organizationId, taskId, "completed"),
-    onSuccess: refreshTasks,
+    onSuccess: () => {
+      window.dispatchEvent(new Event("neka:task-completed"));
+      return refreshTasks();
+    },
   });
+  const { isSuccess, reset } = taskMutation;
+  useEffect(() => {
+    if (!isSuccess) return;
+    const timer = window.setTimeout(reset, 3200);
+    return () => window.clearTimeout(timer);
+  }, [isSuccess, reset]);
   const firstName = profileName?.trim().split(/\s+/)[0];
 
   return (
-    <>
-      <section className="welcome-row dashboard-welcome">
+    <div className="insights">
+      <section className="insights-welcome">
         <div>
-          <div className="eyebrow">
-            <Icon name="calendar" size={15} /> {dashboardDate.format(today)}
-          </div>
           <h1>
+            <svg
+              width="25"
+              height="25"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              {taskHour(today) >= 6 && taskHour(today) < 18 ? (
+                <>
+                  <circle cx="12" cy="12" r="4.7" />
+                  <path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M20 20l-1.6-1.6M4 20l1.6-1.6M20 4l-1.6 1.6" />
+                </>
+              ) : (
+                <path d="M9 3a9.25 9.25 0 1 0 12 12A9.2 9.2 0 0 1 9 3ZM17 2v6m-3-3h6" />
+              )}
+            </svg>
             {getGreeting(today)}
             {firstName ? `, ${firstName}` : ""}
           </h1>
-          <p className="welcome-subtitle">
-            Resumo atualizado de {organization?.name ?? "seu escritório"}.
-          </p>
+          <p>{dashboardDate.format(today)}</p>
         </div>
-        <div className="dashboard-actions">
-          <Link className="dashboard-agenda" to="/tarefas">
-            <Icon name="tasks" size={17} />
-            Abrir tarefas
-          </Link>
-          <Link className="primary-button" to="/leads/novo">
+        <div className="insights-actions">
+          <Link to="/leads/novo">
             <Icon name="plus" size={17} /> Novo lead
           </Link>
         </div>
       </section>
 
       {isPending && (
-        <section className="stats-grid dashboard-loading" role="status">
+        <section className="insights-metrics insights-loading" role="status">
           <p className="sr-only">Carregando painel…</p>
           {[0, 1, 2, 3].map((item) => (
-            <div className="stat-card" aria-hidden="true" key={item} />
+            <div className="insights-metric" aria-hidden="true" key={item} />
           ))}
         </section>
       )}
@@ -127,43 +150,74 @@ export function DashboardPage() {
 
       {data && !isError && (
         <>
-          <section className="stats-grid" aria-label="Resumo do escritório">
+          <DayFocus
+            key={JSON.stringify([organizationId, taskToday(today)])}
+            organizationId={organizationId}
+            today={taskToday(today)}
+            hour={taskHour(today)}
+          />
+          <section
+            className="insights-metrics"
+            aria-label="Resumo do escritório"
+          >
             {data.stats.map((stat) => (
               <Link
-                className="stat-card stat-card-link"
+                className={`insights-metric insights-${stat.icon}`}
                 key={stat.label}
                 to={statLinks[stat.icon]}
               >
-                <div className="stat-top">
-                  <span className="stat-label">{stat.label}</span>
-                  <span className={`stat-icon stat-icon-${stat.iconTone}`}>
-                    <Icon name={stat.icon} />
+                <div className="insights-metric-label">
+                  <span>
+                    <Icon name={stat.icon} size={17} />
                   </span>
+                  {stat.label}
+                  <Icon name="arrow" size={15} />
                 </div>
-                <div className="stat-value">{stat.value}</div>
-                <div className="stat-foot">
-                  {stat.foot.map((item, index) => (
-                    <span
-                      key={`${item.text}-${index}`}
-                      className={item.className}
-                    >
-                      {item.text}
-                    </span>
-                  ))}
-                  <Icon name="chevron" size={14} />
-                </div>
+                <strong>{stat.value}</strong>
+                <span className="insights-metric-note">
+                  {stat.foot.map((item) => item.text).join(" · ")}
+                </span>
               </Link>
             ))}
           </section>
-
+          <TaskInsights
+            key={organizationId}
+            organizationId={organizationId}
+            today={taskToday(today)}
+          />
           <section className="dashboard-grid">
-            <article className="panel tasks-panel">
+            <article
+              className="panel tasks-panel"
+              aria-labelledby="dashboard-tasks-title"
+            >
               <div className="panel-heading">
                 <div>
                   <div className="panel-title-row">
-                    <h2>Suas tarefas</h2>
-                    <span className="soft-badge">
-                      {data.tasks.length} em destaque
+                    <h2 id="dashboard-tasks-title">Suas tarefas</h2>
+                    <span className="soft-badge" role="status">
+                      {isSuccess ? (
+                        <span className="task-confirmed">
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 16 16"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M2 8l4 4 8-9"
+                              pathLength="1"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>{" "}
+                          Tarefa concluída
+                        </span>
+                      ) : (
+                        <>{data.tasks.length} em destaque</>
+                      )}
                     </span>
                   </div>
                   <p>Atividades pendentes do escritório</p>
@@ -191,12 +245,11 @@ export function DashboardPage() {
                       disabled={taskMutation.isPending}
                       onClick={() => taskMutation.mutate(task.id)}
                     />
-                    <div className={`person-avatar avatar-${task.tone}`}>
-                      {task.initials}
-                    </div>
                     <div className="task-copy">
                       <strong>{task.title}</strong>
-                      <span>{task.person}</span>
+                      {task.person !== "Tarefa do escritório" && (
+                        <span>{task.person}</span>
+                      )}
                     </div>
                     <div className="task-time">
                       <Icon name="clock" size={14} />
@@ -223,7 +276,9 @@ export function DashboardPage() {
                 <div className="panel-title-row">
                   <h2>Leads recentes</h2>
                   <span className="new-count">
-                    {data.leads.length} registros
+                    {data.leads.length === 1
+                      ? "1 registro"
+                      : data.leads.length + " registros"}
                   </span>
                 </div>
                 <p>Contatos cadastrados no escritório</p>
@@ -276,6 +331,6 @@ export function DashboardPage() {
           </section>
         </>
       )}
-    </>
+    </div>
   );
 }

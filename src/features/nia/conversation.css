@@ -1,0 +1,57 @@
+.nia-panel .nia-composer {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
+.nia-composer label {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.nia-panel .nia-composer button:enabled {
+  background: var(--nia-primary);
+  color: var(--nia-on-primary);
+  border-radius: 10px;
+  margin: 0;
+  min-height: 43px;
+}
+.nia-ask .nia-chat-answer:empty {
+  display: none;
+}
+.nia-chat-answer .nia-request {
+  display: block;
+  width: fit-content;
+  padding: 7px 12px;
+  margin: 0 0 8px auto;
+  background: var(--nia-card);
+  color: var(--nia-ink);
+  border-radius: 12px 12px 3px 12px;
+}
+.nia-ask .nia-transcript {
+  max-height: 11rem;
+  overflow: auto;
+  padding: 6px 0;
+}
+.nia-ask .nia-transcript div {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--nia-line);
+}
+@container nia (max-width: 540px) {
+  .nia-panel .nia-composer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .nia-composer input {
+    font-size: 16px;
+  }
+}
+.nia-panel .nia-priority {
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+.nia-priority a {
+  color: var(--nia-link);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

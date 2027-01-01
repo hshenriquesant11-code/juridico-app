@@ -103,17 +103,6 @@ export function BarForm() {
   );
 }
 
-type Options = {
-  institution: boolean;
-  email: boolean;
-  whatsapp: boolean;
-  sender: string | null;
-};
-
-type External = {
-  rows: { id: string; status: string; date: string }[];
-  restricted: number;
-};
 type Item = {
   id: string;
   movement_day: string;
@@ -139,22 +128,21 @@ export function OfficeTools({
 }) {
   const { org, client, key, refresh } = useOffice();
   const [caseId, selectCase] = useState("");
-  async function invoke<T>(action: string) {
-    const { data, error } = await client.functions.invoke("judicial-center", {
-      body: { org, action },
-    });
-    if (error || !data) throw new Error();
-    return data as T;
-  }
-  const capabilities = useQuery({
+  const channelStatus = useQuery({
     queryKey: [...key, "capabilities"],
-    queryFn: () => invoke<Options>("capabilities"),
+    queryFn: async () => {
+      const { data, error } = await client.functions.invoke("judicial-center", {
+        body: { org, action: "capabilities" },
+      });
+      if (error || !data) throw Error();
+      return data as {
+        email: boolean;
+        whatsapp: boolean;
+        sender: string | null;
+      };
+    },
     retry: false,
     enabled: !!client.functions,
-  });
-  const caps = capabilities.data;
-  const list = useMutation({
-    mutationFn: () => invoke<External>("institution"),
   });
   const moves = useQuery({
     queryKey: [...key, "moves", caseId],
@@ -188,7 +176,11 @@ export function OfficeTools({
   });
   return (
     <>
-      <PersonalAlerts cases={cases} caps={caps} failed={capabilities.isError} />{" "}
+      <PersonalAlerts
+        cases={cases}
+        caps={channelStatus.data}
+        failed={channelStatus.isError}
+      />
       <section>
         <h2>Ferramentas do escritório</h2>
         {canEdit && (
@@ -302,16 +294,12 @@ export function OfficeTools({
             </div>
           )}
         </details>
-        <details
-          onToggle={(e) => {
-            if (!e.currentTarget.open) list.reset();
-          }}
-        >
+        <details>
           <summary>Domicílio Judicial Eletrônico</summary>
           <p>
-            Prefere acessar como pessoa física? Use o portal oficial. A abertura
-            do conteúdo pode gerar ciência e iniciar um prazo. A NEKA não abre
-            documentos automaticamente.
+            Consulte o portal oficial com seu acesso autorizado. A abertura de
+            uma comunicação pode gerar ciência. A NEKA não abre documentos nem
+            importa a sua caixa pessoal.
           </p>
           <a
             href="https://domicilio-eletronico.pdpj.jus.br/"
@@ -320,41 +308,19 @@ export function OfficeTools({
           >
             Abrir portal do CNJ ↗
           </a>
-          {caps?.institution ? (
-            <>
-              <p>
-                Homologação institucional · até 50 comunicações dos últimos seis
-                dias. A consulta exibe apenas identificadores, datas e estados
-                nesta sessão.
-              </p>
-              <button disabled={list.isPending} onClick={() => list.mutate()}>
-                Consultar lista de homologação
-              </button>
-              {list.isError && (
-                <p role="alert">
-                  Falha na consulta. Confira diretamente no portal oficial.
-                </p>
-              )}
-              {list.data && (
-                <>
-                  <p>
-                    {list.data.rows.length} visíveis · {list.data.restricted}{" "}
-                    restritas ou sem classificação.
-                  </p>
-                  {list.data.rows.map((r) => (
-                    <p key={r.id}>
-                      {date(r.date)} · {r.id} · {r.status}
-                    </p>
-                  ))}
-                </>
-              )}
-            </>
-          ) : (
-            <p>
-              Consulta integrada indisponível para esta conta. A habilitação
-              institucional depende das credenciais do CNJ.
-            </p>
-          )}
+        </details>
+        <details>
+          <summary>Avisos da equipe</summary>
+          <p>
+            O contador de intimações mostra o que falta conferir no escritório.
+            A equipe compartilha a caixa. Quando um advogado marca uma
+            publicação como conferida, ela sai da lista de pendentes de todos.
+          </p>
+          <p>
+            Cada pessoa escolhe seus canais em Meus avisos. Continue conferindo
+            os canais oficiais. Inquéritos sigilosos e comunicações pessoais
+            podem ficar fora desta caixa.
+          </p>
         </details>
       </section>
     </>

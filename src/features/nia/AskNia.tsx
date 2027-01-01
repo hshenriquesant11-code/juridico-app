@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import { supabase } from "../../lib/supabase/client";
 import { classify } from "./intent";
 import { supported, prepare, type Engine, type Style } from "./localModel";
@@ -22,7 +22,9 @@ const check: Record<string, string> = {
   financeiro:
     "Confira se as entradas e saídas correspondem ao período selecionado.",
 };
+// Keep only the selected intent and approved answers, never the typed question.
 type Turn = {
+  request: string;
   topic: string;
   answer: string;
   remaining: number;
@@ -31,7 +33,11 @@ type Turn = {
 export function AskNia({
   org,
   can,
+  summary,
+  documents,
 }: {
+  summary?: (week: boolean) => ReactNode;
+  documents?: ReactNode;
   org: string;
   can: (s: string) => boolean;
 }) {
@@ -39,6 +45,24 @@ export function AskNia({
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
     [turn, setTurn] = useState<Turn>();
+  const [history, setHistory] = useState<Turn[]>([]);
+  const [context, setContext] = useState<"day" | "week" | "docs" | "memory">();
+  const agenda =
+    !!summary && (can("tarefas") || can("intimacoes") || can("financeiro"));
+  function clear() {
+    setHistory([]);
+    setTurn(undefined);
+    setContext(undefined);
+    setNotice("");
+    setQ("");
+  }
+  function local(next: "day" | "week" | "docs" | "memory") {
+    if (previous) setHistory((items) => [...items.slice(-4), previous]);
+    setTurn(undefined);
+    setQ("");
+    setNotice("");
+    setContext(next);
+  }
   const [ready, setReady] = useState(false),
     [mode, setMode] = useState<"off" | "loading" | "on">("off"),
     [progress, setProgress] = useState(0);
@@ -63,8 +87,7 @@ export function AskNia({
       engine.current?.destroy();
       engine.current = null;
       setMode("off");
-      setNotice("");
-      setTurn(undefined);
+      clear();
       return;
     }
     const ctl = new AbortController();
@@ -101,6 +124,46 @@ export function AskNia({
       .replace(/[?!.]+$/, "");
     const follow =
       /^(e depois|e agora|qual o primeiro passo|por onde comeco|o que conferir|pode simplificar|explique melhor|nao entendi|como assim|mais simples|passo a passo)$/;
+    if (/\b(prazo|prazos|vencimento)\b/.test(normalized)) {
+      setNotice(
+        "Não calculo prazos. Confira a fonte oficial e o termo inicial. Depois de validar a data, registre um lembrete em Tarefas.",
+      );
+      return;
+    }
+    if (context && follow.test(normalized)) {
+      if ((context === "day" || context === "week") && agenda)
+        return local(context === "day" ? "week" : "day");
+      if ((context === "docs" || context === "memory") && can("documentos"))
+        return local("memory");
+    }
+    if (
+      agenda &&
+      /\b(hoje|dia|semana)\b/.test(normalized) &&
+      !/\b(pdf|minutas?|contratos?|documentos?)\b/.test(normalized)
+    ) {
+      local(/semana/.test(normalized) ? "week" : "day");
+      return;
+    }
+    if (
+      /\b(dossie|memoria|retomar assunto|varios pdfs|varios documentos|argumentos?|teses?|contrapontos?|comparacao|comparar|compare|minutas?|contratos?|contexto do caso|leitura juridica|resumir|resuma|analise|analisar|leia|ocr|escaneado|digitalizado)\b/.test(
+        normalized,
+      )
+    ) {
+      if (!can("documentos"))
+        return setNotice("A análise de PDFs requer acesso a Documentos.");
+      local(/memoria|retomar assunto/.test(normalized) ? "memory" : "docs");
+      return;
+    }
+    if (
+      agenda &&
+      /\b(o que falta|por onde comeco|prioridades?|pendencias|agenda|resumo)\b/.test(
+        normalized,
+      ) &&
+      !(previous && follow.test(normalized))
+    ) {
+      local("day");
+      return;
+    }
     const topic =
       classify(q) ??
       (q.length <= 180 && follow.test(normalized) ? previous?.topic : null);
@@ -139,11 +202,21 @@ export function AskNia({
       if (!data.answer || !Number.isInteger(data.remaining) || !can(topic))
         throw Error();
       const approved = {
+        request:
+          style === "first"
+            ? "Qual o primeiro passo?"
+            : style === "check"
+              ? "O que conferir?"
+              : style === "simple"
+                ? "Pode simplificar?"
+                : "Ajuda · " + topic,
         topic,
         answer: data.answer as string,
         remaining: data.remaining as number,
       };
       setQ("");
+      if (previous) setHistory((items) => [...items.slice(-4), previous]);
+      setContext(undefined);
       setTurn(approved);
       if (engine.current) {
         try {
@@ -178,50 +251,24 @@ export function AskNia({
         void ask();
       }}
     >
-      {ready && (
-        <div>
-          <button disabled={busy} type="button" onClick={() => void activate()}>
-            {mode === "on"
-              ? "Desativar IA local"
-              : mode === "loading"
-                ? "Cancelar preparação · " + progress + "%"
-                : "Ativar IA local"}
-          </button>
-          {mode === "off" && (
-            <small>
-              Opcional. O navegador pode baixar vários GB de modelos. Prefira
-              Wi-Fi.
-            </small>
-          )}
-        </div>
+      {history.some((item) => can(item.topic)) && (
+        <details className="nia-transcript">
+          <summary>Mensagens anteriores</summary>
+          {history
+            .filter((item) => can(item.topic))
+            .map((item, index) => (
+              <div key={index}>
+                <b>{item.request}</b>
+                <p>{item.answer}</p>
+              </div>
+            ))}
+        </details>
       )}
-      <label>
-        Pergunte à NIA
-        <input
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setNotice("");
-          }}
-          disabled={busy || mode === "loading"}
-          maxLength={180}
-          required
-          autoComplete="off"
-          placeholder={
-            previous ? "Ex.: O que conferir?" : "Como criar uma tarefa?"
-          }
-        />
-      </label>
-      <small>
-        Somente ajuda de uso. Sem dados pessoais. 10 respostas por pessoa e 50
-        por escritório ao dia, com intervalo de 15 s.
-      </small>
-      <button type="submit" disabled={busy || mode === "loading" || !q.trim()}>
-        {busy ? "Consultando…" : "Consultar NIA"}
-      </button>
-      <div role="status">
-        {previous && (
+      <div className="nia-chat-answer" role="status">
+        {notice && <p>{notice}</p>}
+        {previous ? (
           <>
+            <span className="nia-request">{previous.request}</span>
             <strong>
               {previous.generated
                 ? "IA local · confira no guia"
@@ -236,12 +283,85 @@ export function AskNia({
             )}
             <small>Restam {previous.remaining} hoje.</small>
           </>
-        )}
-        {notice && <p>{notice}</p>}
+        ) : !notice &&
+          can("documentos") &&
+          (context === "docs" || context === "memory") ? (
+          <>
+            <span className="nia-request">
+              {context === "docs" ? "Revisar PDFs" : "Retomar um assunto"}
+            </span>
+            <p>
+              Abra Documentos e escolha Analisar PDF do dispositivo. Selecione
+              duas versões e use Comparar PDFs. Confira cada mudança na página
+              de origem.
+            </p>
+            {context === "memory" && (
+              <p>
+                Fechar limpa a sessão.{" "}
+                {can("casos")
+                  ? "Em Memória privada por processo, escolha o caso e os itens. Só Salvar memória envia a seleção ao servidor."
+                  : "Salvar memória requer acesso a Casos."}
+              </p>
+            )}
+            {documents}
+          </>
+        ) : null}
       </div>
-      {previous && (
-        <div className="nia-next">
-          {[
+      {!notice &&
+        agenda &&
+        (context === "day" || context === "week") &&
+        summary?.(context === "week")}
+      <div className="nia-composer">
+        <label>
+          Pergunte à NIA
+          <input
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setNotice("");
+            }}
+            disabled={busy || mode === "loading"}
+            maxLength={180}
+            required
+            autoComplete="off"
+            placeholder={
+              previous
+                ? "Ex.: O que conferir?"
+                : agenda
+                  ? "O que tenho para hoje?"
+                  : "Como usar a NEKA?"
+            }
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={busy || mode === "loading" || !q.trim()}
+        >
+          {busy ? "Consultando…" : "Consultar NIA"}
+        </button>
+      </div>
+      <small>
+        Evite dados pessoais. A pergunta fica neste navegador. Guia limitado a
+        10 respostas por pessoa e 50 por escritório ao dia, com intervalo de 15
+        s.
+      </small>
+      <div className="nia-next">
+        {agenda && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => local(context === "day" ? "week" : "day")}
+          >
+            {context === "day" ? "Ver semana" : "Meu dia"}
+          </button>
+        )}
+        {can("documentos") && context !== "docs" && (
+          <button type="button" disabled={busy} onClick={() => local("docs")}>
+            Comparar minutas
+          </button>
+        )}
+        {previous &&
+          [
             "Qual o primeiro passo?",
             "O que conferir?",
             "Pode simplificar?",
@@ -258,17 +378,27 @@ export function AskNia({
               {label}
             </button>
           ))}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              setTurn(undefined);
-              setNotice("");
-              setQ("");
-            }}
-          >
+        {(previous || notice || context || history.length > 0) && (
+          <button type="button" disabled={busy} onClick={clear}>
             Limpar conversa
           </button>
+        )}
+      </div>
+      {ready && (
+        <div>
+          <button disabled={busy} type="button" onClick={() => void activate()}>
+            {mode === "on"
+              ? "Desativar IA local"
+              : mode === "loading"
+                ? "Cancelar preparação · " + progress + "%"
+                : "Ativar IA local"}
+          </button>
+          {mode === "off" && (
+            <small>
+              Opcional. O navegador pode baixar vários GB de modelos. Prefira
+              Wi-Fi.
+            </small>
+          )}
         </div>
       )}
     </form>

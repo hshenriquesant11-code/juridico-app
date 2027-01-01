@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CalendarPanel } from "../features/dashboard/CalendarPanel";
@@ -214,10 +214,22 @@ describe("Agenda no painel", () => {
     rows = [task("A"), task("B", tomorrow), task("C", tomorrow)];
     await mount(<DashboardPage />);
     expect(screen.getByText("1 para hoje")).toBeInTheDocument();
-    expect(screen.getAllByText("Amanhã")).toHaveLength(2);
+    const list = () =>
+      within(screen.getByRole("article", { name: "Suas tarefas" }));
+    const ring = () =>
+      within(
+        screen.getByRole("group", { name: "Filtrar tarefas por vencimento" }),
+      );
+    expect(list().getAllByText("Amanhã")).toHaveLength(2);
+    expect(ring().getByRole("link", { name: "Hoje 1" })).toBeVisible();
     await advance(1000);
     expect(screen.getByText("2 para hoje")).toBeInTheDocument();
-    expect(screen.getAllByText("Hoje")).toHaveLength(2);
+    expect(list().getAllByText("Hoje")).toHaveLength(2);
+    expect(ring().getByRole("link", { name: "Hoje 2" })).toBeVisible();
+    expect(ring().getByRole("link", { name: "Atrasadas 1" })).toBeVisible();
+    expect(
+      screen.getByRole("slider", { name: "Vencimentos por dia" }),
+    ).toHaveAttribute("aria-valuetext", "01/01 · 2 tarefas");
     expect(screen.queryByText("Amanhã")).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", {
@@ -257,4 +269,20 @@ describe("Agenda no painel", () => {
       }),
     ).toBeInTheDocument();
   });
+});
+
+it("atualiza a cena ao anoitecer sem recarregar os dados do escritório", async () => {
+  vi.setSystemTime(new Date("2027-01-01T17:59:59-03:00"));
+  rows = [task("Agendar reunião", tomorrow)];
+  await mount(<DashboardPage />);
+  const hero = () =>
+    screen.getByRole("region", { name: "Próxima ação do escritório" });
+  expect(hero()).toHaveAttribute("data-sky", "afternoon");
+  rows = [];
+  await advance(1010);
+  expect(hero()).toHaveAttribute("data-sky", "night");
+  expect(screen.getByRole("heading", { name: "Boa noite" })).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "1 tarefa vence hoje" }),
+  ).toBeVisible();
 });

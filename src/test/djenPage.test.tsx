@@ -120,3 +120,14 @@ it("filtra a caixa inteira do escritório antes de paginar e conserva a busca v�
   });
   expect(court).toHaveValue("");
 });
+
+it("explica a caixa compartilhada e os limites dos avisos em produção", async () => {
+  const user = userEvent.setup();
+  renderApp("/intimacoes");
+  await user.click(await screen.findByText("Avisos da equipe"));
+  expect(screen.getByText(/A equipe compartilha a caixa/)).toBeVisible();
+  expect(screen.getByText(/Cada pessoa escolhe seus canais/)).toBeVisible();
+  expect(screen.queryByText(/Consultar lista de homologação/)).toBeNull();
+  expect(screen.queryByText(/Autorizar avisos/)).toBeNull();
+  expect(screen.queryByText(/Consultar Escavador/)).toBeNull();
+});

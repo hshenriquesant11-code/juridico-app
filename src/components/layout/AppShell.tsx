@@ -1,7 +1,14 @@
 import { useSections } from "../../app/providers/useSections";
 import "../../styles/office.css";
 import { TrialBanner } from "../../app/providers/Trial";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { getPageTitle, navItems } from "../../app/navigation";
 import { useAuth } from "../../app/providers/useAuth";
@@ -9,6 +16,7 @@ import { useOrganization } from "../../app/providers/OrganizationContext";
 import { Icon } from "../ui/Icon";
 import { DjenBadge } from "../../features/djen/DjenBadge";
 import { QuickNavigation } from "./QuickNavigation";
+import "../../styles/aurora.css";
 
 const Nia = lazy(() => import("../../features/nia/Nia"));
 const niaSetting = import.meta.env.VITE_NIA_ENABLED;
@@ -33,14 +41,39 @@ function initials(value: string) {
     value
       .trim()
       .split(/\s+/)
+      .filter((part) => /[\p{L}\p{N}]/u.test(part))
       .slice(0, 2)
       .map((part) => part[0]?.toLocaleUpperCase("pt-BR") ?? "")
       .join("") || "NE"
   );
 }
 
+const themeKey = "neka:appearance";
+
+function initialDarkTheme() {
+  try {
+    return window.localStorage.getItem(themeKey) !== "light";
+  } catch {
+    return true;
+  }
+}
+
 export function AppShell() {
+  const [dark, setDark] = useState(initialDarkTheme);
+  const themeAction = dark ? "Ativar tema claro" : "Ativar tema escuro";
+
+  function toggleTheme() {
+    setDark(!dark);
+    try {
+      window.localStorage.setItem(themeKey, dark ? "light" : "dark");
+    } catch {
+      // A troca continua disponível quando o navegador não permite persistência.
+    }
+  }
+
   const sidebar = useRef<HTMLElement>(null);
+  const workspaceSelector = useRef<HTMLDivElement>(null);
+  const workspaceButton = useRef<HTMLButtonElement>(null);
   const openMenuButton = useRef<HTMLButtonElement>(null);
   const closeMenuButton = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -100,13 +133,30 @@ export function AppShell() {
   useEffect(() => {
     if (!menuOpen && !workspaceMenuOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMenuOpen(false);
+      if (event.key !== "Escape") return;
+      if (workspaceMenuOpen) {
         setWorkspaceMenuOpen(false);
+        workspaceButton.current?.focus();
+      } else {
+        setMenuOpen(false);
       }
     };
+    const dismissWorkspace = (event: Event) => {
+      if (
+        workspaceMenuOpen &&
+        event.target instanceof Node &&
+        !workspaceSelector.current?.contains(event.target)
+      )
+        setWorkspaceMenuOpen(false);
+    };
     document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
+    document.addEventListener("pointerdown", dismissWorkspace);
+    document.addEventListener("focusin", dismissWorkspace);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("pointerdown", dismissWorkspace);
+      document.removeEventListener("focusin", dismissWorkspace);
+    };
   }, [menuOpen, workspaceMenuOpen]);
 
   const closeMenu = () => setMenuOpen(false);
@@ -114,10 +164,39 @@ export function AppShell() {
   const handleWorkspaceSelection = (organizationId: string) => {
     selectOrganization(organizationId);
     setWorkspaceMenuOpen(false);
+    if (!menuOpen) workspaceButton.current?.focus();
     closeMenu();
   };
 
   const { can, manager, keys, loading, failed, retry } = useSections();
+  const lastLink = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const active =
+      sidebar.current?.querySelector<HTMLElement>(
+        ".side-navigation .nav-item-active",
+      ) ?? null;
+    const previous = lastLink.current;
+    lastLink.current = active;
+    if (
+      !active ||
+      !previous?.isConnected ||
+      previous === active ||
+      !window.matchMedia?.(
+        "(min-width: 861px) and (prefers-reduced-motion: no-preference)",
+      ).matches
+    )
+      return;
+    const distance = previous.offsetTop - active.offsetTop;
+    active
+      .querySelector(".nav-cursor")
+      ?.animate?.(
+        [
+          { transform: "translateY(" + distance + "px)" },
+          { transform: "translateY(0)" },
+        ],
+        { duration: 260, easing: "cubic-bezier(.2,.78,.24,1)" },
+      );
+  }, [pathname, loading, keys]);
   const visibleItems = navItems.filter(
     (item) => item.path === "/" || can(item.path.slice(1)),
   );
@@ -139,7 +218,10 @@ export function AppShell() {
   };
 
   return (
-    <div className="app-shell">
+    <div
+      className={`app-shell ${dark ? "neka-dark" : "neka-light"}`}
+      data-section={section}
+    >
       <a className="skip-link" href="#main-content">
         Pular para o conteúdo
       </a>
@@ -161,7 +243,7 @@ export function AppShell() {
       >
         <div className="brand-row" aria-label="NEKA">
           <div className="brand-mark" aria-hidden="true">
-            <span>N</span>
+            <img src={dark ? "/neka-claro.svg" : "/neka.svg"} alt="" />
           </div>
           <span className="brand-name">
             neka<span className="brand-period">.</span>
@@ -176,15 +258,19 @@ export function AppShell() {
           </button>
         </div>
 
-        <div className="workspace-selector">
+        <div className="workspace-selector" ref={workspaceSelector}>
           {organizations.length > 1 ? (
             <>
               <button
+                ref={workspaceButton}
                 className="workspace-switch workspace-switch-button"
+                title={organizationName}
                 type="button"
                 aria-label="Selecionar escritório"
                 aria-expanded={workspaceMenuOpen}
-                aria-controls="workspace-options"
+                aria-controls={
+                  workspaceMenuOpen ? "workspace-options" : undefined
+                }
                 onClick={() => setWorkspaceMenuOpen((open) => !open)}
               >
                 <span className="workspace-avatar">
@@ -241,6 +327,7 @@ export function AppShell() {
           ) : (
             <div
               className="workspace-switch"
+              title={organizationName}
               aria-label={`Escritório ${organizationName}`}
             >
               <span className="workspace-avatar">
@@ -269,6 +356,7 @@ export function AppShell() {
                 }
                 onClick={closeMenu}
               >
+                <i className="nav-cursor" aria-hidden="true" />
                 <Icon name={item.icon} size={19} />
                 <span>{item.label}</span>
                 {item.path === "/intimacoes" && <DjenBadge />}
@@ -283,6 +371,7 @@ export function AppShell() {
             to="/ajuda"
             onClick={closeMenu}
           >
+            <i className="nav-cursor" aria-hidden="true" />
             <Icon name="help" size={19} />
             <span>Central de ajuda</span>
           </NavLink>
@@ -293,6 +382,7 @@ export function AppShell() {
             }
             onClick={closeMenu}
           >
+            <i className="nav-cursor" aria-hidden="true" />
             <Icon name="settings" size={19} />
             <span>Configurações</span>
           </NavLink>
@@ -333,13 +423,41 @@ export function AppShell() {
           >
             <Icon name="menu" />
           </button>
-          <div className="breadcrumb">
-            <span>{organizationName}</span>
+          <div className="breadcrumb" aria-live="polite">
+            <span title={organizationName}>{organizationName}</span>
             <Icon name="chevron" size={14} />
-            <strong>{getPageTitle(pathname)}</strong>
+            <strong key={pathname}>{getPageTitle(pathname)}</strong>
           </div>
           <div className="top-actions">
             <QuickNavigation items={visibleItems} />
+            <button
+              className="icon-button theme-toggle"
+              type="button"
+              aria-label={themeAction}
+              title={themeAction}
+              onClick={toggleTheme}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {dark ? (
+                  <>
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+                  </>
+                ) : (
+                  <path d="M20.8 14.2a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z" />
+                )}
+              </svg>
+            </button>
             <div className="top-divider" />
             <div className="top-profile" aria-label={`Usuário ${displayName}`}>
               <span className="profile-avatar small-avatar">
@@ -358,8 +476,7 @@ export function AppShell() {
             subscriptionStatus === "active" &&
             !restricted &&
             !failed &&
-            !loading &&
-            section !== "leads" && (
+            !loading && (
               <Suspense fallback={null}>
                 <Nia
                   key={JSON.stringify([
@@ -409,6 +526,10 @@ export function AppShell() {
             </section>
           ) : (
             <Outlet
+              context={{
+                canAnalyzeDocuments: can("documentos"),
+                noticeOwner: can("intimacoes") ? user?.id : undefined,
+              }}
               key={
                 organization?.id +
                 ":" +

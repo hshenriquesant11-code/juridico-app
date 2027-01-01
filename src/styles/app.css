@@ -20,21 +20,14 @@
   height: 34px;
 }
 .brand-mark {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
   width: 28px;
   height: 28px;
-  border-radius: 9px;
-  background: #605bb9;
-  color: #fff;
-  box-shadow: 0 3px 8px rgba(96, 91, 185, 0.2);
+  flex: none;
 }
-.brand-mark span {
-  font-family: Manrope, sans-serif;
-  font-size: 17px;
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: -1px;
+.brand-mark img {
+  width: 100%;
+  height: 100%;
 }
 .brand-name {
   font-family: Manrope, sans-serif;
@@ -578,8 +571,8 @@
   padding: 4px 7px;
   border-radius: 5px;
   background: #f3f2fb;
-  color: #716cb4;
-  font-size: 9px;
+  color: #544388;
+  font-size: 11px;
   font-weight: 600;
 }
 .text-button {
@@ -604,7 +597,8 @@
 .task-row {
   display: flex;
   align-items: center;
-  min-height: 58px;
+  min-height: 65px;
+  padding: 8px 0;
   gap: 10px;
   border-top: 1px solid #f0f1f4;
 }
@@ -658,7 +652,8 @@
   font-size: 10px;
   font-weight: 600;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .task-copy span {
   overflow: hidden;
@@ -677,7 +672,7 @@
   white-space: nowrap;
 }
 .task-time svg {
-  color: #aaaab4;
+  color: currentColor;
 }
 .task-more {
   width: 26px;
@@ -693,8 +688,8 @@
   border: 0;
   border-top: 1px solid #f0f1f4;
   background: transparent;
-  color: #716db4;
-  font-size: 10px;
+  color: var(--neka-accent);
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -750,7 +745,8 @@
   font-size: 9px;
 }
 .calendar-days button.muted-day {
-  color: #c8c9cf;
+  color: #756e83;
+  font-size: 11px;
 }
 .calendar-days button.selected-day {
   background: #625db6;
@@ -774,7 +770,7 @@
   padding: 10px 16px;
   border-top: 1px solid #f0f1f4;
   color: #92939f;
-  font-size: 9px;
+  font-size: 12px;
 }
 .calendar-bottom strong {
   color: #656675;
@@ -799,8 +795,8 @@
   margin-bottom: 14px;
 }
 .new-count {
-  color: #55a184;
-  font-size: 9px;
+  color: #23755b;
+  font-size: 11px;
   font-weight: 650;
 }
 .table-wrap {
@@ -856,7 +852,7 @@ td {
   gap: 5px;
   padding: 5px 8px;
   border-radius: 20px;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 600;
 }
 .status-pill i {
@@ -866,15 +862,15 @@ td {
   background: currentColor;
 }
 .status-novo {
-  color: #a48754;
+  color: #77521e;
   background: #faf4e8;
 }
 .status-contatado {
-  color: #6485a8;
+  color: #395e84;
   background: #edf3f8;
 }
 .status-qualificado {
-  color: #56896e;
+  color: #296146;
   background: #edf5ef;
 }
 .row-more {
@@ -1211,7 +1207,7 @@ a.add-task-button {
   font-size: 11px;
 }
 .feature-search input::placeholder {
-  color: #a6a7b1;
+  color: #6d697f;
 }
 .filter-select-label {
   display: flex;
@@ -1532,7 +1528,7 @@ a.add-task-button {
 }
 
 .status-em-analise {
-  color: #7772b5;
+  color: #58448d;
   background: #f0effa;
 }
 
@@ -1603,7 +1599,7 @@ a.add-task-button {
   display: grid;
   gap: 7px;
   color: #454858;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 650;
 }
 .auth-field .password-hint {
@@ -1616,28 +1612,29 @@ a.add-task-button {
   width: 100%;
   min-height: 45px;
   padding: 0 13px;
-  border: 1px solid #e4e6ed;
+  border: 1px solid #9491a4;
   border-radius: 9px;
   background: #fff;
   color: #282b3a;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 400;
   transition:
     border-color 0.16s ease,
     box-shadow 0.16s ease;
 }
 .auth-field input::placeholder {
-  color: #b0b2bd;
+  color: #6d697f;
 }
 .auth-field input:focus {
-  border-color: #8883d2;
+  border-color: var(--neka-accent);
   outline: 0;
   box-shadow: 0 0 0 3px rgba(103, 98, 190, 0.1);
 }
 .auth-form-meta {
   display: flex;
   justify-content: flex-end;
-  margin-top: -6px;
+  margin-top: -4px;
+  font-size: 14px;
 }
 .auth-form a,
 .auth-switch a,
@@ -1662,7 +1659,7 @@ a.add-task-button {
   border-radius: 9px;
   background: #5f5ab1;
   color: #fff;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   text-align: center;
   text-decoration: none;
@@ -1713,8 +1710,8 @@ a.add-task-button {
 }
 .auth-switch {
   margin: 22px 0 0;
-  color: #858796;
-  font-size: 12px;
+  color: var(--neka-muted);
+  font-size: 14px;
   text-align: center;
 }
 .auth-footer {
@@ -1803,11 +1800,17 @@ a.add-task-button {
   line-height: 1.6;
 }
 .auth-state-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
   color: #292942;
   font-family: Manrope, sans-serif;
   font-size: 26px;
   font-weight: 800;
   letter-spacing: -1px;
+}
+.auth-state-brand img {
+  margin-right: 8px;
 }
 .auth-state-brand span {
   color: #7772d4;
@@ -2532,8 +2535,8 @@ button.billing-plan-card:hover,
 }
 .calendar-event-count {
   margin-left: auto;
-  color: #92939f;
-  font-size: 9px;
+  color: var(--neka-muted);
+  font-size: 12px;
 }
 .calendar-task-item {
   display: flex;
@@ -2566,14 +2569,14 @@ button.billing-plan-card:hover,
 .calendar-task-copy strong {
   overflow-wrap: anywhere;
   color: #565766;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
 }
 .calendar-task-copy span,
 .calendar-task-empty,
 .calendar-task-error {
-  color: #92939f;
-  font-size: 9px;
+  color: var(--neka-muted);
+  font-size: 12px;
 }
 .calendar-task-empty {
   margin: 9px 0 1px;
@@ -2941,6 +2944,12 @@ button.billing-plan-card:hover,
   color: #525769;
   margin-top: 4px;
 }
+.ledger-list li .text-button {
+  min-height: 44px;
+  padding: 8px 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 550px) {
   .ledger-list li {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -2955,12 +2964,12 @@ button.billing-plan-card:hover,
 }
 
 :root {
-  --neka-canvas: #f4f5fa;
-  --neka-ink: #201f38;
-  --neka-muted: #55596e;
-  --neka-line: #e3e4ee;
-  --neka-accent: #5541b7;
-  --neka-accent-hover: #443198;
+  --neka-canvas: #f7f6f2;
+  --neka-ink: #201c38;
+  --neka-muted: #57546b;
+  --neka-line: #e4e1e9;
+  --neka-accent: #6041c4;
+  --neka-accent-hover: #4925a9;
   --neka-tint: #eee9ff;
   --neka-shadow: 0 2px 5px rgb(33 27 65 / 4%);
 }
@@ -2988,7 +2997,7 @@ button.billing-plan-card:hover,
 .sidebar {
   padding: 24px 15px 16px;
   border-color: #332d51;
-  background: #201b36;
+  background: var(--neka-ink);
   color: #f9f7ff;
 }
 .sidebar > * {
@@ -2996,12 +3005,6 @@ button.billing-plan-card:hover,
 }
 .sidebar .brand-row {
   height: 42px;
-}
-.sidebar .brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  background: #785de2;
 }
 .sidebar .brand-name,
 .sidebar .workspace-switch-button {
@@ -3050,7 +3053,7 @@ button.billing-plan-card:hover,
 .sidebar .nav-item {
   min-height: 44px;
   color: #d6cfe8;
-  font-size: 13px;
+  font-size: 14px;
   border-radius: 10px;
 }
 .sidebar .nav-item:hover,
@@ -3060,9 +3063,9 @@ button.billing-plan-card:hover,
 }
 .sidebar .nav-item-active,
 .sidebar .nav-item-active:hover {
-  background: #403368;
-  color: #fff;
-  box-shadow: inset 3px 0 #ae98ff;
+  background: #e1d9ff;
+  color: #352164;
+  box-shadow: 0 2px 10px #0b062029;
 }
 .sidebar .side-spacer {
   min-height: 22px;
@@ -3120,7 +3123,7 @@ button.billing-plan-card:hover,
   border-radius: 10px;
   background: #f8f8fc;
   color: var(--neka-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -3142,7 +3145,10 @@ button.billing-plan-card:hover,
   z-index: 2;
   top: calc(100% + 10px);
   right: 0;
-  width: min(360px, calc(100vw - 32px));
+  width: min(395px, calc(100vw - 32px));
+  max-height: calc(100dvh - 90px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 8px;
   border: 1px solid var(--neka-line);
   border-radius: 14px;
@@ -3179,8 +3185,10 @@ button.billing-plan-card:hover,
 .quick-nav-list {
   max-height: min(400px, 55dvh);
   margin: 5px 0 0;
-  padding: 2px;
+  padding: 5px;
+  scroll-padding: 5px;
   overflow: auto;
+  overscroll-behavior: contain;
   list-style: none;
 }
 .quick-nav-list a {
@@ -3206,34 +3214,34 @@ button.billing-plan-card:hover,
 .dashboard-welcome {
   position: relative;
   isolation: isolate;
-  align-items: center;
-  min-height: 172px;
-  padding: clamp(20px, 4vw, 38px);
+  flex-direction: column;
+  align-items: start;
+  padding: clamp(22px, 2.5vw, 34px);
+  padding-right: 37%;
   overflow: hidden;
-  border-radius: 19px;
-  background: linear-gradient(115deg, #282048 0%, #392963 65%, #4d3882 100%);
-  color: #fff;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 86% 94%, #865acc, transparent 53%),
+    linear-gradient(111deg, #261f41, #453174);
+  color: white;
 }
 .dashboard-welcome::after {
   position: absolute;
   z-index: -1;
-  top: 50%;
-  right: -58px;
-  width: 310px;
-  aspect-ratio: 1;
-  transform: translateY(-50%);
-  border: 1px solid rgb(233 224 255 / 16%);
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 28px rgb(233 224 255 / 7%),
-    0 0 0 56px rgb(233 224 255 / 5%),
-    inset 0 0 0 28px rgb(233 224 255 / 5%);
+  pointer-events: none;
+  inset: 0 1% 0 auto;
+  width: min(36%, 410px);
   content: "";
+  background: url("/neka-arcadas.svg") center / 92% auto no-repeat;
+}
+.dashboard-welcome > div {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .dashboard-welcome .eyebrow {
   margin-bottom: 10px;
   color: #dfd5ff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0;
 }
@@ -3269,8 +3277,8 @@ button.billing-plan-card:hover,
 }
 .dashboard-welcome .primary-button {
   flex-shrink: 0;
-  background: #f5f0ff;
-  color: #382579;
+  background: #fff;
+  color: #37216e;
 }
 .dashboard-welcome .primary-button:hover {
   background: #e9dfff;
@@ -3287,7 +3295,7 @@ button.billing-plan-card:hover,
 }
 .stat-card-link {
   display: block;
-  min-height: 142px;
+  min-height: 136px;
   padding: 16px;
   color: inherit;
   text-decoration: none;
@@ -3301,7 +3309,7 @@ button.billing-plan-card:hover,
 }
 .stat-card-link .stat-label {
   color: var(--neka-muted);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 650;
 }
 .stat-card-link .stat-icon {
@@ -3309,16 +3317,16 @@ button.billing-plan-card:hover,
   height: 35px;
   flex-shrink: 0;
   margin-left: 5px;
-  border-radius: 10px;
+  border-radius: 50%;
 }
 .stat-card-link .stat-value {
   color: var(--neka-ink);
-  font-size: 30px;
+  font-size: 32px;
   letter-spacing: -0.04em;
 }
 .stat-card-link .stat-foot {
   color: var(--neka-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .stat-card-link .stat-foot svg {
   flex-shrink: 0;
@@ -3329,7 +3337,7 @@ button.billing-plan-card:hover,
   color: #9e4835;
 }
 .dashboard-loading .stat-card {
-  min-height: 142px;
+  min-height: 136px;
   background:
     linear-gradient(#eeedf6, #eeedf6) 16px 22px / 54% 11px no-repeat,
     linear-gradient(#eeedf6, #eeedf6) 16px 53px / 30% 31px no-repeat,
@@ -3343,7 +3351,7 @@ button.billing-plan-card:hover,
 }
 .panel-heading h2 {
   color: var(--neka-ink);
-  font-size: 17px;
+  font-size: 19px;
 }
 .panel-title-row {
   flex-wrap: wrap;
@@ -3354,7 +3362,7 @@ button.billing-plan-card:hover,
 }
 .text-button {
   color: var(--neka-accent);
-  font-size: 12px;
+  font-size: 13px;
 }
 .tasks-panel .task-check {
   position: relative;
@@ -3382,19 +3390,19 @@ button.billing-plan-card:hover,
 .task-copy strong,
 .calendar-date strong {
   color: var(--neka-ink);
-  font-size: 13px;
+  font-size: 14px;
 }
 .task-copy span,
 .task-time,
 .calendar-week,
 .calendar-task-empty {
   color: var(--neka-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .calendar-panel .calendar-days button {
   width: min(100%, 36px);
   height: 32px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .calendar-panel .calendar-days .selected-day {
   background: var(--neka-accent);
@@ -3405,6 +3413,7 @@ button.billing-plan-card:hover,
   height: 34px;
 }
 .calendar-panel .calendar-selected {
+  border-radius: 0 0 15px 15px;
   border-top-color: var(--neka-line);
   background: #f9f8fd;
 }
@@ -3413,7 +3422,7 @@ button.billing-plan-card:hover,
 .feature-toolbar :is(.filter-select-label, .result-count),
 .empty-state {
   color: var(--neka-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 .feature-page {
   grid-template-columns: minmax(0, 1fr);
@@ -3431,7 +3440,7 @@ button.billing-plan-card:hover,
 }
 .feature-search input,
 .feature-toolbar select {
-  font-size: 13px;
+  font-size: 14px;
 }
 .feature-search:focus-within {
   border-color: var(--neka-accent);
@@ -3443,12 +3452,12 @@ button.billing-plan-card:hover,
 .app-shell .table-wrap th {
   height: 38px;
   color: var(--neka-muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 .app-shell .table-wrap td,
 .app-shell .table-wrap .lead-person strong {
   color: var(--neka-ink);
-  font-size: 12px;
+  font-size: 13px;
 }
 .app-shell .table-wrap tbody tr:hover {
   background: #f9f8fc;
@@ -3472,6 +3481,7 @@ button.billing-plan-card:hover,
   font-weight: 800;
 }
 .auth-heading > p:last-child {
+  font-size: 14px;
   color: var(--neka-muted);
 }
 
@@ -3517,13 +3527,20 @@ button.billing-plan-card:hover,
     align-self: flex-start;
     margin-top: 0;
   }
+  .dashboard-welcome {
+    padding-right: 22px;
+  }
   .dashboard-welcome::after {
-    right: -180px;
+    width: 46%;
+    right: -6%;
+    opacity: 0.12;
+    background-position: right top;
   }
   .stat-card-link {
     padding: 12px;
   }
   .feature-search input,
+  .feature-toolbar select,
   .app-shell .field-input,
   .auth-field input {
     font-size: 16px;
@@ -3542,7 +3559,8 @@ button.billing-plan-card:hover,
   gap: clamp(32px, 7vw, 115px);
   justify-content: center;
   background:
-    radial-gradient(ellipse at 25% 36%, #443175 0%, transparent 56%), #1c1832;
+    radial-gradient(ellipse at 25% 36%, #5d3c9c 0%, transparent 54%),
+    linear-gradient(130deg, #302653, var(--neka-ink) 62%);
 }
 .auth-story {
   color: white;
@@ -3556,13 +3574,18 @@ button.billing-plan-card:hover,
 }
 .auth-story p {
   font:
-    800 clamp(36px, 3.4vw, 52px)/1.1 Manrope,
+    700 clamp(34px, 3.15vw, 48px)/1.1 Manrope,
     sans-serif;
   letter-spacing: -0.045em;
+  text-wrap: balance;
   margin: 0 0 18px;
 }
 .auth-story em {
-  font-style: normal;
+  white-space: nowrap;
+  font:
+    italic 1.1em/1 Georgia,
+    serif;
+  letter-spacing: -0.035em;
   color: #c6b6ff;
 }
 .auth-story span {
@@ -3584,6 +3607,7 @@ button.billing-plan-card:hover,
   color: #5641af;
 }
 .auth-split .auth-footer {
+  font-size: 12px;
   color: #626376;
 }
 @media (max-width: 860px) {
@@ -3647,7 +3671,7 @@ button.billing-plan-card:hover,
 }
 .feature-panel .feature-search {
   background: white;
-  border: 1px solid #d9d9e7;
+  border: 1px solid #9994a9;
 }
 .feature-panel .feature-table tbody tr:hover,
 .ledger-list li:hover,
@@ -4132,4 +4156,235 @@ button.billing-plan-card:hover,
   border-radius: 16px;
   font-size: 12px;
   padding: 2px 8px;
+}
+
+/* Interações e leitura do ambiente de trabalho */
+.quick-nav-guide {
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 10px 8px 4px;
+  margin: 0;
+  color: var(--neka-muted);
+}
+.workspace-menu {
+  max-height: min(56dvh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.app-shell
+  .page-content
+  :where(a, button, input, select, textarea):focus-visible,
+.auth-page :is(a, button):focus-visible,
+.app-shell .topbar :is(a, button):focus-visible,
+.sidebar .workspace-option:focus-visible {
+  outline: 2px solid var(--neka-accent);
+  outline-offset: 2px;
+}
+.app-shell .dashboard-welcome a:focus-visible {
+  outline-color: white;
+}
+.page-content,
+.app-shell .page-content :is(a, button, input, select, textarea) {
+  scroll-margin-top: 82px;
+}
+:is(.app-shell, .auth-page)
+  :is(
+    .auth-button,
+    .dashboard-agenda,
+    .primary-button,
+    .text-button,
+    .stat-card-link,
+    .nav-item,
+    .icon-button,
+    .quick-nav-trigger,
+    .quick-nav-list a,
+    .workspace-option,
+    .workspace-switch-button,
+    .settings-tabs a,
+    .calendar-days button,
+    .task-check,
+    .add-task-button
+  ) {
+  transition:
+    background-color 160ms,
+    color 160ms,
+    border-color 160ms,
+    box-shadow 200ms,
+    translate 180ms,
+    scale 140ms;
+}
+:is(.app-shell, .auth-page)
+  :is(
+    .auth-button,
+    .dashboard-agenda,
+    .primary-button,
+    .text-button,
+    .stat-card-link,
+    .nav-item,
+    .icon-button,
+    .quick-nav-trigger,
+    .quick-nav-list a,
+    .workspace-option,
+    .workspace-switch-button,
+    .settings-tabs a,
+    .calendar-days button,
+    .task-check,
+    .add-task-button
+  ):active:not(:disabled) {
+  scale: 0.97;
+  translate: 0 1px;
+}
+.app-shell
+  :is(.text-button, .add-task-button, .stat-foot, .quick-nav-list a)
+  svg {
+  transition: translate 180ms;
+}
+.tasks-panel .task-check[aria-busy="true"]::before {
+  border-radius: 50%;
+  background: transparent;
+  border: 2px solid var(--neka-tint);
+  border-top-color: var(--neka-accent);
+  animation: neka-progress 750ms linear infinite;
+}
+@keyframes neka-progress {
+  to {
+    rotate: 1turn;
+  }
+}
+.app-shell .calendar-days button:not(.selected-day):hover,
+.workspace-option:hover {
+  background: var(--neka-tint);
+  color: var(--neka-accent-hover);
+}
+.app-shell .feature-search:focus-within {
+  border-color: var(--neka-accent);
+  box-shadow: 0 0 0 3px var(--neka-tint);
+}
+.app-shell .feature-search input:focus-visible {
+  outline: none;
+}
+.app-shell .field-input,
+.feature-toolbar .filter-select-label select {
+  border-color: #9994a9;
+}
+.dashboard-actions .dashboard-agenda {
+  background: #261b4966;
+}
+.dashboard-actions .dashboard-agenda:hover {
+  background: #574087;
+  border-color: #ddd0ff;
+}
+@media (hover: hover) {
+  .app-shell .stat-card-link:not(:active):hover {
+    translate: 0 -3px;
+    box-shadow: 0 8px 20px #2a185812;
+  }
+  .app-shell
+    :is(
+      .text-button,
+      .add-task-button,
+      .quick-nav-list a,
+      .stat-card-link
+    ):hover
+    svg:last-child {
+    translate: 3px 0;
+  }
+  .app-shell .sidebar .nav-item:not(.nav-item-active):hover {
+    translate: 2px 0;
+  }
+  .auth-page .auth-button:not(:disabled, :active):hover,
+  .app-shell
+    :is(.primary-button, .dashboard-agenda):not(:disabled, :active):hover {
+    scale: 1.025;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-welcome,
+  .feature-heading,
+  .office-guide,
+  .auth-card,
+  .quick-nav-popover,
+  .workspace-menu {
+    animation: neka-enter 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .dashboard-welcome::after,
+  .auth-story img {
+    animation: neka-arches 680ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition: translate 550ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .dashboard-welcome:focus-within::after,
+  .auth-split:focus-within .auth-story img {
+    translate: 0 -5px;
+  }
+  @keyframes neka-enter {
+    from {
+      opacity: 0.5;
+      translate: 0 7px;
+    }
+  }
+  @keyframes neka-arches {
+    from {
+      transform: translateX(12px) scale(0.92);
+    }
+  }
+}
+@media (pointer: coarse), (max-height: 500px) {
+  .quick-nav-guide {
+    display: none;
+  }
+}
+@media (max-width: 1120px) {
+  .tasks-panel .task-row .person-avatar {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .page-content {
+    padding-top: 16px;
+  }
+  .dashboard-actions {
+    flex-shrink: 1;
+  }
+  .dashboard-actions a {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+  .dashboard-welcome .eyebrow {
+    font-size: 12px;
+  }
+  .task-time {
+    flex-shrink: 0;
+  }
+  .tasks-panel .task-check {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+  .calendar-panel .calendar-days button {
+    height: 36px;
+  }
+  .panel-heading .text-button {
+    min-height: 40px;
+  }
+  .stat-card-link .stat-label,
+  .stat-card-link .stat-foot {
+    font-size: 12px;
+  }
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 365px) {
+  .dashboard-welcome {
+    padding: 16px;
+  }
+  .dashboard-actions a {
+    font-size: 12px;
+  }
+  .dashboard-welcome::after {
+    display: none;
+  }
+  .stat-card-link .stat-icon {
+    display: none;
+  }
 }

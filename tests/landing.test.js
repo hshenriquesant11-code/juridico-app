@@ -32,6 +32,15 @@ describe("Apresentação pública da NEKA", () => {
     expect(nia.textContent).toMatch(/fictíci/i);
     expect(nia.querySelector('a[href="/cadastro"]')).not.toBeNull();
   });
+  it("explica o salvamento opcional da memória por conta, escritório e processo", () => {
+    const faq = preview
+      .querySelector(".questions")
+      .textContent.replace(/\s+/g, " ");
+    expect(faq).toContain("Se você decidir salvar a memória do processo");
+    expect(faq).toContain("guarda no servidor");
+    expect(faq).toContain("à sua conta, ao escritório e ao processo");
+    expect(faq).toContain("não envia uma cópia do PDF");
+  });
   it("mostra os valores dos termos e as condições de renovação", () => {
     const plans = preview
       .querySelector(".plans")
@@ -52,6 +61,28 @@ describe("Apresentação pública da NEKA", () => {
     }
     expect(preview.querySelector("#fundador").textContent).toContain(
       "R$ 997,00",
+    );
+  });
+  it("expõe parcelas, totais e economias com o mês promocional", () => {
+    const cards = preview.querySelectorAll(".plans article");
+    const money = (n) => "R$ " + (n / 100).toFixed(2).replace(".", ",");
+    for (const [i, total] of [59700, 99700].entries()) {
+      expect(cards[i].querySelector(".price strong").textContent).toContain(
+        "12x de " + money(Math.round(total / 12)),
+      );
+      expect(cards[i].querySelector(".price small").textContent).toContain(
+        money(total),
+      );
+    }
+    expect(cards[1].querySelector(".price small").textContent).toContain(
+      "aproximada",
+    );
+    expect(cards[1].querySelector(".savings").textContent).toContain(
+      money(5990 + 11 * 11500 - 99700),
+    );
+    expect(cards[0].querySelector(".savings").textContent).toContain("R$ 400");
+    expect(cards[2].querySelector(".price strong").textContent).toContain(
+      "R$ 59,90",
     );
   });
   it("publica o site separado, com cadastro e entrada no aplicativo oficial", () => {
@@ -97,6 +128,26 @@ describe("Apresentação pública da NEKA", () => {
         readFileSync(`dist-site/marketing/neka.${ext}`).equals(bytes),
       ).toBe(true);
     }
+    const arch = page.querySelector(".scene > img").getAttribute("src");
+    expect(arch).toBe("/marketing/atrio.svg");
+    expect(readFileSync(`dist-site${arch}`)).toEqual(
+      readFileSync(`public${arch}`),
+    );
+    expect(page.querySelector("[data-nia-stage] img")).not.toBeNull();
+    for (const [ext, selector, attribute] of [
+      ["css", 'link[href^="/marketing/nia-motion."]', "href"],
+      ["js", 'script[src^="/marketing/nia-motion."]', "src"],
+    ]) {
+      const bytes = readFileSync(`public/marketing/nia-motion.${ext}`);
+      const digest = createHash("sha256")
+        .update(bytes)
+        .digest("hex")
+        .slice(0, 16);
+      const path = page.querySelector(selector).getAttribute(attribute);
+      expect(path).toBe(`/marketing/nia-motion.${digest}.${ext}`);
+      expect(readFileSync(`dist-site${path}`).equals(bytes)).toBe(true);
+    }
+    expect(page.querySelector("script:not([src]), style, [style]")).toBeNull();
     const links = Array.from(page.querySelectorAll("a"), (el) =>
       el.getAttribute("href"),
     ).filter((h) => !h.startsWith("#") && !h.startsWith("mailto:"));
@@ -147,6 +198,112 @@ describe("Demonstração interativa", () => {
     document.body.replaceChildren();
   });
 
+  it("distingue o retorno da visão geral e devolve o foco ao módulo", () => {
+    const overview = get('.modules [data-open="resumo"]');
+    get('.modules [data-open="agenda"]').click();
+    const back = get('#detail button[data-open="resumo"]');
+    expect(overview).toHaveAccessibleName("Visão geral");
+    expect(back).toHaveAccessibleName("Voltar à visão geral");
+    back.focus();
+    back.click();
+    expect(get("#detail")).not.toBeVisible();
+    expect(overview).toHaveAttribute("aria-pressed", "true");
+    expect(overview).toHaveFocus();
+  });
+
+  it("liga a página dos autos ao recibo e à defesa", () => {
+    expect(get("#lead-title")).toHaveTextContent("Você tem um dia.");
+    expect(get("#evidence-title")).toHaveTextContent("página 347");
+    for (const link of [
+      get(".ctas [data-compare]"),
+      get(".spread [data-compare]"),
+    ]) {
+      link.addEventListener("click", (event) => event.preventDefault());
+      link.click();
+      expect(result().dataset.niaPanel).toBe("compare");
+      expect(result().querySelector("details").open).toBe(true);
+      get("#reset").click();
+    }
+  });
+  it("atualiza a agenda ao conferir o recibo e mostra a equipe", () => {
+    for (let i = 0; i < 4; i++) get("#turn").click();
+    get('[data-open="agenda"]').click();
+    expect(get(".records")).toHaveTextContent("Conferir comprovante de abril");
+    get('.modules [data-open="tarefas"]').click();
+    get(".records .todos label:last-child input").click();
+    get('[data-open="agenda"]').click();
+    expect(get(".records")).not.toHaveTextContent(
+      "Conferir comprovante de abril",
+    );
+    get('[data-open="equipe"]').click();
+    expect(get(".records")).toHaveTextContent("Ana Lima");
+  });
+  it("revela a divergência por página sem cadastrar nada até a confirmação", () => {
+    const page = () => get("[data-sheet]:not([hidden])");
+    const turn = get("#turn");
+    expect(get(".archive")).toHaveAccessibleName(/fictício/);
+    expect(get("#fileStory")).toHaveAttribute("aria-live", "polite");
+    expect(get(".file-actions")).toBeVisible();
+    expect(get("#rewind")).toBeDisabled();
+    expect(page()).toHaveTextContent("Intimação");
+    expect(page()).toHaveTextContent("recibo de pagamento");
+    turn.click();
+    expect(page()).toHaveTextContent("Contestação · p. 3");
+    expect(page().querySelector("mark")).toHaveTextContent("abril");
+    get("#rewind").click();
+    expect(get("#rewind")).toBeDisabled();
+    expect(turn).toHaveFocus();
+    turn.click();
+    turn.click();
+    expect(page()).toHaveTextContent("Recibo · p. 1");
+    expect(page().querySelector("mark")).toHaveTextContent("março");
+    turn.click();
+    expect(
+      document.querySelectorAll("[data-sheet]:not([hidden])"),
+    ).toHaveLength(1);
+    expect(page()).toHaveTextContent("Março ou abril?");
+    expect(get(".todos")).not.toHaveTextContent(
+      "Conferir comprovante de abril",
+    );
+    expect(turn).toHaveTextContent("Simular tarefa");
+    turn.click();
+    expect(get(".records .todos")).toHaveTextContent(
+      "Conferir comprovante de abril",
+    );
+    expect(get(".records .todos label:last-child input")).toHaveFocus();
+    expect(get("[data-count]")).toHaveTextContent("04");
+    expect(get("[data-nia-next]")).toHaveTextContent("2");
+    expect(turn).toHaveTextContent("Ver tarefa");
+    turn.click();
+    expect(get("[data-count]")).toHaveTextContent("04");
+    option("task").click();
+    get("#niaSave").click();
+    expect(get("[data-count]")).toHaveTextContent("05");
+    get("#reset").click();
+    expect(page()).toHaveTextContent("Intimação");
+    expect(get(".todos")).not.toHaveTextContent(
+      "Conferir comprovante de abril",
+    );
+    expect(get("[data-count]")).toHaveTextContent("03");
+    expect(get("[data-nia-next]")).toHaveTextContent("1");
+  });
+
+  it("mantém acesso ao cadastro sem scripts e não oferece envio de PDFs no site público", () => {
+    const hero = preview.querySelector(".front");
+    expect(hero.querySelector(".ctas a").getAttribute("href")).toBe(
+      "/cadastro",
+    );
+    expect(hero.querySelector("#turn").getAttribute("aria-controls")).toBe(
+      "fileStory",
+    );
+    expect(hero.querySelector(".file-actions").hidden).toBe(true);
+    expect(
+      hero.querySelector("[data-sheet]:not([hidden])").textContent,
+    ).toContain("Intimação");
+    expect(preview.querySelector("input[type=file]")).toBeNull();
+    expect(preview.querySelectorAll("h1")).toHaveLength(1);
+  });
+
   it("mantém a leitura pessoal separada da conferência e permite reiniciar a demonstração", () => {
     get("#tryNotice").click();
     expect(get("#mockNotice").hidden).toBe(false);
@@ -160,9 +317,28 @@ describe("Demonstração interativa", () => {
     get('.modules [data-open="tarefas"]').click();
     expect(get(".records .todos")).not.toBeNull();
   });
+  it("mantém uma tarefa por linha ao enviar o exemplo para a agenda", () => {
+    const css = document.createElement("style");
+    css.textContent = readFileSync("public/marketing/neka.css", "utf8");
+    document.head.append(css);
+    try {
+      for (let i = 0; i < 4; i++) get("#turn").click();
+      const tasks = get(".records > .todos");
+      expect(tasks.querySelectorAll("label")).toHaveLength(4);
+      expect(getComputedStyle(tasks).display).toBe("grid");
+      expect(getComputedStyle(tasks).gridTemplateColumns).toBe(
+        "minmax(0px, 1fr)",
+      );
+      expect(getComputedStyle(tasks.querySelector("span")).textAlign).not.toBe(
+        "right",
+      );
+    } finally {
+      css.remove();
+    }
+  });
   it("mostra uma resposta da NIA por vez e indica a opção selecionada", () => {
     expect(get("#niaResult")).toHaveAttribute("aria-live", "polite");
-    const options = ["week", "documents", "task", "day"];
+    const options = ["compare", "week", "documents", "task", "day"];
     expect(result().dataset.niaPanel).toBe("day");
     for (const id of options) {
       expect(option(id)).toBeVisible();
@@ -176,6 +352,23 @@ describe("Demonstração interativa", () => {
       ).toHaveLength(1);
       expect(result().dataset.niaPanel).toBe(id);
     }
+  });
+  it("contrasta trechos e permite verificar o recibo sem abrir arquivos reais", () => {
+    option("compare").click();
+    const panel = result();
+    expect(panel).toHaveTextContent("Petição inicial · p. 2");
+    expect(panel).toHaveTextContent("Contestação · p. 3");
+    expect(panel.querySelector("a, input")).toBeNull();
+    const receipt = panel.querySelector("details");
+    expect(receipt.open).toBe(false);
+    receipt.querySelector("summary").click();
+    expect(receipt.open).toBe(true);
+    expect(receipt).toHaveTextContent("referente ao mês de março");
+    expect(receipt).toHaveTextContent("comprovante referente a abril");
+    get("#reset").click();
+    expect(result().dataset.niaPanel).toBe("day");
+    option("compare").click();
+    expect(receipt.open).toBe(false);
   });
   it("atualiza o resumo e a semana ao concluir tarefas ou conferir intimações", () => {
     expect(get("[data-nia-today]")).toHaveTextContent("2");
@@ -232,4 +425,27 @@ it("oferece teste opcional sem cartão com acesso ao cadastro", () => {
   expect(preview.querySelector(".trial-terms").textContent).toContain(
     "Sem cartão",
   );
+});
+
+it("distribui a caneca da NEKA e os ícones das duas versões da marca", () => {
+  execFileSync(process.execPath, ["scripts/build-landing.mjs"]);
+  const page = parse("dist-site/index.html");
+  expect(page.querySelectorAll(".brand img")).toHaveLength(3);
+  for (const img of page.querySelectorAll(
+    '.brand img,link[rel="icon"],link[rel="apple-touch-icon"]',
+  )) {
+    const file = (img.getAttribute("src") || img.getAttribute("href")).split(
+      "?",
+    )[0];
+    expect(readFileSync("dist-site" + file)).toEqual(
+      readFileSync("public" + file),
+    );
+  }
+  const manifest = JSON.parse(
+    readFileSync("public/manifest.webmanifest", "utf8"),
+  );
+  for (const icon of manifest.icons) {
+    const png = readFileSync("public" + icon.src.split("?")[0]);
+    expect(png.readUInt32BE(16) + "x" + png.readUInt32BE(20)).toBe(icon.sizes);
+  }
 });

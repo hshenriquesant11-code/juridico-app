@@ -69,7 +69,7 @@ function Agenda({
     refetchInterval: 120000,
   });
   if (tasks.isPending) return <p>Consultando sua agenda…</p>;
-  if (tasks.isError)
+  if (tasks.isError || tasks.data.some((row) => row.organization_id !== org))
     return (
       <p>
         Não consegui atualizar a agenda.{" "}
@@ -82,9 +82,26 @@ function Agenda({
     key,
     count: filterTasks(tasks.data, key, today).length,
   }));
-  const first = metrics.find((m) => m.count > 0);
+  const first = metrics.find(
+    (m) => m.count > 0 && m.key !== "concluidas-semana",
+  );
+  const rank = { high: 0, medium: 1, low: 2 };
+  const next =
+    first &&
+    filterTasks(tasks.data, first.key, today).sort(
+      (a, b) =>
+        (a.due_date ?? "").localeCompare(b.due_date ?? "") ||
+        rank[a.priority] - rank[b.priority],
+    )[0];
   return (
     <>
+      {first && next && (
+        <p className="nia-priority">
+          Primeiro, confira{" "}
+          <Link to={taskFilterPath(first.key)}>{next.title}</Link>
+          {next.due_date && " · " + civil(next.due_date)}
+        </p>
+      )}
       <div className="nia-counts">
         {metrics.map(({ key, count }) => (
           <Link key={key} to={taskFilterPath(key)}>

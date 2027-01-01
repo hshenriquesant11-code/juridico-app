@@ -3,16 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
+    <meta property="og:image" content="https://nekajuridico.com.br/neka-social.png" />
     <title>NEKA | Gestão jurídica para advogados e escritórios</title>
     <meta
       name="description"
-      content="Acompanhe intimações públicas do DJEN pela OAB ou pelo número do processo. Organize clientes, tarefas, documentos e honorários na NEKA. Experimente a demonstração."
+      content="Compare até seis PDFs com a NIA, confira os trechos por página e organize as tarefas de cada caso. Experimente a NEKA por 7 dias sem cartão."
     />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#faf9ff" />
+    <meta name="theme-color" content="#21114f" />
     <meta
       property="og:title"
-      content="NEKA | O que vence hoje? Quem espera retorno?"
+      content="NEKA | Seu escritório tem centenas de páginas. Você tem um dia."
     />
     <meta
       property="og:description"
@@ -20,7 +22,7 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -28,7 +30,9 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;family=DM+Serif+Display:ital@1&amp;display=swap"
     />
     <link rel="stylesheet" href="/marketing/neka.css" />
+    <link rel="stylesheet" href="/marketing/nia-motion.css" />
     <script defer src="/marketing/neka.js"></script>
+    <script defer src="/marketing/nia-motion.js"></script>
   </head>
   <body id="inicio">
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -105,19 +109,19 @@
     <header>
       <div class="wrap bar">
         <a class="brand" href="#inicio" aria-label="NEKA, início"
-          ><img width="35" height="35" src="/favicon.svg" alt="" />neka<span
+          ><img width="35" height="35" src="/neka-claro.svg" alt="" />neka<span
             >.</span
           ></a
         >
         <nav id="menu" aria-label="Navegação principal">
-          <a href="#plataforma">Plataforma</a><a href="#nia">NIA</a
+          <a href="#nia">NIA</a><a href="#plataforma">Demonstração</a
           ><a href="#intimacoes">Intimações</a><a href="#recursos">Recursos</a
           ><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a>
         </nav>
         <div class="account">
           <a href="/entrar">Entrar</a
           ><a class="btn compact" href="/cadastro"
-            >Criar conta <svg><use href="#arrow" /></svg
+            >Testar grátis <svg><use href="#arrow" /></svg
           ></a>
           <button
             id="toggle"
@@ -132,31 +136,223 @@
       </div>
     </header>
     <main id="conteudo">
-      <section class="intro">
-        <div class="sketch" aria-hidden="true"></div>
-        <div class="lead wrap">
-          <a href="#fundador" class="offer"
-            ><svg><use href="#spark" /></svg>Plano Fundador para até 20
-            escritórios<svg><use href="#next" /></svg
-          ></a>
-          <h1>O que vence hoje?<br /><em>Quem espera retorno?</em></h1>
-          <p>
-            Agende prazos e retornos por caso. Consulte intimações públicas do
-            DJEN. Para advogados autônomos e escritórios de até cinco pessoas.
-          </p>
-          <div class="ctas">
-            <a class="btn" href="/cadastro"
-              >Testar 7 dias grátis <svg><use href="#arrow" /></svg></a
-            ><a class="btn outline" href="#plataforma"
-              ><svg><use href="#screen" /></svg>Ver demonstração</a
-            >
+      <section class="front" aria-labelledby="lead-title">
+        <div class="intro wrap">
+          <div class="lead">
+            <span class="kicker">Gestão jurídica para escritórios</span>
+            <h1 id="lead-title">Seu escritório tem<br/>centenas de páginas.<br/><em>Você tem <span>um dia.<svg viewBox="0 0 190 24" aria-hidden="true"><path d="M3 17 Q66 5 180 4 Q103 8 45 21 Q107 13 186 12" /></svg></span></em></h1>
+            <p>A NEKA organiza seus processos e tarefas. Com a NIA, você compara até seis PDFs e volta direto à página que precisa conferir.</p>
+            <div class="ctas">
+              <a class="btn" href="/cadastro">Experimentar grátis por 7 dias <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+              <a class="btn outline" href="#nia" data-compare>Conhecer a NIA <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+            </div>
+            <small class="trial-terms"><svg aria-hidden="true"><use href="#tick" /></svg>Sem cartão e sem cobrança automática.</small>
           </div>
-          <small class="trial-terms"
-            >Sem cartão e sem cobrança automática. Você escolhe quando ativar
-            os 7 dias.</small
-          >
+          <div class="archive" role="region" aria-label="Caso fictício interativo sobre aluguel">
+            <svg class="engraving" aria-hidden="true" viewBox="-300 -300 600 600">
+              <defs>
+                <ellipse id="orbit" rx="284" ry="168" />
+                <g id="bundle">
+                  <use href="#orbit" /><use href="#orbit" transform="rotate(2)" />
+                  <use href="#orbit" transform="rotate(4)" /><use href="#orbit" transform="rotate(6)" />
+                  <use href="#orbit" transform="rotate(8)" /><use href="#orbit" transform="rotate(10)" />
+                  <use href="#orbit" transform="rotate(12)" /><use href="#orbit" transform="rotate(14)" />
+                  <use href="#orbit" transform="rotate(16)" /><use href="#orbit" transform="rotate(18)" />
+                </g>
+              </defs>
+              <use href="#bundle"/><use href="#bundle" transform="rotate(20)" />
+              <use href="#bundle" transform="rotate(40)" /><use href="#bundle" transform="rotate(60)" />
+              <use href="#bundle" transform="rotate(80)" /><use href="#bundle" transform="rotate(100)" />
+              <use href="#bundle" transform="rotate(120)" /><use href="#bundle" transform="rotate(140)" />
+              <use href="#bundle" transform="rotate(160)" />
+            </svg>
+            <div class="folio">
+              <div class="backing"><span>Locação &nbsp; / &nbsp; Caso fictício</span></div>
+              <div id="fileStory" aria-live="polite" aria-atomic="true">
+                <div class="sheet" data-sheet>
+                  <div class="imprint">DJEN <span>01 / 04</span></div>
+                  <h2>Intimação</h2>
+                  <q>Manifeste-se a parte autora sobre o <mark>recibo de pagamento</mark> juntado com a contestação.</q>
+                  <p>O que a defesa alega ter pago?</p>
+                </div>
+                <div class="sheet" data-sheet hidden>
+                  <div class="imprint">Contestação · p. 3 <span>02 / 04</span></div>
+                  <h2>A defesa</h2>
+                  <q>O locatário quitou o aluguel de <mark>abril</mark> em 5 de maio.</q>
+                  <p>Confira a qual mês o recibo se refere.</p>
+                </div>
+                <div class="sheet" data-sheet hidden>
+                  <div class="imprint">Recibo · p. 1 <span>03 / 04</span></div>
+                  <h2>O comprovante</h2>
+                  <q>Recebido em 5 de maio, referente ao mês de <mark>março</mark>.</q>
+                  <p>A data coincide. O mês é outro.</p>
+                </div>
+                <div class="sheet" data-sheet hidden>
+                  <div class="imprint">Revisão com a NIA <span>04 / 04</span></div>
+                  <h2>Março ou abril?</h2>
+                  <p class="contrast">Defesa, p. 3 <mark>abril</mark><br/>Recibo, p. 1 <mark>março</mark></p>
+                  <p>Há outro recibo de abril? Agende essa conferência para amanhã.</p>
+                </div>
+              </div>
+              <svg class="clip" viewBox="0 0 50 98" aria-hidden="true">
+                <defs>
+                  <linearGradient id="metal"><stop stop-color="#aa6b26"/><stop offset=".28" stop-color="#fff3bd"/><stop offset=".51" stop-color="#af773d"/><stop offset=".79" stop-color="#fff4bf"/><stop offset="1" stop-color="#ba8549"/></linearGradient>
+                </defs>
+                <path stroke="url(#metal)" stroke-width="5" d="M6 29V21C6-3 44-3 44 21V76C44 96 14 96 14 76V26C14 11 35 12 35 26V69"/>
+              </svg>
+              <div class="file-actions" hidden>
+                <button id="rewind" aria-label="Voltar um documento" aria-controls="fileStory" disabled><svg aria-hidden="true"><use href="#arrow" /></svg></button>
+                <button id="turn" aria-controls="fileStory"><span>Ler a defesa</span><svg aria-hidden="true"><use href="#arrow" /></svg></button>
+              </div>
+              <noscript><a href="#nia">Ver o exemplo com a NIA</a></noscript>
+            </div>
+          </div>
         </div>
-        <div class="preview wrap" id="plataforma">
+        <div class="sill wrap">
+          <a href="#fundador" class="offer"><svg aria-hidden="true"><use href="#spark" /></svg>Plano Fundador para até 20 escritórios<svg aria-hidden="true"><use href="#next" /></svg></a>
+          <div data-nia-stage><img src="/nia/01-boas-vindas.webp" alt="" width="64" height="56" /></div>
+        </div>
+      </section>
+      <section class="evidence" aria-labelledby="evidence-title">
+        <div class="wrap spread">
+          <div>
+            <span class="eyeline">Autos fictícios · Locação</span>
+            <h2 id="evidence-title">O detalhe que muda um processo pode estar na <em>página 347.</em></h2>
+            <p>A defesa diz que o aluguel de abril foi pago. A data do pagamento confere. E o mês no recibo?</p>
+            <a href="#nia" data-compare>Comparar com a defesa <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+          </div>
+          <div class="leaves">
+            <div aria-hidden="true"><b>345</b></div>
+            <div aria-hidden="true"><b>346</b></div>
+            <div class="receipt">
+              <b>347</b>
+              <span>Recibo · p. 1</span>
+              <q>Recebido em 5 de maio, referente ao mês de <mark>março.</mark></q>
+              <svg aria-hidden="true" viewBox="0 0 176 50"><path d="M3 35q95-56 55-16T52 28Q89 2 70 22t14 2q10-9 3 5q47-21 51-9q3 7-125 21L173 27"/></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section wrap nia-layout" id="nia" aria-labelledby="nia-title">
+        <div class="copy">
+          <span class="eyeline">Conheça a NIA</span>
+          <h2 id="nia-title">Sua assistente jurídica <em>dentro da NEKA.</em></h2>
+          <p>
+            Compare a versão de cada parte com o recibo. Na NEKA, você pode guardar trechos na memória do processo e retomá-los antes da audiência. A interpretação jurídica fica com você.
+          </p>
+          <div class="nia-choices" role="group" aria-label="Experimente a NIA" hidden>
+            <button data-nia-demo="compare" aria-pressed="false" aria-controls="niaResult">
+              <svg aria-hidden="true"><use href="#file" /></svg>Comparar argumentos
+              <svg aria-hidden="true"><use href="#arrow" /></svg>
+            </button>
+            <button data-nia-demo="day" aria-pressed="true" aria-controls="niaResult">
+              <svg aria-hidden="true"><use href="#grid" /></svg>Resumo do dia
+            </button>
+            <button data-nia-demo="week" aria-pressed="false" aria-controls="niaResult">
+              <svg aria-hidden="true"><use href="#date" /></svg>Minha semana
+            </button>
+            <button data-nia-demo="documents" aria-pressed="false" aria-controls="niaResult">
+              <svg aria-hidden="true"><use href="#search" /></svg>Localizar documentos
+            </button>
+            <button data-nia-demo="task" aria-pressed="false" aria-controls="niaResult">
+              <svg aria-hidden="true"><use href="#check" /></svg>Criar uma tarefa
+            </button>
+          </div>
+        </div>
+        <div class="nia-preview">
+          <div id="niaResult" aria-live="polite" aria-atomic="true">
+            <div class="nia-figure" data-pose="day" aria-hidden="true">
+              <img src="/nia/07-lembrete.webp" alt="" loading="lazy" width="64" height="56" />
+            </div>
+            <div data-nia-panel="day">
+              <div class="nia-intro">
+                <h3>Resumo do dia</h3>
+                <p>Ana, veja o que precisa da sua atenção hoje.</p>
+              </div>
+              <div class="nia-card">
+                <dl class="nia-rows">
+                  <div><dt>Tarefas para hoje</dt><dd data-nia-today>2</dd></div>
+                  <div><dt>Tarefas atrasadas</dt><dd>0</dd></div>
+                  <div><dt>Intimações por conferir</dt><dd data-nia-notices>1</dd></div>
+                </dl>
+              </div>
+            </div>
+            <div data-nia-panel="compare" hidden>
+              <div class="nia-intro">
+                <h3>Aluguel de abril</h3>
+                <p>As partes divergem sobre o pagamento. Confira a referência do recibo.</p>
+              </div>
+              <div class="nia-card comparison">
+                <p><strong>Petição inicial · p. 2</strong><q>O aluguel de abril permanece em aberto.</q></p>
+                <p><strong>Contestação · p. 3</strong><q>O locatário quitou o aluguel de abril em 5 de maio.</q></p>
+                <details>
+                  <summary>Conferir recibo · p. 1</summary>
+                  <p><q>Recebido em 5 de maio, referente ao mês de março.</q></p>
+                  <p><strong>Ponto para revisão</strong>A data coincide com a defesa, mas o recibo menciona outro mês. Verifique se há comprovante referente a abril.</p>
+                </details>
+              </div>
+            </div>
+            <div data-nia-panel="week" hidden>
+              <div class="nia-intro">
+                <h3>Minha semana</h3>
+                <p>Confira o que vence de segunda a domingo e nos próximos 7 dias.</p>
+              </div>
+              <div class="nia-card">
+                <dl class="nia-rows">
+                  <div><dt>Pendentes nesta semana</dt><dd data-nia-pending></dd></div>
+                  <div><dt>Concluídas com vencimento nesta semana</dt><dd data-nia-done></dd></div>
+                  <div><dt>Pendentes nos próximos 7 dias</dt><dd data-nia-next></dd></div>
+                </dl>
+              </div>
+            </div>
+            <div data-nia-panel="documents" hidden>
+              <div class="nia-intro">
+                <h3>Localizar documentos</h3>
+                <p>Em Documentos, busque pelo cliente ou pelo nome do arquivo.</p>
+              </div>
+              <div class="nia-card">
+                <div class="nia-search">
+                  <svg aria-hidden="true"><use href="#search" /></svg>
+                  <span>André Pires</span>
+                </div>
+                <small>1 documento encontrado</small>
+                <div class="nia-file">
+                  <svg aria-hidden="true"><use href="#file" /></svg>
+                  <div><strong>Contrato de locação.pdf</strong>André Pires</div>
+                </div>
+              </div>
+            </div>
+            <div data-nia-panel="task" hidden>
+              <div class="nia-intro">
+                <h3>Criar uma tarefa</h3>
+                <p>Em Tarefas, escolha “Nova tarefa”. Confira o título e a data.</p>
+              </div>
+              <div class="nia-card">
+                <dl class="nia-rows">
+                  <div><dt>Título</dt><dd id="niaTaskTitle">Ligar para André Pires</dd></div>
+                  <div><dt>Vencimento</dt><dd>Amanhã</dd></div>
+                </dl>
+                <button class="btn compact" id="niaSave">Salvar tarefa</button>
+              </div>
+            </div>
+          </div>
+          <small>Demonstração com dados fictícios</small>
+        </div>
+        <a class="btn" href="/cadastro"
+          >Testar 7 dias grátis <svg aria-hidden="true"><use href="#arrow" /></svg
+        ></a>
+      </section>
+
+      <section class="tour" id="plataforma" aria-labelledby="tour-title">
+        <div class="preview wrap">
+          <div class="tour-heading">
+            <div>
+              <span class="eyeline">Escritório de demonstração</span>
+              <h2 id="tour-title">Do primeiro atendimento <em>à última providência.</em></h2>
+            </div>
+            <p>Abra <strong>Intimações</strong> ou marque uma tarefa como concluída. O resumo da NIA acompanha suas escolhas.</p>
+          </div>
           <div class="frame">
             <div
               class="demo"
@@ -169,7 +365,7 @@
                   href="#inicio"
                   aria-label="NEKA, voltar ao início"
                   ><img
-                    src="/favicon.svg"
+                    src="/neka-claro.svg"
                     width="26"
                     height="26"
                     alt=""
@@ -201,6 +397,12 @@
                   </button>
                   <button data-open="documentos">
                     <svg><use href="#file" /></svg>Documentos
+                  </button>
+                  <button data-open="agenda">
+                    <svg><use href="#date" /></svg>Agenda
+                  </button>
+                  <button data-open="equipe">
+                    <svg><use href="#users" /></svg>Equipe
                   </button>
                   <button data-open="financeiro">
                     <svg><use href="#money" /></svg>Financeiro
@@ -267,7 +469,7 @@
                         <div class="todos">
                           <label data-due="today"
                             ><input type="checkbox" /><span
-                              >Revisar contrato de locação</span
+                              >Revisar a defesa na ação de locação</span
                             ><small>Hoje</small></label
                           >
                           <label data-due="today"
@@ -301,7 +503,7 @@
                   </div>
                   <section class="view" id="detail" hidden>
                     <button data-open="resumo" class="back">
-                      <svg><use href="#arrow" /></svg>Visão geral
+                      <svg><use href="#arrow" /></svg>Voltar à visão geral
                     </button>
                     <h2></h2>
                     <p></p>
@@ -312,7 +514,7 @@
                           ><svg><use href="#notice" /></svg> DJEN · TJPA</span
                         ><strong data-shared>Pendente na equipe</strong>
                       </div>
-                      <h3>Revisão de contrato</h3>
+                      <h3>Manifestação sobre recibo de aluguel</h3>
                       <p>Exemplo fictício · Intimação vinculada a um caso</p>
                       <div class="sample-actions">
                         <button id="readDemo">Marcar aviso como lido</button>
@@ -330,8 +532,7 @@
           </div>
           <div class="caption">
             <span
-              >Experimente sem cadastro. Abra Intimações e marque o aviso como
-              lido. Veja o que fica pendente para a equipe. Dados fictícios.</span
+              >Dados fictícios. Explore sem cadastro.</span
             ><button id="reset" aria-label="Reiniciar demonstração">
               <svg><use href="#reset-icon" /></svg>Reiniciar
             </button>
@@ -343,98 +544,6 @@
         </div>
       </section>
 
-      <section class="section wrap nia-layout" id="nia" aria-labelledby="nia-title">
-        <div class="copy">
-          <span class="eyeline">Assistente da NEKA</span>
-          <h2 id="nia-title">Conheça a <em>NIA.</em></h2>
-          <p>
-            A NIA resume suas pendências e mostra como encontrar documentos
-            e criar tarefas. Você confirma cada ação.
-          </p>
-          <div class="nia-choices" role="group" aria-label="Experimente a NIA" hidden>
-            <button data-nia-demo="day" aria-pressed="true" aria-controls="niaResult">
-              <svg aria-hidden="true"><use href="#grid" /></svg>Resumo do dia
-            </button>
-            <button data-nia-demo="week" aria-pressed="false" aria-controls="niaResult">
-              <svg aria-hidden="true"><use href="#date" /></svg>Minha semana
-            </button>
-            <button data-nia-demo="documents" aria-pressed="false" aria-controls="niaResult">
-              <svg aria-hidden="true"><use href="#search" /></svg>Localizar documentos
-            </button>
-            <button data-nia-demo="task" aria-pressed="false" aria-controls="niaResult">
-              <svg aria-hidden="true"><use href="#check" /></svg>Criar uma tarefa
-            </button>
-          </div>
-        </div>
-        <div class="nia-preview">
-          <div id="niaResult" aria-live="polite" aria-atomic="true">
-            <div class="nia-figure" data-pose="day" aria-hidden="true">
-              <img src="/nia/07-lembrete.webp" alt="" loading="lazy" width="64" height="56" />
-            </div>
-            <div data-nia-panel="day">
-              <div class="nia-intro">
-                <h3>Resumo do dia</h3>
-                <p>Ana, veja o que precisa da sua atenção hoje.</p>
-              </div>
-              <div class="nia-card">
-                <dl class="nia-rows">
-                  <div><dt>Tarefas para hoje</dt><dd data-nia-today>2</dd></div>
-                  <div><dt>Tarefas atrasadas</dt><dd>0</dd></div>
-                  <div><dt>Intimações por conferir</dt><dd data-nia-notices>1</dd></div>
-                </dl>
-              </div>
-            </div>
-            <div data-nia-panel="week" hidden>
-              <div class="nia-intro">
-                <h3>Minha semana</h3>
-                <p>Confira o que vence de segunda a domingo e nos próximos 7 dias.</p>
-              </div>
-              <div class="nia-card">
-                <dl class="nia-rows">
-                  <div><dt>Pendentes nesta semana</dt><dd data-nia-pending></dd></div>
-                  <div><dt>Concluídas com vencimento nesta semana</dt><dd data-nia-done></dd></div>
-                  <div><dt>Pendentes nos próximos 7 dias</dt><dd data-nia-next></dd></div>
-                </dl>
-              </div>
-            </div>
-            <div data-nia-panel="documents" hidden>
-              <div class="nia-intro">
-                <h3>Localizar documentos</h3>
-                <p>Em Documentos, busque pelo cliente ou pelo nome do arquivo.</p>
-              </div>
-              <div class="nia-card">
-                <div class="nia-search">
-                  <svg aria-hidden="true"><use href="#search" /></svg>
-                  <span>André Pires</span>
-                </div>
-                <small>1 documento encontrado</small>
-                <div class="nia-file">
-                  <svg aria-hidden="true"><use href="#file" /></svg>
-                  <div><strong>Contrato de locação.pdf</strong>André Pires</div>
-                </div>
-              </div>
-            </div>
-            <div data-nia-panel="task" hidden>
-              <div class="nia-intro">
-                <h3>Criar uma tarefa</h3>
-                <p>Em Tarefas, escolha “Nova tarefa”. Confira o título e a data.</p>
-              </div>
-              <div class="nia-card">
-                <dl class="nia-rows">
-                  <div><dt>Título</dt><dd id="niaTaskTitle">Ligar para André Pires</dd></div>
-                  <div><dt>Vencimento</dt><dd>Amanhã</dd></div>
-                </dl>
-                <button class="btn compact" id="niaSave">Salvar tarefa</button>
-              </div>
-            </div>
-          </div>
-          <small>Demonstração com dados fictícios</small>
-        </div>
-        <a class="btn" href="/cadastro"
-          >Testar 7 dias grátis <svg aria-hidden="true"><use href="#arrow" /></svg
-        ></a>
-      </section>
-
       <section
         id="intimacoes"
         class="section notice-section"
@@ -443,11 +552,9 @@
         <div class="wrap notice-grid">
           <div class="copy">
             <span class="eyeline">Intimações · DJEN</span>
-            <h2 id="notice-title">Você leu o aviso. <em>A equipe já conferiu?</em></h2>
+            <h2 id="notice-title">“Alguém já conferiu <em>essa intimação?”</em></h2>
             <p>
-              Ler o aviso atualiza só a sua lista. Depois de conferir a publicação
-              na fonte oficial, marque a intimação como conferida. Ela sai das
-              pendências de toda a equipe.
+              A leitura é individual. Quando alguém confere a publicação na fonte oficial e marca a intimação como conferida na NEKA, a equipe inteira vê a atualização.
             </p>
             <a class="btn" href="#plataforma" id="tryNotice"
               >Testar com um exemplo <svg><use href="#arrow" /></svg
@@ -492,11 +599,9 @@
       <section class="wrap resources section" id="recursos">
         <div class="copy">
           <span class="eyeline">Recursos</span>
-          <h2>Do primeiro contato <em>ao próximo retorno.</em></h2>
+          <h2>O cliente ligou. <em>Onde paramos?</em></h2>
           <p>
-            Escolha suas áreas de atuação e defina quem pode acessar cada
-            seção. Cada pessoa usa uma conta individual e pode ativar a
-            verificação em duas etapas.
+            Abra o caso, localize o contrato e combine a data do retorno com o cliente. A equipe acompanha as tarefas e você escolhe quem pode acessar cada área do escritório.
           </p>
           <a class="arrow-link" href="/cadastro"
             >Testar 7 dias grátis <svg><use href="#arrow" /></svg
@@ -551,9 +656,9 @@
       <section class="pricing section" id="planos">
         <div class="wrap">
           <span class="eyeline">Planos e valores</span>
-          <h2>Os mesmos recursos <em>em todos os planos.</em></h2>
+          <h2>Seu escritório, <em>até cinco pessoas.</em></h2>
           <p>
-            Até cinco pessoas por escritório. Teste por 7 dias sem cartão.
+            Todos os planos incluem os mesmos recursos. Teste por 7 dias sem cartão.
             <br />Crie sua conta e escolha o plano e a forma de pagamento em
             <strong>Configurações → Assinatura</strong>.
           </p>
@@ -566,17 +671,17 @@
                 >
               </h3>
               <div class="price">
-                <strong>R$ 597,00</strong> no primeiro ano
+                <strong><span>12x de</span> R$ 49,75</strong><small>Total de R$ 597,00 no primeiro ano</small>
               </div>
               <p class="payment">
                 <svg aria-hidden="true"><use href="#credit-card" /></svg>
                 <span>
-                  <strong>Até 12x de R$ 49,75 sem juros no cartão de crédito</strong>
+                  <strong>Sem juros no cartão de crédito</strong>
                   À vista no cartão, Pix ou boleto.
                 </span>
               </p>
               <p class="savings">
-                Economize R$ 400 no primeiro ano em relação ao Anual.
+                <strong>Economize R$ 400</strong> no primeiro ano em relação ao Anual.
               </p>
               <p>Renovação por R$ 997,00 ao ano. No cartão, a renovação é manual.</p>
               <a class="btn" href="/cadastro"
@@ -586,14 +691,15 @@
             </article>
             <article>
               <h3>Anual</h3>
-              <div class="price"><strong>R$ 997,00</strong> por ano</div>
+              <div class="price"><strong><span>12x de</span> R$ 83,08</strong><small>Parcela aproximada · Total de R$ 997,00 por ano</small></div>
               <p class="payment">
                 <svg aria-hidden="true"><use href="#credit-card" /></svg>
                 <span>
-                  <strong>Até 12x sem juros no cartão de crédito</strong>
+                  <strong>Sem juros no cartão de crédito</strong>
                   À vista no cartão, Pix ou boleto.
                 </span>
               </p>
+              <p class="savings"><strong>Economize R$ 327,90</strong> em relação aos 12 primeiros meses do Mensal.</p>
               <p>Renovação pelo mesmo valor. No cartão, a renovação é manual.</p>
               <a class="btn outline" href="/cadastro"
                 >Criar conta grátis
@@ -686,6 +792,16 @@
             </p>
           </details>
           <details>
+            <summary>Posso retomar a análise de um processo?</summary>
+            <p>
+              Sim. A NIA analisa os PDFs no seu dispositivo. Se você decidir
+              salvar a memória do processo, a NEKA guarda no servidor sua nota,
+              perguntas e os trechos selecionados com o nome do arquivo e a página.
+              Essa memória é privada e vinculada à sua conta, ao escritório e
+              ao processo. Salvar a memória não envia uma cópia do PDF.
+            </p>
+          </details>
+          <details>
             <summary>Quais intimações aparecem na NEKA?</summary>
             <p>
               A NEKA busca intimações públicas no DJEN pela OAB e seccional ou
@@ -751,24 +867,18 @@
       </section>
       <section class="wrap closing">
         <div>
-          <h2>Qual é o próximo<br /><em>retorno de hoje?</em></h2>
+          <h2>Seu próximo processo pode começar <em>mais organizado.</em></h2>
           <a class="btn" href="/cadastro"
             >Testar 7 dias grátis <svg><use href="#arrow" /></svg
           ></a>
         </div>
-        <img
-          src="/neka-arcadas.svg"
-          alt=""
-          width="520"
-          height="300"
-          loading="lazy"
-        />
+        <div class="scene"><img src="/marketing/atrio.svg" width="640" height="570" alt="" loading="lazy"/></div>
       </section>
     </main>
     <footer>
       <div class="wrap">
         <a class="brand" href="#inicio" aria-label="NEKA, voltar ao início"
-          ><img src="/favicon.svg" width="28" height="28" alt="" />neka<span
+          ><img src="/neka.svg" width="28" height="28" alt="" />neka<span
             >.</span
           ></a
         ><small>© 2026 NEKA</small><a href="/termos.html">Termos de uso</a

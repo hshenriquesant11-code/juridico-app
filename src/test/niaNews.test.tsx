@@ -328,3 +328,21 @@ it.each(["quiet", "mobile"])(
     ).toBeVisible();
   },
 );
+
+it("abre o chat e encaminha para duas minutas sem expor atalhos de seções fechadas", async () => {
+  can.mockImplementation((s: string) => s === "documentos");
+  const user = userEvent.setup();
+  mount();
+  await user.click(button("Conversar com a NIA"));
+  expect(screen.queryByRole("button", { name: "Meu dia" })).toBeNull();
+  await user.click(button("Comparar minutas"));
+  expect(
+    screen.getByRole("link", { name: "Abrir NIA Documentos" }),
+  ).toHaveAttribute("href", "/documentos#nia-documentos");
+  expect(screen.queryByRole("link", { name: "Criar uma tarefa" })).toBeNull();
+  await user.click(button("Voltar"));
+  await user.click(button("Conversar com a NIA"));
+  expect(
+    screen.queryByRole("link", { name: "Abrir NIA Documentos" }),
+  ).toBeNull();
+});

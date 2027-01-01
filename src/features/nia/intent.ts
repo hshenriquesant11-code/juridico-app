@@ -1,14 +1,14 @@
 // Multinomial Naive Bayes with add-one smoothing and equal class priors.
 const corpus = {
   tarefas:
-    "tarefa tarefas tarefa agendar lembrete agenda compromisso afazer prazo pendencia pendencias",
+    "tarefa tarefas tarefa agendar lembrete agenda compromisso afazer prazo pendencia pendencias vencimento lembretes agendamento",
   documentos:
-    "documento documentos localizar arquivo arquivos pdf anexo anexos localizar documento pasta",
+    "documento documentos localizar arquivo arquivos pdf anexo anexos localizar documento pasta anexar digitalizado digitalizada",
   clientes: "cliente clientes cliente cadastrar cadastro pessoa contatos",
   leads: "lead leads lead prospect interessado origem captacao potencial",
   casos: "caso casos processo processos etapa andamento acao judicial",
   intimacoes:
-    "intimacao intimacoes publicacao publicacoes diario djen notificacao",
+    "intimacao intimacoes publicacao publicacoes diario djen notificacao intimado intimada intimados dje",
   financeiro:
     "financeiro gastos saldo receita despesas entradas saidas pagamento caixa lancamentos",
 };
@@ -26,7 +26,8 @@ const model = Object.entries(corpus).map(([topic, s]) => ({
 }));
 export function classify(q: string) {
   if (q.length > 180 || /[0-9@:/]/.test(q)) return null;
-  const tokens = [...new Set(words(q).filter((w) => vocab.has(w)))];
+  const terms = words(q);
+  const tokens = [...new Set(terms.filter((w) => vocab.has(w)))];
   if (!tokens.length) return null;
   const ranks = model
     .map(({ topic, tokens: sample }) => ({
