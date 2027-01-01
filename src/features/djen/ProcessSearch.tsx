@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useAuth } from "../../app/providers/useAuth";
 import { formatNpu, normalizeNpu } from "./number";
 import { Link } from "react-router-dom";
+class TooManyRequests extends Error {}
 type HistoryItem = {
   day: string;
   court: string | null;
@@ -55,12 +56,8 @@ export function ProcessSearch({
         "judicial-search",
         { body: { org, number: value } },
       );
-      if (error || !Array.isArray(data?.history))
-        throw Error(
-          error?.context?.status === 429
-            ? "Aguarde 30 segundos entre consultas."
-            : "O DJEN não respondeu à consulta. Tente novamente ou confira no portal oficial.",
-        );
+      if (error?.context?.status === 429) throw new TooManyRequests();
+      if (error || !Array.isArray(data?.history)) throw new Error();
       return data as Result;
     },
   });
@@ -163,7 +160,10 @@ export function ProcessSearch({
           </p>
           {search.isError && (
             <p role="alert">
-              {search.error.message} {official()}
+              {search.error instanceof TooManyRequests
+                ? "Aguarde 30 segundos entre consultas."
+                : "Não foi possível consultar o DJEN. Tente novamente ou confira no portal oficial."}{" "}
+              {official()}
             </p>
           )}
           {result && (

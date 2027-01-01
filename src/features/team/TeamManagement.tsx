@@ -1,3 +1,4 @@
+import { teamError } from "./teamError";
 import { SectionEditor } from "./SectionEditor";
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -62,8 +63,7 @@ const invitationStatusLabels: Record<TeamInvitation["status"], string> = {
 };
 
 function getClient() {
-  if (!supabase)
-    throw new Error("A conexão com o Supabase não está disponível.");
+  if (!supabase) throw new Error("Serviço de equipe indisponível.");
   return supabase;
 }
 
@@ -211,7 +211,7 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
       if (error) throw error;
       const result = data as CreatedInvitation | null;
       if (!result?.token || !result.invitation_id) {
-        throw new Error("O banco não retornou o link do convite.");
+        throw new Error("Link do convite indisponível.");
       }
       // O link fica disponível mesmo com o envio lento ou indisponível.
       // Mantemos o token no painel atual, fora do cache de mutações.
@@ -316,7 +316,7 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
     )
       return;
     creating.current = true;
-    setFeedback(null);
+    clearFeedback();
     createInvitationMutation.mutate(input);
   };
 
@@ -344,11 +344,26 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
   const inviteStatus = invitationsQuery.data?.find(
     (invitation) => invitation.id === createdInvite?.id,
   )?.status;
-  const mutationError =
-    createInvitationMutation.error ??
-    updateRoleMutation.error ??
-    removeMemberMutation.error ??
-    revokeInvitationMutation.error;
+  function clearFeedback() {
+    setFeedback(null);
+    for (const action of [
+      createInvitationMutation,
+      updateRoleMutation,
+      removeMemberMutation,
+      revokeInvitationMutation,
+    ])
+      if (action.isError) action.reset();
+  }
+  const inviteIssue = createInvitationMutation.isError
+    ? teamError(createInvitationMutation.error, "create")
+    : null;
+  const inviteFailure = inviteIssue && (
+    <p className="team-error" role="alert">
+      <span>{inviteIssue}</span>
+      {inviteIssue === "Sem autorização para convidar." &&
+        " Peça ao proprietário que confira sua função na equipe."}
+    </p>
+  );
 
   return (
     <section className="panel team-management-panel" id="equipe">
@@ -421,6 +436,7 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
                 : "Convidar por e-mail"}
             </button>
           </form>
+          {!createInvitationMutation.variables?.resendId && inviteFailure}
           <p className="team-security-note">
             Você pode revogar convites pendentes. Um novo convite para o mesmo
             endereço invalida o link anterior.
@@ -478,7 +494,7 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
         </p>
       ) : membersQuery.isError ? (
         <p className="team-error" role="alert">
-          {membersQuery.error.message}
+          {teamError(membersQuery.error, "members")}
         </p>
       ) : (membersQuery.data ?? []).length === 0 ? (
         <p className="team-muted">
@@ -534,12 +550,13 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
                       id={`team-role-${member.user_id}`}
                       value={member.role}
                       disabled={updateRoleMutation.isPending}
-                      onChange={(event) =>
+                      onChange={(event) => {
+                        clearFeedback();
                         updateRoleMutation.mutate({
                           userId: member.user_id,
                           role: event.target.value as EditableTeamRole,
-                        })
-                      }
+                        });
+                      }}
                     >
                       {actorRole === "owner" && (
                         <option value="admin">Administrador</option>
@@ -557,6 +574,7 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
                             `Remover ${displayName} do escritório ${organization?.name ?? ""}?`,
                           )
                         ) {
+                          clearFeedback();
                           removeMemberMutation.mutate(member.user_id);
                         }
                       }}
@@ -571,6 +589,16 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
         </div>
       )}
 
+      {updateRoleMutation.isError && (
+        <p className="team-error" role="alert">
+          {teamError(updateRoleMutation.error, "role")}
+        </p>
+      )}
+      {removeMemberMutation.isError && (
+        <p className="team-error" role="alert">
+          {teamError(removeMemberMutation.error, "remove")}
+        </p>
+      )}
       {canManageTeam && (
         <div className="team-invitations-section">
           <div className="team-section-heading">
@@ -591,7 +619,7 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
             <p className="team-muted">Carregando convites…</p>
           ) : invitationsQuery.isError ? (
             <p className="team-error" role="alert">
-              {invitationsQuery.error.message}
+              {teamError(invitationsQuery.error, "invitations")}
             </p>
           ) : (invitationsQuery.data ?? []).length === 0 ? (
             <p className="team-muted">Nenhum convite foi criado ainda.</p>
@@ -657,8 +685,10 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
                               window.confirm(
                                 `Revogar o convite de ${invitation.email}?`,
                               )
-                            )
+                            ) {
+                              clearFeedback();
                               revokeInvitationMutation.mutate(invitation.id);
+                            }
                           }}
                         >
                           Revogar
@@ -678,9 +708,10 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
           {feedback}
         </p>
       )}
-      {mutationError && (
+      {createInvitationMutation.variables?.resendId && inviteFailure}
+      {revokeInvitationMutation.isError && (
         <p className="team-error" role="alert">
-          {mutationError.message}
+          {teamError(revokeInvitationMutation.error, "revoke")}
         </p>
       )}
       {!canManageTeam && (
@@ -754,13 +785,9 @@ function InvitationPage() {
     },
   });
 
-  const errorMessage = acceptMutation.error?.message ?? "";
-  const friendlyError = errorMessage.includes("outro e-mail")
-    ? "Este convite foi enviado para outro endereço. Entre com a conta que usa o e-mail convidado."
-    : errorMessage.includes("expirou")
-      ? "Este convite expirou. Peça ao proprietário do escritório para gerar outro."
-      : errorMessage;
-
+  const friendlyError = acceptMutation.isError
+    ? teamError(acceptMutation.error, "accept")
+    : "";
   return (
     <main className="auth-page">
       <section

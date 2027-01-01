@@ -238,7 +238,9 @@ export function AskNia({
         setTurn({ ...approved, answer: first[topic] + " " + check[topic] });
     } catch {
       if (!ctl.signal.aborted)
-        setNotice("Consulta indisponível. Use os guias abaixo.");
+        setNotice(
+          "Não consegui consultar a ajuda agora. Confira sua conexão e tente novamente ou use os atalhos disponíveis.",
+        );
     } finally {
       if (!ctl.signal.aborted) setBusy(false);
     }

@@ -39,7 +39,7 @@ export function ProtectedRoute({ children }: { children?: ReactNode }) {
     return (
       <AccessStatus
         title="Conexão indisponível"
-        detail="Configure a URL e a chave pública do Supabase para acessar a plataforma."
+        detail="Atualize a página. Se o acesso continuar indisponível, fale com o suporte da NEKA."
       />
     );
   }

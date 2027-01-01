@@ -119,7 +119,7 @@ function authErrorMessage(error: unknown, fallback: string) {
     return "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.";
   }
   if (message.includes("supabase não configurado")) {
-    return "A conexão com o Supabase não está configurada. Verifique as variáveis locais.";
+    return "O acesso está indisponível. Atualize a página e, se o problema continuar, fale com o suporte.";
   }
   return fallback;
 }
@@ -171,13 +171,13 @@ function AuthLayout({
 function AuthNotConfigured() {
   return (
     <AuthLayout
-      eyebrow="CONFIGURAÇÃO NECESSÁRIA"
+      eyebrow="ACESSO À NEKA"
       title="Conexão indisponível"
-      description="O acesso ainda não pode ser iniciado porque a conexão com o Supabase não está configurada."
+      description="A NEKA não conseguiu iniciar o acesso à sua conta."
     >
       <p className="auth-notice auth-notice-error">
-        Confira VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY no arquivo
-        .env.local e reinicie o servidor.
+        Atualize a página. Se o problema continuar, fale com o suporte da NEKA.
+        Nunca compartilhe sua senha.
       </p>
     </AuthLayout>
   );

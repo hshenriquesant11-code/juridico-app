@@ -140,9 +140,13 @@ function Ledger({ org, userId }: { org: string; userId: string }) {
           );
           return;
         }
-        throw new Error(
-          "Não foi possível confirmar o lançamento. Tente novamente.",
-        );
+        if (error.code === "42501") {
+          setProblem(
+            "Seu acesso não permite registrar o lançamento. Confira a permissão de Financeiro com o responsável pelo escritório.",
+          );
+          return;
+        }
+        throw new Error();
       }
       setOpen(false);
       setSeries(crypto.randomUUID());
@@ -151,7 +155,7 @@ function Ledger({ org, userId }: { org: string; userId: string }) {
       await refresh();
     } catch {
       setProblem(
-        "Não foi possível confirmar o lançamento. Confira a lista antes de repetir.",
+        "Não foi possível confirmar o lançamento. Confira o mês do primeiro vencimento antes de repetir para evitar duplicidade.",
       );
       if (mounted.current) await refresh();
     } finally {
@@ -174,13 +178,19 @@ function Ledger({ org, userId }: { org: string; userId: string }) {
         .eq("settled", row.settled)
         .select("id")
         .maybeSingle();
+      if (error?.code === "42501") {
+        setProblem(
+          "Seu acesso não permite alterar a baixa. Confira a permissão de Financeiro com o responsável pelo escritório.",
+        );
+        return;
+      }
       if (error || !data) throw new Error();
       setNotice(
         `${row.settled ? "Baixa desfeita" : "Baixa registrada"}: ${settlementContext(row)}.`,
       );
     } catch {
       setProblem(
-        "Não foi possível confirmar a alteração. Confira o estado atual.",
+        "Não foi possível confirmar a alteração. Confira se a parcela aparece como paga antes de mudar a baixa novamente.",
       );
     } finally {
       if (mounted.current) await refresh();
