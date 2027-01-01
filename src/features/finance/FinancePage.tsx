@@ -231,7 +231,12 @@ function Ledger({ org, userId }: { org: string; userId: string }) {
           {open ? "Fechar formulário" : "Novo lançamento"}
         </button>
       </div>
-      {problem && <p role="alert">{problem}</p>}
+      {problem && (
+        <p role="alert">
+          {problem}
+          <span data-nia-recovery="" />
+        </p>
+      )}
       {notice && <p role="status">{notice}</p>}
       {open && (
         <form className="panel ledger-form" onSubmit={save}>
@@ -312,6 +317,7 @@ function Ledger({ org, userId }: { org: string; userId: string }) {
           <button onClick={() => void ledger.refetch()}>
             Tentar novamente
           </button>
+          <span data-nia-recovery="" />
         </div>
       ) : (
         <>

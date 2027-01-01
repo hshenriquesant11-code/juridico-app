@@ -121,6 +121,7 @@ function Connections({
     return (
       <p role="alert">
         Não foi possível comparar o conjunto. Tente menos documentos.
+        <span data-nia-recovery="" />
       </p>
     );
   const map = result.map;
@@ -129,6 +130,7 @@ function Connections({
       <p role="alert">
         Os números de processo divergem. Confira os arquivos antes de reunir as
         fontes.
+        <span data-nia-recovery="" />
       </p>
     );
   const timeline = (
@@ -421,7 +423,12 @@ function Questions({
           </button>
         )}
       </form>
-      {message && <p role="alert">{message}</p>}
+      {message && (
+        <p role="alert">
+          {message}
+          <span data-nia-recovery="" />
+        </p>
+      )}
       <div aria-live="polite">
         {turns.map((turn, i) => (
           <article key={turns.length - i}>

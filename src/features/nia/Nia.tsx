@@ -1,3 +1,5 @@
+import { usePageGuide } from "./usePageGuide";
+import { RecoveryGuide } from "./ContextHelp";
 import { AskNia } from "./AskNia";
 import { createPortal } from "react-dom";
 import { roam } from "./roam";
@@ -80,11 +82,17 @@ export default function Nia({
   org: string;
   account: string;
 }) {
-  const { can } = useSections();
+  const { can, manager } = useSections();
+
   const { pathname, key: page } = useLocation();
   const today = useTaskToday();
   const key = `neka.nia:${account}:${org}`;
   const [prefs, setPrefs] = useState(() => readPreferences(key));
+  const { target, answer, guideNow } = usePageGuide(
+    can,
+    manager,
+    prefs.display !== "off",
+  );
   const [open, setOpen] = useState(
     () =>
       prefs.display === "auto" &&
@@ -333,6 +341,9 @@ export default function Nia({
   if (!open)
     return (
       <>
+        {prefs.display === "auto" && (
+          <RecoveryGuide target={target} answer={answer} />
+        )}
         {companion}
         <button
           className="nia-reopen"
@@ -459,6 +470,12 @@ export default function Nia({
           <>
             <h2>{prefs.introDone ? "Como posso ajudar?" : "Oi, sou a NIA!"}</h2>
 
+            {guideNow && (
+              <details className="nia-access" key={page}>
+                <summary>{guideNow.question}</summary>
+                <p>{guideNow.answer}</p>
+              </details>
+            )}
             <div className="nia-actions">
               <button
                 type="button"
@@ -571,6 +588,7 @@ export default function Nia({
               deste painel.
             </p>
             <AskNia
+              guideNow={guideNow}
               key={key}
               org={org}
               can={can}
@@ -689,6 +707,9 @@ export default function Nia({
   );
   return (
     <>
+      {prefs.display === "auto" && (
+        <RecoveryGuide target={target} answer={answer} />
+      )}
       {companion}
       {assistant}
     </>

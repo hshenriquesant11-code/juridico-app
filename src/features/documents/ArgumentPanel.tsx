@@ -70,7 +70,12 @@ export function Draft({ link, route }: { link: Material; route: Route }) {
           <p>{text}</p>
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert">
+          {error}
+          <span data-nia-recovery="" />
+        </p>
+      )}
       {busy ? (
         <button
           type="button"
@@ -244,23 +249,27 @@ function Findings({
         <p role="alert">
           Os PDFs citam números de processo distintos, sem coincidência. Separei
           os argumentos e suspendi o cruzamento. Confira os arquivos.
+          <span data-nia-recovery="" />
         </p>
       ) : map.multiple ? (
         <p role="alert">
           Há mais de um número de processo no texto. Confirme o vínculo de cada
           trecho.
+          <span data-nia-recovery="" />
         </p>
       ) : null}
       {map.omitted && (
         <p role="alert">
           Há frases longas. Só os primeiros 900 caracteres de cada uma entraram
           no mapa. Confira o contexto.
+          <span data-nia-recovery="" />
         </p>
       )}
       {map.truncated && (
         <p role="alert">
           Leitura parcial. Limite de 1.600 trechos distintos por PDF. Divida os
           arquivos para ampliar a análise.
+          <span data-nia-recovery="" />
         </p>
       )}
       {!map.points.length ? (
@@ -458,6 +467,7 @@ function Analysis({
     return (
       <p role="alert">
         Não foi possível criar o mapa. Tente novamente com PDFs menores.
+        <span data-nia-recovery="" />
       </p>
     );
   return (

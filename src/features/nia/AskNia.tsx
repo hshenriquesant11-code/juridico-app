@@ -31,11 +31,13 @@ type Turn = {
   generated?: string;
 };
 export function AskNia({
+  guideNow,
   org,
   can,
   summary,
   documents,
 }: {
+  guideNow?: { question: string; answer: string };
   summary?: (week: boolean) => ReactNode;
   documents?: ReactNode;
   org: string;
@@ -43,8 +45,14 @@ export function AskNia({
 }) {
   const [q, setQ] = useState(""),
     [busy, setBusy] = useState(false),
-    [notice, setNotice] = useState(""),
+    [message, setNotice] = useState<string | { tip: string }>(""),
     [turn, setTurn] = useState<Turn>();
+  const notice =
+    typeof message === "string"
+      ? message
+      : message.tip === guideNow?.answer
+        ? message.tip
+        : "";
   const [history, setHistory] = useState<Turn[]>([]);
   const [context, setContext] = useState<"day" | "week" | "docs" | "memory">();
   const agenda =
@@ -114,6 +122,12 @@ export function AskNia({
       }
     }
   }
+  function showGuide(answer: string) {
+    if (previous) setHistory((items) => [...items.slice(-4), previous]);
+    setTurn(undefined);
+    setContext(undefined);
+    setNotice({ tip: answer });
+  }
   async function ask() {
     if (busy || mode === "loading") return;
     const normalized = q
@@ -122,6 +136,18 @@ export function AskNia({
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .replace(/[?!.]+$/, "");
+    if (
+      guideNow &&
+      (/^(me ajuda|o que (faco|fazer) (agora|aqui)|como (uso|funciona) (isso|esta tela|essa tela)|estou perdido|estou perdida)$/.test(
+        normalized,
+      ) ||
+        (!previous && normalized === "e agora") ||
+        q.trim() === guideNow.question)
+    ) {
+      setQ("");
+      showGuide(guideNow.answer);
+      return;
+    }
     const follow =
       /^(e depois|e agora|qual o primeiro passo|por onde comeco|o que conferir|pode simplificar|explique melhor|nao entendi|como assim|mais simples|passo a passo)$/;
     if (/\b(prazo|prazos|vencimento)\b/.test(normalized)) {
@@ -253,6 +279,19 @@ export function AskNia({
         void ask();
       }}
     >
+      {guideNow && (
+        <div className="nia-actions">
+          <button
+            type="button"
+            disabled={busy || mode === "loading"}
+            onClick={() => {
+              showGuide(guideNow.answer);
+            }}
+          >
+            {guideNow.question}
+          </button>
+        </div>
+      )}
       {history.some((item) => can(item.topic)) && (
         <details className="nia-transcript">
           <summary>Mensagens anteriores</summary>

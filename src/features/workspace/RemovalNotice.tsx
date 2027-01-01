@@ -75,6 +75,7 @@ export function RemovalNotice({
       <button type="button" className="text-button" onClick={close}>
         {reason && client ? "Manter inativo" : "Fechar aviso"}
       </button>
+      <span data-nia-recovery={reason ?? ""} />
     </div>
   );
 }

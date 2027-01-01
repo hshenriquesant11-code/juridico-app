@@ -84,6 +84,7 @@ export function ProcessNotebook({
             <p role="alert">
               O número do cadastro diverge do PDF. Confira o processo antes de
               continuar.
+              <span data-nia-recovery="" />
             </p>
           )}
           {item && ok && (
@@ -151,6 +152,7 @@ function Notebook({ scope, input }: { scope: Scope; input?: Input }) {
         <button type="button" onClick={retry}>
           Tentar de novo
         </button>
+        <span data-nia-recovery="" />
       </p>
     );
   const old = saved?.payload;
@@ -361,6 +363,7 @@ function Notebook({ scope, input }: { scope: Scope; input?: Input }) {
           <button type="button" onClick={retry}>
             Descartar edições e recarregar
           </button>
+          <span data-nia-recovery="" />
         </p>
       )}
       <p role="status">{busy ? "Aguarde…" : message}</p>

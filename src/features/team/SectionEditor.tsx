@@ -68,6 +68,7 @@ export function SectionEditor({
             <p role="alert">
               Não foi possível carregar as permissões.{" "}
               <button onClick={() => void q.refetch()}>Tentar novamente</button>
+              <span data-nia-recovery="team" />
             </p>
           ) : (
             <>
@@ -111,7 +112,10 @@ export function SectionEditor({
               </button>
               {save.isSuccess && <p role="status">Permissões salvas.</p>}
               {save.isError && (
-                <p role="alert">{teamError(save.error, "sections")}</p>
+                <p role="alert">
+                  {teamError(save.error, "sections")}
+                  <span data-nia-recovery="team" />
+                </p>
               )}
             </>
           )}

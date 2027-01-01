@@ -168,6 +168,7 @@ export function CaseCheck({ caseId }: { caseId: string }) {
           <p role="alert">
             Confira o histórico antes de tentar novamente. Não foi possível
             confirmar o registro.
+            <span data-nia-recovery="" />
           </p>
         )}
       </form>

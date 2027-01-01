@@ -10,6 +10,7 @@ import {
 import { useTaskToday } from "./useTaskToday";
 import { useDjenTaskLinks } from "../djen/useDjenTaskLinks";
 import "./taskFilters.css";
+import "./recordActions.css";
 import { Conversions, type FunnelDay } from "./Conversions";
 import { ClientProfile, LinkedClient } from "./ClientProfile";
 import { useSections } from "../../app/providers/useSections";
@@ -155,6 +156,7 @@ function ErrorState({
       <button className="text-button" type="button" onClick={onRetry}>
         Tentar novamente
       </button>
+      <span data-nia-recovery="load" />
     </div>
   );
 }
@@ -164,6 +166,7 @@ function ErrorMessage({ error }: { error: Error | null }) {
   return (
     <p className="mt-3 text-sm text-red-700" role="alert">
       {operationError(error)}
+      <span data-nia-recovery="" />
     </p>
   );
 }
@@ -214,9 +217,15 @@ function clientActions(id: string, can: ReturnType<typeof useSections>["can"]) {
   const search = new URLSearchParams({ cliente: id }).toString();
   return (
     <>
-      {can("casos") && <Link to={`/casos?${search}`}>Novo caso</Link>}
+      {can("casos") && (
+        <Link to={`/casos?${search}`}>
+          <Icon name="plus" size={16} /> Novo caso
+        </Link>
+      )}
       {can("documentos") && (
-        <Link to={`/documentos?${search}`}>Enviar documento</Link>
+        <Link to={`/documentos?${search}`}>
+          <Icon name="documents" size={16} /> Enviar documento
+        </Link>
       )}
     </>
   );
@@ -326,7 +335,7 @@ export function LeadsPage() {
         }
       />
       {originClient && (
-        <div className="task-selection">
+        <div className="task-selection record-actions record-context">
           <span>Lead de origem do cliente</span>
           <button
             className="text-button"
@@ -352,7 +361,7 @@ export function LeadsPage() {
             Lead convertido em cliente
             {convertedLead && ` · ${convertedLead.name}`}
           </strong>
-          <div className="office-actions">
+          <div className="office-actions record-actions">
             <Link
               to={`/clientes?cliente=${encodeURIComponent(convertMutation.data)}`}
             >
@@ -490,7 +499,7 @@ export function LeadsPage() {
                     </td>
                     {(canConvert || manager) && (
                       <td data-label="Ações">
-                        <div className="office-actions">
+                        <div className="office-actions record-actions">
                           {canConvert &&
                             lead.status === "converted" &&
                             lead.converted_client_id && (
@@ -521,7 +530,7 @@ export function LeadsPage() {
                             )}
                           {manager && (
                             <button
-                              className="text-button text-red-700"
+                              className="record-danger"
                               type="button"
                               disabled={
                                 removeMutation.isPending ||
@@ -535,7 +544,7 @@ export function LeadsPage() {
                                   removeMutation.mutate(lead.id);
                               }}
                             >
-                              Excluir
+                              <Icon name="trash" size={16} /> Excluir
                             </button>
                           )}
                         </div>
@@ -664,7 +673,7 @@ export function ClientsPage() {
         clients.some((x) => x.id === saved) && (
           <div className="office-profile" role="status">
             <strong>Ficha salva. Qual é o próximo passo?</strong>
-            <div className="office-actions">
+            <div className="office-actions record-actions">
               {clientActions(saved, can)}
               <button className="text-button" onClick={() => savedId("")}>
                 Fechar
@@ -676,7 +685,7 @@ export function ClientsPage() {
       <div className="panel feature-panel">
         <div className="feature-toolbar">
           {selectedId ? (
-            <div className="office-actions">
+            <div className="office-actions record-actions">
               <strong>Cliente selecionado</strong>
               <Link to="/clientes" replace>
                 Ver todos os clientes
@@ -740,7 +749,7 @@ export function ClientsPage() {
                       </span>
                     </td>
                     <td data-label="Ações">
-                      <div className="office-actions">
+                      <div className="office-actions record-actions">
                         <button
                           className="text-button"
                           type="button"
@@ -753,61 +762,67 @@ export function ClientsPage() {
                         </button>
                         {clientActions(client.id, can)}
                       </div>
-                      <details className="office-more">
-                        <summary>Gerenciar cadastro</summary>
-                        <button
-                          type="button"
-                          disabled={
-                            statusMutation.isPending || removeMutation.isPending
-                          }
-                          onClick={() => {
-                            if (
-                              client.status === "active" &&
-                              !window.confirm(
-                                "Inativar " +
-                                  client.full_name +
-                                  "? A ficha será mantida e poderá ser reativada.",
-                              )
-                            )
-                              return;
-                            removeMutation.reset();
-                            statusMutation.mutate({
-                              id: client.id,
-                              status:
-                                client.status === "active"
-                                  ? "inactive"
-                                  : "active",
-                            });
-                          }}
-                        >
-                          {client.status === "active"
-                            ? "Inativar cliente"
-                            : "Reativar cliente"}
-                        </button>
-                        {manager && client.status === "inactive" && (
+                      <details className="record-manage">
+                        <summary>
+                          <Icon name="chevron" size={16} /> Gerenciar cadastro
+                        </summary>
+                        <div className="record-actions">
                           <button
-                            className="text-red-700"
-                            disabled={
-                              removeMutation.isPending ||
-                              statusMutation.isPending
-                            }
                             type="button"
+                            disabled={
+                              statusMutation.isPending ||
+                              removeMutation.isPending
+                            }
                             onClick={() => {
                               if (
-                                window.confirm(
-                                  "Excluir permanentemente a ficha de " +
+                                client.status === "active" &&
+                                !window.confirm(
+                                  "Inativar " +
                                     client.full_name +
-                                    " e seus dados de identificação? Esta ação não pode ser desfeita.",
+                                    "? A ficha será mantida e poderá ser reativada.",
                                 )
-                              ) {
-                                statusMutation.reset();
-                                removeMutation.mutate(client.id);
-                              }
+                              )
+                                return;
+                              removeMutation.reset();
+                              statusMutation.mutate({
+                                id: client.id,
+                                status:
+                                  client.status === "active"
+                                    ? "inactive"
+                                    : "active",
+                              });
                             }}
                           >
-                            Excluir definitivamente
+                            {client.status === "active"
+                              ? "Inativar cliente"
+                              : "Reativar cliente"}
                           </button>
-                        )}
+                          {manager && client.status === "inactive" && (
+                            <button
+                              className="record-danger"
+                              disabled={
+                                removeMutation.isPending ||
+                                statusMutation.isPending
+                              }
+                              type="button"
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    "Excluir permanentemente a ficha de " +
+                                      client.full_name +
+                                      " e seus dados de identificação? Esta ação não pode ser desfeita.",
+                                  )
+                                ) {
+                                  statusMutation.reset();
+                                  removeMutation.mutate(client.id);
+                                }
+                              }}
+                            >
+                              <Icon name="trash" size={16} /> Excluir
+                              definitivamente
+                            </button>
+                          )}
+                        </div>
                       </details>
                     </td>
                   </tr>
@@ -1100,7 +1115,7 @@ export function CasesPage() {
       )}
       <div className="panel feature-panel">
         {linkedClient && (
-          <div className="task-selection">
+          <div className="task-selection record-actions record-context">
             <span>
               Casos vinculados ·{" "}
               {clientById.get(linkedClient)?.full_name ?? "Cliente selecionado"}
@@ -1117,10 +1132,10 @@ export function CasesPage() {
               Ver todos os casos
             </button>
             <Link
-              className="text-button"
+              className="record-back"
               to={"/clientes?cliente=" + encodeURIComponent(linkedClient)}
             >
-              Voltar ao cliente
+              <Icon name="arrow" size={16} /> Voltar ao cliente
             </Link>
           </div>
         )}
@@ -1197,7 +1212,7 @@ export function CasesPage() {
                       {clientById.get(item.client_id)?.full_name ??
                         "Cliente indisponível"}
                       <LinkedClient client={clientById.get(item.client_id)} />
-                      <div className="office-actions">
+                      <div className="office-actions record-actions case-attachments">
                         {can("documentos") && canViewClients && (
                           <Link
                             to={
@@ -1207,7 +1222,7 @@ export function CasesPage() {
                               item.id
                             }
                           >
-                            Anexar documento
+                            <Icon name="documents" size={16} /> Anexar documento
                           </Link>
                         )}
                         {can("intimacoes") &&
@@ -1258,7 +1273,7 @@ export function CasesPage() {
                     {manager && (
                       <td data-label="Ações">
                         <button
-                          className="text-button text-red-700"
+                          className="record-danger"
                           type="button"
                           disabled={
                             removeMutation.isPending || stageMutation.isPending
@@ -1274,7 +1289,7 @@ export function CasesPage() {
                             }
                           }}
                         >
-                          Excluir
+                          <Icon name="trash" size={16} /> Excluir
                         </button>
                       </td>
                     )}
@@ -1582,6 +1597,7 @@ export function TasksPage() {
           {invalidLink && (
             <p role="alert">
               O vínculo mudou. Selecione o cliente e o caso novamente.
+              <span data-nia-recovery="" />
             </p>
           )}
           <div className="flex gap-3 md:col-span-2">
@@ -1662,7 +1678,7 @@ export function TasksPage() {
         </label>
       </div>
       {selection || periodFilters.includes(filter) ? (
-        <div className="task-selection">
+        <div className="task-selection record-actions record-context">
           <span>
             {viaCase
               ? "Tarefas vinculadas ao caso"
@@ -1694,6 +1710,7 @@ export function TasksPage() {
           >
             Tentar novamente
           </button>
+          <span data-nia-recovery="" />
         </div>
       )}
       <div className="panel feature-panel task-page-list">
@@ -1836,6 +1853,7 @@ export function TasksPage() {
                         <span role="alert">
                           Não foi possível confirmar a data. Atualize a lista
                           para conferir.
+                          <span data-nia-recovery="" />
                         </span>
                       )}
                     </form>
@@ -1959,6 +1977,7 @@ function PracticeAreasSettingsPanel() {
             areasQuery.error,
             "Não foi possível consultar as especialidades. Atualize a página.",
           )}
+          <span data-nia-recovery="" />
         </p>
       ) : (
         <div className="practice-areas-list">
@@ -2004,6 +2023,7 @@ function PracticeAreasSettingsPanel() {
       {areaMutation.error && (
         <p className="documents-alert" role="alert">
           {operationError(areaMutation.error)}
+          <span data-nia-recovery="" />
         </p>
       )}
       <p className="practice-areas-footnote">
