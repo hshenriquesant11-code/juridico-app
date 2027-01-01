@@ -1,3 +1,4 @@
+import { AccessGuide } from "../nia/ContextHelp";
 import { teamError } from "./teamError";
 import { SectionEditor } from "./SectionEditor";
 import { useRef, useState, type FormEvent } from "react";
@@ -362,6 +363,7 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
       <span>{inviteIssue}</span>
       {inviteIssue === "Sem autorização para convidar." &&
         " Peça ao proprietário que confira sua função na equipe."}
+      <span data-nia-recovery="team" />
     </p>
   );
 
@@ -495,6 +497,7 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
       ) : membersQuery.isError ? (
         <p className="team-error" role="alert">
           {teamError(membersQuery.error, "members")}
+          <span data-nia-recovery="team" />
         </p>
       ) : (membersQuery.data ?? []).length === 0 ? (
         <p className="team-muted">
@@ -592,11 +595,13 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
       {updateRoleMutation.isError && (
         <p className="team-error" role="alert">
           {teamError(updateRoleMutation.error, "role")}
+          <span data-nia-recovery="team" />
         </p>
       )}
       {removeMemberMutation.isError && (
         <p className="team-error" role="alert">
           {teamError(removeMemberMutation.error, "remove")}
+          <span data-nia-recovery="team" />
         </p>
       )}
       {canManageTeam && (
@@ -620,6 +625,7 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
           ) : invitationsQuery.isError ? (
             <p className="team-error" role="alert">
               {teamError(invitationsQuery.error, "invitations")}
+              <span data-nia-recovery="team" />
             </p>
           ) : (invitationsQuery.data ?? []).length === 0 ? (
             <p className="team-muted">Nenhum convite foi criado ainda.</p>
@@ -712,6 +718,7 @@ function OfficeTeam({ organization }: { organization: OrganizationSummary }) {
       {revokeInvitationMutation.isError && (
         <p className="team-error" role="alert">
           {teamError(revokeInvitationMutation.error, "revoke")}
+          <span data-nia-recovery="team" />
         </p>
       )}
       {!canManageTeam && (
@@ -810,6 +817,7 @@ function InvitationPage() {
             este convite.
           </p>
         </div>
+        <AccessGuide />
         {loading ? (
           <p className="team-muted" role="status">
             Verificando sua sessão…
@@ -818,10 +826,12 @@ function InvitationPage() {
           <p className="team-error" role="alert">
             Não foi possível validar a conexão. Atualize a página e tente
             novamente.
+            <span data-nia-recovery="team" />
           </p>
         ) : !token ? (
           <p className="team-error" role="alert">
             O link está incompleto. Solicite um novo convite ao escritório.
+            <span data-nia-recovery="team" />
           </p>
         ) : acceptMutation.isSuccess && user ? (
           <div className="team-accepted-state" role="status">
@@ -891,6 +901,7 @@ function InvitationPage() {
             {friendlyError && (
               <p className="team-error" role="alert">
                 {friendlyError}
+                <span data-nia-recovery="team" />
               </p>
             )}
           </div>

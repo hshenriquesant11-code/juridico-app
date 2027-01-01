@@ -145,6 +145,7 @@ export function DashboardPage() {
           <button className="text-button" onClick={() => void refetch()}>
             Tentar novamente
           </button>
+          <span data-nia-recovery="" />
         </div>
       )}
 
@@ -229,6 +230,7 @@ export function DashboardPage() {
               {taskMutation.isError && (
                 <p className="dashboard-task-error" role="alert">
                   Não foi possível concluir a tarefa. Tente novamente.
+                  <span data-nia-recovery="" />
                 </p>
               )}
               <div className="task-list">

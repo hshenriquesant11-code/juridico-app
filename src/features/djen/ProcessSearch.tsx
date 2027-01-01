@@ -164,6 +164,7 @@ export function ProcessSearch({
                 ? "Aguarde 30 segundos entre consultas."
                 : "Não foi possível consultar o DJEN. Tente novamente ou confira no portal oficial."}{" "}
               {official()}
+              <span data-nia-recovery="" />
             </p>
           )}
           {result && (

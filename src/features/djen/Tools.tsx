@@ -91,6 +91,7 @@ export function BarForm() {
         {add.isError && (
           <p role="alert">
             Falha no cadastro. Verifique se essa inscrição já está na lista.
+            <span data-nia-recovery="" />
           </p>
         )}
         {add.isSuccess && (
@@ -274,6 +275,7 @@ export function OfficeTools({
                 <p role="alert">
                   Operação indisponível. Confira suas permissões e o limite de
                   consultas.
+                  <span data-nia-recovery="" />
                 </p>
               )}
               {moves.data?.length === 0 && (

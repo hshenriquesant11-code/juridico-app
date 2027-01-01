@@ -138,7 +138,10 @@ export function NiaDocuments({
           salvar na memória do processo.
         </p>
         {error ? (
-          <p role="alert">{error}</p>
+          <p role="alert">
+            {error}
+            <span data-nia-recovery="pdf" />
+          </p>
         ) : !report ? (
           <p role="status">{status}</p>
         ) : (
@@ -153,18 +156,21 @@ export function NiaDocuments({
               <p role="alert">
                 Sem texto detectado. Use o OCR nas páginas{" "}
                 {report.skipped.join(", ")}.
+                <span data-nia-recovery="pdf" />
               </p>
             )}
             {report.failed.length > 0 && (
               <p role="alert">
                 Leitura incompleta. Falha nas páginas {report.failed.join(", ")}
                 .
+                <span data-nia-recovery="pdf" />
               </p>
             )}
             {report.thin.length > 0 && (
               <p role="alert">
                 Texto curto ou possivelmente incompleto nas páginas{" "}
                 {report.thin.join(", ")}.
+                <span data-nia-recovery="pdf" />
               </p>
             )}
             {report.source && (
@@ -194,6 +200,7 @@ export function NiaDocuments({
               <p role="alert">
                 Baixa confiança no OCR das páginas {report.uncertain.join(", ")}
                 .
+                <span data-nia-recovery="pdf" />
               </p>
             ) : null}
             <p className="nia-advisory">

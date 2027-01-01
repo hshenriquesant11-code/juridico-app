@@ -160,7 +160,12 @@ export function PushInbox({ cases, watches, onSave }: Props) {
           </div>
         </form>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert">
+          {error}
+          <span data-nia-recovery="" />
+        </p>
+      )}
       {result && <p role="status">{result}</p>}
     </details>
   );

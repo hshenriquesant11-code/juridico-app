@@ -651,6 +651,7 @@ export function DocumentsPage() {
               Atualizar vínculos e lista
             </button>
           )}
+          <span data-nia-recovery="" />
         </div>
       )}
       {(canViewClients && clientsQuery.isError) ||
@@ -658,6 +659,7 @@ export function DocumentsPage() {
         <p className="documents-alert" role="alert">
           Não foi possível carregar os dados vinculados aos documentos. Atualize
           a página.
+          <span data-nia-recovery="" />
         </p>
       ) : null}
       {documentsQuery.isError ? (
@@ -673,6 +675,7 @@ export function DocumentsPage() {
           >
             {documentsQuery.isFetching ? "Atualizando…" : "Atualizar lista"}
           </button>
+          <span data-nia-recovery="" />
         </div>
       ) : uploadMutation.isSuccess ? (
         <p className="mb-3 text-sm" role="status">
@@ -796,6 +799,7 @@ export function DocumentsPage() {
                           >
                             Atualizar lista
                           </button>
+                          <span data-nia-recovery="" />
                         </div>
                       )}
                     {canViewClients && (

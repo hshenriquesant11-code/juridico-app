@@ -225,6 +225,7 @@ export function NewLeadPage() {
           <p role="alert" className="text-sm text-red-700">
             Não foi possível salvar o contato. Confira os dados e tente
             novamente.
+            <span data-nia-recovery="" />
           </p>
         )}
 

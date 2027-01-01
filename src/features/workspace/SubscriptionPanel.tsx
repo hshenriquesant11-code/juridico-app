@@ -478,6 +478,7 @@ export function SubscriptionPanel() {
                 {subscriptionStatus === "error"
                   ? "Não foi possível verificar a assinatura."
                   : "Não foi possível identificar o tipo de acesso do escritório."}
+                <span data-nia-recovery="billing" />
               </p>
               {missingLinkNotice}
               <button
@@ -712,6 +713,7 @@ export function SubscriptionPanel() {
             <div className="billing-feedback billing-error" role="alert">
               <strong>Não foi possível iniciar a contratação.</strong>
               <p>{checkoutHint(checkoutMutation.error.message)}</p>
+              <span data-nia-recovery="billing" />
             </div>
           )}
 
@@ -777,6 +779,7 @@ export function SubscriptionPanel() {
                   {check === "error" && (
                     <p role="alert">
                       Não foi possível verificar a ativação. Tente novamente.
+                      <span data-nia-recovery="billing" />
                     </p>
                   )}
                 </>
