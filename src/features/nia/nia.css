@@ -637,10 +637,10 @@ body:has(dialog[open], [aria-modal="true"], [role="dialog"]:not([hidden]))
   image-rendering: pixelated;
   pointer-events: none;
 }
-.nia-companion[data-walking] nia-walk {
+.nia-companion[data-walking] nia-walk:not([data-ready]) {
   visibility: hidden;
 }
-.nia-companion[data-walking] .nia-stride {
+.nia-companion[data-walking] nia-walk:not([data-ready]) + .nia-stride {
   display: block;
 }
 .nia-companion[data-facing="left"] .nia-stride {

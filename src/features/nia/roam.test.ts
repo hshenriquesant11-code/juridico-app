@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { confine, covers, pathPoint, roam } from "./roam";
+import {
+  confine,
+  covers,
+  intersects,
+  pathPoint,
+  roam,
+  walkDuration,
+} from "./roam";
 
 describe("Percurso livre da NIA", () => {
   let character: HTMLButtonElement;
@@ -48,18 +55,38 @@ describe("Percurso livre da NIA", () => {
     vi.restoreAllMocks();
     document.body.replaceChildren();
   });
-  it("conserva a posição na tela, suaviza o salto e protege as ações", () => {
+  it("conserva a posição na tela, mantém o passo linear e protege as ações", () => {
     const origin = { x: 10, y: 400 },
       dest = { x: 400, y: 100 };
     expect(pathPoint(origin, dest, 0)).toEqual(origin);
     expect(pathPoint(origin, dest, 1)).toEqual(dest);
-    expect(pathPoint(origin, dest, 0.5).y).toBeLessThan(250);
+    expect(pathPoint(origin, dest, 0.5)).toEqual({ x: 205, y: 250 });
     expect(confine({ x: 989, y: -30 }, 60, 55, 320, 760)).toEqual({
       x: 260,
       y: 0,
     });
     expect(covers(origin, 80, 70, new DOMRect(90, 410, 48, 40))).toBe(true);
     expect(covers(dest, 80, 70, new DOMRect(90, 410, 48, 40))).toBe(false);
+  });
+  it("mantém os 52 pixels do sprite por segundo inclusive em telas largas", () => {
+    expect(walkDuration(52, 56)).toBe(1000);
+    expect(walkDuration(65, 70)).toBe(1000);
+    expect(walkDuration(1300, 70)).toBe(20000);
+    const positions: number[] = [];
+    walker.addEventListener("nia-step", (e) =>
+      positions.push(Math.abs((e as CustomEvent<number>).detail)),
+    );
+    vi.advanceTimersByTime(3300);
+    expect(positions.at(-1)).toBeGreaterThan(102);
+    expect(positions.at(-1)).toBeLessThanOrEqual(104);
+  });
+  it("detecta obstáculos estreitos em trajetos longos nos dois sentidos", () => {
+    const a = { x: 0, y: 168 },
+      b = { x: 1280, y: 168 },
+      r = new DOMRect(539, 149, 2, 36);
+    expect(intersects(a, b, 64, 56, r)).toBe(true);
+    expect(intersects(b, a, 64, 56, r)).toBe(true);
+    expect(intersects({ ...a, y: 28 }, { ...b, y: 28 }, 64, 56, r)).toBe(false);
   });
   it("sai do painel, faz passos em direção ao calendário, reage e pode ser chamada de volta", () => {
     const origin = point(),
@@ -69,15 +96,29 @@ describe("Percurso livre da NIA", () => {
     walker.addEventListener("nia-cue", (ev) =>
       cues.push((ev as CustomEvent<string>).detail),
     );
-    vi.advanceTimersByTime(5700);
+    vi.advanceTimersByTime(15500);
     expect(steps.mock.calls.length).toBeGreaterThan(10);
     expect(point()).not.toEqual(origin);
     expect(cues).toContain("day");
     expect(character).not.toHaveAttribute("data-yield");
     walker.dispatchEvent(new CustomEvent("nia-call"));
-    vi.advanceTimersByTime(4400);
+    vi.advanceTimersByTime(14500);
     expect(point()).toEqual(origin);
     expect(cues.at(-1)).toBe("hello");
+  });
+  it("aproxima-se do alvo de orientação sem cobrir o botão", () => {
+    const cues: string[] = [];
+    walker.addEventListener("nia-cue", (e) =>
+      cues.push((e as CustomEvent<string>).detail),
+    );
+    walker.dispatchEvent(
+      new CustomEvent("nia-guide", {
+        detail: document.querySelector("main button"),
+      }),
+    );
+    vi.advanceTimersByTime(9000);
+    expect(cues).toContain("guide");
+    expect(character).not.toHaveAttribute("data-yield");
   });
   it("arrastar não abre a conversa e ela não rouba o clique sobre uma ação", () => {
     const click = vi.fn();

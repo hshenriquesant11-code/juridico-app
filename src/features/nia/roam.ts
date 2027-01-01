@@ -38,23 +38,45 @@ export function covers(p: Point, w: number, h: number, rect: DOMRect) {
   );
 }
 
-// Place the feet on the chosen spot. Higher steps turn into a little hop,
-// with zero vertical offset at both ends and a slower arrival.
+// Coordinates and stride are in the same 64 × 56 sprite space as the landing page.
+export const walkDuration = (length: number, height: number) =>
+  (1000 * length * 56) / (52 * Math.max(1, height));
+
 export function pathPoint(a: Point, b: Point, t: number) {
-  const u = t * t * (3 - 2 * t);
-  const lift = Math.min(2, Math.abs(b.y - a.y) * 0.02);
-  return {
-    x: a.x + (b.x - a.x) * u,
-    y: a.y + (b.y - a.y) * u - 4 * u * (1 - u) * lift,
-  };
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+}
+
+// Expand obstacles by the character footprint; test every point on the
+// segment, including corners where sampling at fixed intervals would miss.
+export function intersects(
+  a: Point,
+  b: Point,
+  w: number,
+  h: number,
+  r: DOMRect,
+) {
+  let lo = 0,
+    hi = 1;
+  function axis(origin: number, delta: number, min: number, max: number) {
+    if (!delta) return origin > min && origin < max;
+    const enter = (min - origin) / delta,
+      exit = (max - origin) / delta;
+    lo = Math.max(lo, Math.min(enter, exit));
+    hi = Math.min(hi, Math.max(enter, exit));
+    return lo < hi;
+  }
+  return (
+    axis(a.x, b.x - a.x, r.left - w - 4, r.right + 4) &&
+    axis(a.y, b.y - a.y, r.top - h - 4, r.bottom + 4)
+  );
 }
 
 export function roam(actor: HTMLElement) {
   const body = actor.parentElement!;
   const legs = body.querySelectorAll<SVGGElement>("[data-leg]");
-  let phase = 0,
-    lastStep = 0;
+  let phase = 0;
   function plantFeet() {
+    if (actor.hasAttribute("data-ready")) return;
     legs.forEach((leg, i) => {
       const angle = phase + (i ? Math.PI : 0);
       const x = i ? 4 : 0;
@@ -81,7 +103,8 @@ export function roam(actor: HTMLElement) {
   let writing: DOMRect[] = [];
   let p: Point = { x: 0, y: 0 };
   let trip:
-    { from: Point; to: Stop; start: number; duration: number } | undefined;
+    | { from: Point; to: Stop; start: number; duration: number; final?: Stop }
+    | undefined;
   let drag: { id: number; dx: number; dy: number; start: Point } | undefined;
   let moved = false;
   let timer = 0,
@@ -113,7 +136,7 @@ export function roam(actor: HTMLElement) {
         .filter(inside);
     obstacles = rectangles(actions);
     writing = rectangles(
-      "h1,h2,h3,td,p,[role='alert'],[role='status'],.topbar,.nia-ask",
+      "h1,h2,h3,h4,td,th,p,small,dt,dd,strong,legend,[role='alert'],[role='status'],.topbar,.nia-ask",
     );
   }
   function draw(pos: Point) {
@@ -146,18 +169,13 @@ export function roam(actor: HTMLElement) {
       plan(1200);
       return;
     }
-    const { from, to, start, duration } = trip;
+    const { from, to, start, duration, final } = trip;
     const t = Math.min(1, Math.max(0, (now - start) / duration));
     const previous = p;
     draw(pathPoint(from, to, t));
     const advance = (distance(previous, p) * 56) / h;
     odometer += advance;
-    // Limit cadence on long trips so that distinct footfalls remain visible.
-    phase +=
-      Math.min(advance / 36, Math.max(0, now - lastStep) / 480, 0.16) *
-      2 *
-      Math.PI;
-    lastStep = now;
+    phase = ((odometer / 24) % 1) * 2 * Math.PI;
     plantFeet();
     if (t < 1) {
       const side = to.x >= from.x ? 1 : -1;
@@ -170,20 +188,25 @@ export function roam(actor: HTMLElement) {
       stop();
       measure();
       draw(to);
+      if (final && routeClear(p, final)) {
+        travel(final, undefined, true);
+        return;
+      }
       cue(to.pose);
       plan(blocked(p) ? 300 : 4800 + Math.random() * 4500);
     }
   }
-  function travel(to: Stop) {
+  function travel(to: Stop, final?: Stop, continuing = false) {
     stop();
-    odometer = 0;
-    phase = 0;
-    lastStep = performance.now();
+    if (!continuing) {
+      odometer = 0;
+      phase = 0;
+    }
+
     body.dataset.facing = to.x < p.x ? "left" : "right";
     plantFeet();
-    // Ease into a moderate cadence. A long crossing still fits four seconds.
-    const duration = Math.min(4000, Math.max(480, distance(p, to) * 7.8));
-    trip = { from: p, to, duration, start: performance.now() };
+    const duration = Math.max(1, walkDuration(distance(p, to), h));
+    trip = { from: p, to, duration, start: performance.now(), final };
     body.setAttribute("data-walking", "");
     actor.dataset.errand = to.pose;
     frame = requestAnimationFrame(walk);
@@ -228,6 +251,53 @@ export function roam(actor: HTMLElement) {
     }
     plan(2500);
     return true;
+  }
+  function routeClear(from: Point, to: Point) {
+    const intersectsPath = (r: DOMRect) => intersects(from, to, w, h, r);
+    return !obstacles.some(intersectsPath) && !writing.some(intersectsPath);
+  }
+  // Use a turn to reach a clear destination on the other side of a control.
+  function detour(target: Stop) {
+    for (const corner of [
+      { x: p.x, y: target.y },
+      { x: target.x, y: p.y },
+    ]) {
+      if (routeClear(p, corner) && routeClear(corner, target)) {
+        travel({ ...corner, pose: target.pose }, target);
+        return true;
+      }
+    }
+    return false;
+  }
+  function guide(event: Event) {
+    if (
+      drag ||
+      suspended ||
+      !(event instanceof CustomEvent) ||
+      !(event.detail instanceof Element)
+    )
+      return;
+    measure();
+    const rect = event.detail.getBoundingClientRect();
+    if (!inside(rect) || giveSpace()) return;
+    const spots = [
+      { x: rect.left - w - 10, y: rect.top + (rect.height - h) / 2 },
+      { x: rect.right + 10, y: rect.top + (rect.height - h) / 2 },
+      { x: rect.left, y: rect.top - h - 10 },
+      { x: rect.left, y: rect.bottom + 10 },
+    ]
+      .map(fit)
+      .filter((q) => !blocked(q) && !busy(q) && !covers(q, w, h, rect))
+      .sort((a, b) => distance(a, p) - distance(b, p));
+    for (const q of spots) {
+      const target = { ...q, pose: "guide" };
+      if (routeClear(p, q)) {
+        travel(target);
+        return;
+      }
+      if (detour(target)) return;
+    }
+    cue("guide");
   }
   function explore() {
     if (suspended || drag) return;
@@ -283,21 +353,46 @@ export function roam(actor: HTMLElement) {
             ? stops
             : points;
     turn++;
-    if (!list.length) {
-      plan(3400);
-      return;
-    }
+
     const far = list.filter(
       (q) => Math.abs(q.y - p.y) > Math.min(200, height / 4),
     );
     const choices = far.length ? far : list;
-    // Prefer routes avoiding controls, retaining click-through on dense pages.
-    const routes = choices.filter((target) => {
-      for (let i = 1; i < 12; i++)
-        if (blocked(fit(pathPoint(p, target, i / 12)))) return false;
-      return true;
-    });
-    const candidates = routes.length ? routes : choices;
+    // A closer destination is preferable to walking through a form or label.
+    let candidates = choices.filter((q) => routeClear(p, q));
+    if (!candidates.length && choices.some(detour)) return;
+    if (!candidates.length)
+      candidates = [...clear, ...stops].filter((q) => routeClear(p, q));
+    if (!candidates.length) {
+      // In a compact layout try a short step into the next open area.
+      for (const radius of [180, 92, 44]) {
+        for (let i = 0; i < 12; i++) {
+          const angle = (i * Math.PI) / 6;
+          const q = fit({
+            x: p.x + radius * Math.cos(angle),
+            y: p.y + radius * Math.sin(angle),
+          });
+          if (distance(p, q) > 30 && routeClear(p, q))
+            candidates.push({ ...q, pose: "hello" });
+        }
+        if (candidates.length) break;
+      }
+    }
+    if (!candidates.length) {
+      // A scroll, reflow or drag can leave the actor directly over a control.
+      // Yield the hit area and move to the closest available clear point.
+      if (blocked(p) || busy(p)) {
+        const nearest = [...clear, ...stops].sort(
+          (a, b) => distance(a, p) - distance(b, p),
+        )[0];
+        if (nearest) {
+          travel(nearest);
+          return;
+        }
+      }
+      plan(3400);
+      return;
+    }
     travel(candidates[Math.floor(Math.random() * candidates.length)]);
   }
   function home() {
@@ -333,7 +428,11 @@ export function roam(actor: HTMLElement) {
           ]
         : []),
     ];
-    const best = choices.find((q) => !blocked(q)) ?? pos;
+    const best =
+      choices.find((q) => !blocked(q) && !busy(q) && routeClear(p, q)) ??
+      choices.find((q) => !blocked(q) && !busy(q)) ??
+      pos;
+    if (!routeClear(p, best) && detour({ ...best, pose: "hello" })) return;
     travel({ ...best, pose: "hello" });
   }
   function refreshLayout() {
@@ -343,6 +442,11 @@ export function roam(actor: HTMLElement) {
       if (suspended) return;
       measure();
       draw(p);
+      if (trip && !blocked(p) && !busy(p) && !routeClear(p, trip.to)) {
+        stop();
+        cue("hello");
+        plan(250);
+      }
       if (!trip && !drag && (blocked(p) || busy(p))) plan(180);
     });
   }
@@ -474,6 +578,7 @@ export function roam(actor: HTMLElement) {
     options,
   );
   actor.addEventListener("nia-call", summon, options);
+  actor.addEventListener("nia-guide", guide, options);
   window.addEventListener("resize", refreshLayout, options);
   // Avoid forcing layout for every scroll event on a long case list.
   window.addEventListener(

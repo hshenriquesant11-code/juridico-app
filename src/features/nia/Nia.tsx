@@ -23,6 +23,7 @@ import { News, NewsTeaser } from "./News";
 import { useNews } from "./useNews";
 import { currentRelease, type Release } from "./releases";
 import "./nia.css";
+import "./conversation.css";
 
 type View =
   "welcome" | "day" | "week" | "help" | "guide" | "saved" | "settings" | "news";
@@ -99,6 +100,7 @@ export default function Nia({
   const newsButton = useRef<HTMLButtonElement>(null);
   const showTeaser = news.visible && prefs.display === "auto";
   const [view, setView] = useState<View>("welcome");
+  const [guides, setGuides] = useState(false);
   const [settings, setSettings] = useState(false);
   const [confirmedPage, setConfirmedPage] = useState<string | null>(null);
   const [sheetReady, setSheetReady] = useState(false);
@@ -183,6 +185,25 @@ export default function Nia({
     character?.dispatchEvent(new CustomEvent("nia-cue", { detail: action }));
   }, [pose, screen, page, roaming]);
 
+  useEffect(() => {
+    if (!roaming || !guiding || !step) return;
+    const target = document.querySelector(`#main-content [data-nia="${step}"]`);
+    if (target)
+      actor.current?.dispatchEvent(
+        new CustomEvent("nia-guide", { detail: target }),
+      );
+  }, [roaming, guiding, step, page]);
+
+  function chat() {
+    setGuides(false);
+    setOpen(true);
+    setSettings(false);
+    setView("help");
+    requestAnimationFrame(() => {
+      panel.current?.querySelector<HTMLInputElement>(".nia-ask input")?.focus();
+      actor.current?.dispatchEvent(new CustomEvent("nia-call"));
+    });
+  }
   function visit() {
     if (!open) setOpen(true);
     requestAnimationFrame(() => {
@@ -199,7 +220,7 @@ export default function Nia({
         type="button"
         className="nia-companion"
         aria-label="Chamar a NIA"
-        title="Arraste a NIA ou clique para abrir a assistente"
+        title="Arraste a NIA ou clique para conversar"
         aria-description="Mova com as setas ou arraste. Enter abre o painel e Esc pausa os movimentos."
         onKeyDown={(e) => {
           if (e.key === "Escape") {
@@ -211,13 +232,14 @@ export default function Nia({
             );
           }
         }}
-        onClick={visit}
+        onClick={chat}
       >
         <script src="/marketing/nia-motion.js" async />
         {createElement("nia-walk", {
           ref: actor,
           "aria-hidden": "true",
           "data-scene": "hello",
+          "data-free": "",
         })}
         <svg
           className="nia-stride"
@@ -265,6 +287,7 @@ export default function Nia({
     void news.mark(id);
   }
   function collapse(display = prefs.display) {
+    setGuides(false);
     remember({ display, introDone: true, seenOn: today });
     setOpen(false);
     setSettings(false);
@@ -435,8 +458,16 @@ export default function Nia({
         {screen === "welcome" && (
           <>
             <h2>{prefs.introDone ? "Como posso ajudar?" : "Oi, sou a NIA!"}</h2>
-            <p>Posso mostrar seu resumo ou te guiar pelo escritório.</p>
+
             <div className="nia-actions">
+              <button
+                type="button"
+                onPointerEnter={() => reaction("help")}
+                onFocus={() => reaction("help")}
+                onClick={chat}
+              >
+                Conversar com a NIA
+              </button>
               <button
                 type="button"
                 onPointerEnter={() => reaction("day")}
@@ -445,24 +476,24 @@ export default function Nia({
               >
                 <Icon name="calendar" size={16} /> Resumo de hoje
               </button>
-              {tasks && (
-                <Link
-                  to="/tarefas"
-                  onPointerEnter={() => reaction("draft")}
-                  onFocus={() => reaction("draft")}
-                  onClick={() => guide("tasks")}
-                >
-                  <Icon name="plus" size={16} />
-                  {prefs.tour === "tasks"
-                    ? "Retomar orientação"
-                    : "Criar uma tarefa"}
-                </Link>
-              )}
+              {!guides &&
+                prefs.tour &&
+                (prefs.tour === "tasks" ? tasks : docs) && (
+                  <Link
+                    to={prefs.tour === "tasks" ? "/tarefas" : "/documentos"}
+                    onClick={() => guide(prefs.tour)}
+                  >
+                    Retomar orientação
+                  </Link>
+                )}
               <button
                 type="button"
                 onPointerEnter={() => reaction("help")}
                 onFocus={() => reaction("help")}
-                onClick={() => setView("help")}
+                onClick={() => {
+                  setGuides(!guides);
+                }}
+                aria-expanded={guides}
               >
                 <Icon name="help" size={16} /> Ajuda
               </button>
@@ -476,6 +507,20 @@ export default function Nia({
                 <Icon name="bell" size={15} /> Novidades
               </button>
             </div>
+            {guides && (
+              <>
+                <p>
+                  Escolha uma orientação ou converse com a NIA sobre uma seção
+                  do escritório.
+                </p>
+                <div className="nia-actions">
+                  {choices}
+                  <button type="button" onClick={() => setGuides(false)}>
+                    Voltar
+                  </button>
+                </div>
+              </>
+            )}
             {showTeaser && (
               <NewsTeaser
                 open={() => showNews(currentRelease)}
@@ -520,12 +565,32 @@ export default function Nia({
         )}
         {screen === "help" && (
           <>
-            <h2>Por onde começamos?</h2>
-            <AskNia key={key} org={org} can={can} />
+            <h2>Conversa com a NIA</h2>
             <p>
-              Eu sigo os passos da tela e só mostro o que seu perfil pode
-              consultar. Você confirma cada ação.
+              Escritório · Resumo e ajuda com a NEKA. A conversa termina ao sair
+              deste painel.
             </p>
+            <AskNia
+              key={key}
+              org={org}
+              can={can}
+              summary={(week) => <Brief org={org} today={today} week={week} />}
+              documents={
+                <div className="nia-actions">
+                  <Link
+                    to="/documentos#nia-documentos"
+                    onClick={() => {
+                      collapse();
+                      requestAnimationFrame(() =>
+                        document.getElementById("nia-documentos")?.focus(),
+                      );
+                    }}
+                  >
+                    Abrir NIA Documentos
+                  </Link>
+                </div>
+              }
+            />
             <div className="nia-actions">
               {choices}
               <button type="button" onClick={() => setView("welcome")}>

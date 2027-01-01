@@ -1,3 +1,6 @@
+import { ComparisonChat } from "./ComparisonChat";
+import { SourcePage } from "./SourcePage";
+import type { TaskOptions } from "./NiaTools";
 import { ReadingNote } from "./ReadingNote";
 import { CaseMemory } from "./CaseMemory";
 import { letters, caseNumbers, sameNumbers, type Source } from "./dossier";
@@ -266,10 +269,12 @@ function Legal({ report }: { report: Report }) {
   );
 }
 function Side({
+  report,
   label,
   item,
   other,
 }: {
+  report: Report;
   label: string;
   item?: Extract;
   other?: Extract;
@@ -278,9 +283,7 @@ function Side({
   const [left, center, right] = marked(item.text, other?.text ?? "");
   return (
     <div>
-      <strong>
-        {label} · pág. {item.page}
-      </strong>
+      <SourcePage label={label} report={report} page={item.page} />
       <p>
         {left}
         <mark>{center}</mark>
@@ -289,7 +292,17 @@ function Side({
     </div>
   );
 }
-function Diff({ a, b, labels }: { a: Report; b: Report; labels: string }) {
+function Diff({
+  a,
+  b,
+  labels,
+  options,
+}: {
+  options?: TaskOptions;
+  a: Report;
+  b: Report;
+  labels: string;
+}) {
   const [filter, setFilter] = useState("Todas"),
     [limit, setLimit] = useState(15);
   const diff = useMemo(() => {
@@ -322,59 +335,84 @@ function Diff({ a, b, labels }: { a: Report; b: Report; labels: string }) {
         Comparação aproximada de texto por trechos. Espaços e formatação são
         ignorados. Marcações destacam a região diferente.
       </p>
-      <label>
-        Diferenças entre {labels[0]} e {labels[1]}
-        <select
-          value={filter}
-          onChange={(e) => {
-            setFilter(e.target.value);
-            setLimit(15);
-          }}
-        >
-          {["Todas", "Alterado", "Incluído", "Retirado", "Deslocado"].map(
-            (f) => (
-              <option key={f} value={f}>
-                {f} (
-                {f === "Todas"
-                  ? diff.length
-                  : diff.filter((x) => x.kind === f).length}
-                )
-              </option>
-            ),
+      <div className="nd-compare">
+        <div>
+          {" "}
+          <label>
+            Diferenças entre {labels[0]} e {labels[1]}
+            <select
+              value={filter}
+              onChange={(e) => {
+                setFilter(e.target.value);
+                setLimit(15);
+              }}
+            >
+              {["Todas", "Alterado", "Incluído", "Retirado", "Deslocado"].map(
+                (f) => (
+                  <option key={f} value={f}>
+                    {f} (
+                    {f === "Todas"
+                      ? diff.length
+                      : diff.filter((x) => x.kind === f).length}
+                    )
+                  </option>
+                ),
+              )}
+            </select>
+          </label>
+          {!rows.length && (
+            <p>Nenhuma diferença encontrada neste recorte do texto lido.</p>
           )}
-        </select>
-      </label>
-      {!rows.length && (
-        <p>Nenhuma diferença encontrada neste recorte do texto lido.</p>
-      )}
-      {rows.slice(0, limit).map((row, i) => (
-        <article key={i}>
-          <h3>{row.kind}</h3>
-          <div className="nia-pair">
-            <Side label={labels[0]} item={row.before} other={row.after} />
-            <Side label={labels[1]} item={row.after} other={row.before} />
-          </div>
-          {row.kind !== "Deslocado" && (
-            <small>
-              {interpret(
-                (row.before?.text ?? "") + " " + (row.after?.text ?? ""),
-              )
-                .map((x) => x.label)
-                .join(" · ")}
-            </small>
+          {rows.slice(0, limit).map((row, i) => (
+            <article key={i}>
+              <h3>{row.kind}</h3>
+              <div className="nia-pair">
+                <Side
+                  report={a}
+                  label={labels[0]}
+                  item={row.before}
+                  other={row.after}
+                />
+                <Side
+                  report={b}
+                  label={labels[1]}
+                  item={row.after}
+                  other={row.before}
+                />
+              </div>
+              {row.kind !== "Deslocado" && (
+                <small>
+                  {interpret(
+                    (row.before?.text ?? "") + " " + (row.after?.text ?? ""),
+                  )
+                    .map((x) => x.label)
+                    .join(" · ")}
+                </small>
+              )}
+            </article>
+          ))}
+          {rows.length > limit && (
+            <button type="button" onClick={() => setLimit(limit + 15)}>
+              Mais diferenças
+            </button>
           )}
-        </article>
-      ))}
-      {rows.length > limit && (
-        <button type="button" onClick={() => setLimit(limit + 15)}>
-          Mais diferenças
-        </button>
-      )}
+        </div>
+        {diff.length > 0 && (
+          <ComparisonChat
+            changes={diff}
+            labels={labels}
+            options={options}
+            a={a}
+            b={b}
+          />
+        )}
+      </div>
     </section>
   );
 }
 type Extra = Source & { record?: CaseDocumentRecord; local?: File };
 type DeskProps = {
+  options?: TaskOptions;
   report: Report;
   context?: Context;
   name: string;
@@ -415,7 +453,15 @@ function sameFile(a: File, b: File) {
       a.lastModified === b.lastModified)
   );
 }
-function Desk({ report, context, name, view, initial, change }: DeskProps) {
+function Desk({
+  options,
+  report,
+  context,
+  name,
+  view,
+  initial,
+  change,
+}: DeskProps) {
   const [extra, setExtra] = useState<Extra[]>([]);
   const [version, setVersion] = useState(0);
   const [selection, setSelection] = useState<[number, number]>([0, 1]);
@@ -827,7 +873,18 @@ function Desk({ report, context, name, view, initial, change }: DeskProps) {
           {view === "Comparar PDFs" && right && (
             <Diff
               labels={letters[first] + letters[second]}
-              key={first + "-" + second}
+              key={[version, first, second, report.ocr?.length].join("-")}
+              options={
+                options && memoryCases.length
+                  ? {
+                      ...options,
+                      fixed: fixedCase ?? options.fixed,
+                      cases: options.cases.filter((candidate) =>
+                        memoryCases.some((c) => c.id === candidate.id),
+                      ),
+                    }
+                  : undefined
+              }
               a={left.report}
               b={right.report}
             />

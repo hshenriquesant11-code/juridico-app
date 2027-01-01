@@ -440,6 +440,29 @@ export function SubscriptionPanel() {
               <a href="mailto:prismaa.agency@gmail.com">fale com o suporte</a>.
             </p>
           </div>
+          {canManageBilling && (
+            <details className="billing-help">
+              <summary>Solicitar cancelamento da renovação</summary>
+              <p>
+                Confira se seu plano tem renovação automática. Para pedir o
+                cancelamento, envie a solicitação pelo seu e-mail cadastrado e
+                aguarde a confirmação do suporte. Abrir o e-mail não altera a
+                assinatura.
+              </p>
+              <a
+                href={
+                  "mailto:prismaa.agency@gmail.com?subject=" +
+                  encodeURIComponent("NEKA | Renovação") +
+                  "&body=" +
+                  encodeURIComponent(
+                    "Quero desativar a renovação automática, se houver. Podem confirmar o recebimento e informar até quando terei acesso?",
+                  )
+                }
+              >
+                Preparar solicitação por e-mail
+              </a>
+            </details>
+          )}
           {catalog}
         </>
       ) : subscriptionStatus !== "inactive" && !testing ? (

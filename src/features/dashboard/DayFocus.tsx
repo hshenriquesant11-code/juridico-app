@@ -184,9 +184,9 @@ export function DayFocus({ today, hour, organizationId }: Props) {
     (canRead
       ? {
           key: "documentos",
-          title: "Chegou uma intimação?",
+          title: "Recebeu uma nova versão?",
           detail:
-            "Confira os pedidos e prazos citados no PDF. A NIA mostra de onde veio cada trecho.",
+            "Selecione duas minutas em PDF e confira o que mudou na página de origem.",
           action: "Analisar PDF com a NIA",
           href: pdf,
         }
@@ -215,7 +215,7 @@ export function DayFocus({ today, hour, organizationId }: Props) {
       <DayScene />
       <div className="day-content">
         <div className="day-line">
-          <span>{queue.length ? "Em foco" : "Por onde começar"}</span>
+          <span>{queue.length ? "Próxima ação" : "Por onde começar"}</span>
           {queue.length > 1 && (
             <div role="group" aria-label="Percorrer prioridades">
               <button
