@@ -144,6 +144,7 @@ export function PersonalAlerts({
       {feed.isError && (
         <p role="alert">
           Falha ao carregar avisos. Confira as fontes oficiais.
+          <span data-nia-recovery="" />
         </p>
       )}
       {settings.data?.active && feed.data && !count && (
@@ -175,7 +176,12 @@ export function PersonalAlerts({
           </button>
         </article>
       ))}
-      {seen.isError && <p role="alert">Aviso ainda não confirmado.</p>}
+      {seen.isError && (
+        <p role="alert">
+          Aviso ainda não confirmado.
+          <span data-nia-recovery="" />
+        </p>
+      )}
       <details>
         <summary>
           {settings.data?.active
@@ -183,7 +189,10 @@ export function PersonalAlerts({
             : "Escolher o que quero receber"}
         </summary>
         {settings.isError && (
-          <p role="alert">Não foi possível consultar suas preferências.</p>
+          <p role="alert">
+            Não foi possível consultar suas preferências.
+            <span data-nia-recovery="" />
+          </p>
         )}
         {settings.data && (
           <>
@@ -266,6 +275,7 @@ export function PersonalAlerts({
                         >
                           Limpar seleção
                         </button>
+                        <span data-nia-recovery="" />
                       </p>
                     )}
                   </>
@@ -304,6 +314,7 @@ export function PersonalAlerts({
                   <p role="alert">
                     Não foi possível verificar os canais. Os avisos internos
                     continuam disponíveis.
+                    <span data-nia-recovery="" />
                   </p>
                 )}
                 {caps?.email || data.email_enabled ? (
@@ -378,6 +389,7 @@ export function PersonalAlerts({
                 <p role="alert">
                   As preferências não foram salvas. Confira os casos
                   selecionados.
+                  <span data-nia-recovery="" />
                 </p>
               )}
               {save.isSuccess && (

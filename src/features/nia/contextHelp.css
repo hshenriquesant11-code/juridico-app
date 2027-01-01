@@ -1,0 +1,43 @@
+.nia-access,
+.nia-tip {
+  display: block;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--neka-ink, #241c3d);
+  text-align: left;
+  font-weight: 400;
+}
+.nia-access summary,
+.app-shell .nia-tip button {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--neka-accent, #5736ae);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  white-space: normal;
+}
+.nia-access summary:hover,
+.app-shell .nia-tip button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.nia-tip > span,
+.nia-access p {
+  display: block;
+  max-width: 65ch;
+  padding: 10px 14px;
+  background: var(--neka-tint, #f4efff);
+  border-radius: 10px;
+  margin: 0 0 8px;
+  color: inherit;
+}
+.nia-access summary:focus-visible,
+.app-shell .nia-tip button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

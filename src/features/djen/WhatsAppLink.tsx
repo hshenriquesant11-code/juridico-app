@@ -70,7 +70,10 @@ export function WhatsAppLink({
   if (status.isPending) return <p>Verificando celular…</p>;
   if (status.isError)
     return (
-      <p role="alert">Não foi possível consultar o vínculo com o WhatsApp.</p>
+      <p role="alert">
+        Não foi possível consultar o vínculo com o WhatsApp.
+        <span data-nia-recovery="" />
+      </p>
     );
   return (
     <div className="dj-wa">
@@ -133,6 +136,7 @@ export function WhatsAppLink({
           {pair.isError && (
             <p role="alert">
               Confira o número e aguarde 30 segundos para tentar de novo.
+              <span data-nia-recovery="" />
             </p>
           )}
         </>
@@ -147,7 +151,10 @@ export function WhatsAppLink({
         </button>
       )}
       {remove.isError && (
-        <p role="alert">Falha ao remover o vínculo. Tente novamente.</p>
+        <p role="alert">
+          Falha ao remover o vínculo. Tente novamente.
+          <span data-nia-recovery="" />
+        </p>
       )}
     </div>
   );

@@ -333,6 +333,7 @@ function Inbox({
           <p role="alert">
             Revise as tarefas vinculadas. O cancelamento não altera a agenda
             automaticamente.
+            <span data-nia-recovery="" />
           </p>
         )}
         <NoticeTasks
@@ -398,6 +399,7 @@ function Inbox({
           <button onClick={() => cache.invalidateQueries({ queryKey: key })}>
             Tentar novamente
           </button>
+          <span data-nia-recovery="" />
         </p>
       )}
       {edit.isError && (
@@ -413,6 +415,7 @@ function Inbox({
           >
             Atualizar dados
           </button>
+          <span data-nia-recovery="" />
         </p>
       )}
       <section id="caixa-equipe" ref={inboxSection} tabIndex={-1}>
@@ -426,6 +429,7 @@ function Inbox({
           <p role="alert">
             Não foi possível confirmar as tarefas vinculadas.{" "}
             <button onClick={() => void retryLinks()}>Tentar novamente</button>
+            <span data-nia-recovery="" />
           </p>
         )}
         {publication !== null ? (
@@ -527,6 +531,7 @@ function Inbox({
               <p id="dj-filter-error" role="alert">
                 Número inválido. Confira os dígitos do processo. A busca
                 anterior foi mantida.
+                <span data-nia-recovery="" />
               </p>
             )}
             {filtered && (

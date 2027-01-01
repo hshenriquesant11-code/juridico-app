@@ -1,3 +1,4 @@
+import { AccessGuide } from "../nia/ContextHelp";
 import {
   useEffect,
   useId,
@@ -162,6 +163,7 @@ function AuthLayout({
           <p>{description}</p>
         </div>
         {children}
+        <AccessGuide />
         <p className="auth-footer">NEKA · Tecnologia para a advocacia</p>
       </section>
     </main>

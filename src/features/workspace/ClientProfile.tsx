@@ -37,7 +37,10 @@ function ClientDetails({ client }: { client: ClientRecord }) {
   if (q.isPending) return <p role="status">Consultando ficha…</p>;
   if (q.isError)
     return (
-      <p role="alert">Não foi possível abrir a ficha. Atualize a página.</p>
+      <p role="alert">
+        Não foi possível abrir a ficha. Atualize a página.
+        <span data-nia-recovery="" />
+      </p>
     );
   const { cpf, rg, street, neighborhood, complement, cep } = q.data;
   const place = [
@@ -275,7 +278,12 @@ export function ClientProfile({
           </div>
         </fieldset>
       )}
-      {message && <p role="alert">{message}</p>}
+      {message && (
+        <p role="alert">
+          {message}
+          <span data-nia-recovery="" />
+        </p>
+      )}
       <div className="office-actions">
         <button type="submit" disabled={busy} className="primary-button">
           {busy ? "Salvando…" : client ? "Salvar alterações" : "Salvar cliente"}

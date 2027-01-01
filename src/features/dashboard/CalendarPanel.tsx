@@ -258,6 +258,7 @@ export function CalendarPanel({ today = new Date() }: { today?: Date }) {
             >
               Tentar novamente
             </button>
+            <span data-nia-recovery="" />
           </div>
         )}
         {organizationId &&

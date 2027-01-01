@@ -1,3 +1,4 @@
+import { AccessGuide } from "../nia/ContextHelp";
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { z } from "zod";
@@ -82,6 +83,7 @@ export function OnboardingPage() {
             jurídica.
           </p>
         </div>
+        <AccessGuide />
         {organizationError && (
           <p className="auth-form-error" role="alert">
             {organizationError}

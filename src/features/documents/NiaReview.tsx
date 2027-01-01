@@ -70,7 +70,10 @@ function TaskList({
   const text = useMemo(() => fold(pageTexts(report).join(" ")), [report]);
   if (query.isError)
     return (
-      <p role="alert">Não foi possível consultar as tarefas deste caso.</p>
+      <p role="alert">
+        Não foi possível consultar as tarefas deste caso.
+        <span data-nia-recovery="" />
+      </p>
     );
   if (!query.data) return <p role="status">Consultando tarefas…</p>;
   const pending = query.data.filter(
@@ -191,6 +194,7 @@ function CaseView({ report, context }: { report: Report; context?: Context }) {
                 <p role="alert">
                   Há linguagem de providência em um caso já encerrado ou
                   arquivado. Confira a data do documento e a etapa do cadastro.
+                  <span data-nia-recovery="" />
                 </p>
               ) : null}
               {actions.rows.slice(0, 3).map((x, i) => (
@@ -319,12 +323,14 @@ function Diff({
     return (
       <p role="alert">
         É preciso texto nos dois arquivos. Use OCR antes de comparar.
+        <span data-nia-recovery="" />
       </p>
     );
   if (!diff)
     return (
       <p role="alert">
         O texto excede 40 mil trechos. Divida o arquivo para comparar.
+        <span data-nia-recovery="" />
       </p>
     );
   const rows =
@@ -798,6 +804,7 @@ function Desk({
       {failures.map((msg, i) => (
         <p key={i} role="alert">
           {msg}
+          <span data-nia-recovery="" />
         </p>
       ))}
       {all.length > 1 &&
@@ -812,6 +819,7 @@ function Desk({
             <p role="alert" key={i}>
               Comparação parcial · {letters[i]} · confira as páginas{" "}
               {weak.join(", ")}.
+              <span data-nia-recovery="" />
             </p>
           ) : null;
         })}
@@ -819,6 +827,7 @@ function Desk({
         <p role="alert">
           Os números de processo divergem após a leitura. Remova a fonte de
           outro processo para continuar.
+          <span data-nia-recovery="" />
         </p>
       ) : (
         <>

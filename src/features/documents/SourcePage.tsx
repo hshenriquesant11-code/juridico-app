@@ -73,7 +73,10 @@ function Preview({
       </div>
       {state === "loading" && <p role="status">Abrindo a página…</p>}
       {state === "failed" && (
-        <p role="alert">Não consegui exibir a página. Confira o original.</p>
+        <p role="alert">
+          Não consegui exibir a página. Confira o original.
+          <span data-nia-recovery="" />
+        </p>
       )}
       <canvas
         ref={picture}

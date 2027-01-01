@@ -183,6 +183,7 @@ export function NoticeTasks({
             <p role="alert">
               Não consegui confirmar a gravação. Confira as tarefas existentes
               ou tente novamente com os mesmos dados.
+              <span data-nia-recovery="" />
             </p>
           )}
           <div className="dj-actions">
