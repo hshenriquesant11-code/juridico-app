@@ -1,3 +1,4 @@
+import { teamError } from "./teamError";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "../../app/providers/useAuth";
@@ -21,7 +22,8 @@ export function SectionEditor({
       p_user: id,
       ...(values ? { p_sections: values } : {}),
     });
-    if (error || !Array.isArray(data)) throw Error();
+    if (error) throw error;
+    if (!Array.isArray(data)) throw Error();
     return data as string[];
   }
   const q = useQuery({
@@ -64,7 +66,7 @@ export function SectionEditor({
             <p>Consultando…</p>
           ) : q.isError ? (
             <p role="alert">
-              Falha ao consultar.{" "}
+              Não foi possível carregar as permissões.{" "}
               <button onClick={() => void q.refetch()}>Tentar novamente</button>
             </p>
           ) : (
@@ -109,10 +111,7 @@ export function SectionEditor({
               </button>
               {save.isSuccess && <p role="status">Permissões salvas.</p>}
               {save.isError && (
-                <p role="alert">
-                  Falha ao salvar. Verifique sua permissão e o plano do
-                  escritório.
-                </p>
+                <p role="alert">{teamError(save.error, "sections")}</p>
               )}
             </>
           )}

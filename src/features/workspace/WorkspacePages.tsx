@@ -1,3 +1,5 @@
+import { operationError } from "../../lib/operationError";
+import { RemovalNotice } from "./RemovalNotice";
 import {
   filterTasks,
   isTaskFilter,
@@ -161,7 +163,7 @@ function ErrorMessage({ error }: { error: Error | null }) {
   if (!error) return null;
   return (
     <p className="mt-3 text-sm text-red-700" role="alert">
-      {error.message}
+      {operationError(error)}
     </p>
   );
 }
@@ -234,6 +236,8 @@ export function LeadsPage() {
   const organizationId = organization?.id ?? "";
   const { can, manager } = useSections();
   const canConvert = can("clientes");
+  const [leadParams, clearLeadParams] = useSearchParams();
+  const originClient = canConvert ? leadParams.get("origemCliente") : null;
   const conversionNotice = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const [queryText, setQueryText] = useState("");
@@ -291,6 +295,7 @@ export function LeadsPage() {
     const matches = recordMatcher(queryText);
     return leads.filter(
       (lead) =>
+        (!originClient || lead.converted_client_id === originClient) &&
         (status === "Todos" || lead.status === status) &&
         matches(
           [
@@ -303,7 +308,7 @@ export function LeadsPage() {
           lead.phone,
         ),
     );
-  }, [leads, queryText, status]);
+  }, [leads, queryText, status, originClient]);
 
   return (
     <section className="feature-page">
@@ -320,6 +325,22 @@ export function LeadsPage() {
           </Link>
         }
       />
+      {originClient && (
+        <div className="task-selection">
+          <span>Lead de origem do cliente</span>
+          <button
+            className="text-button"
+            type="button"
+            onClick={() => {
+              setStatus("Todos");
+              setQueryText("");
+              clearLeadParams({});
+            }}
+          >
+            Ver todos os leads
+          </button>
+        </div>
+      )}
       {canConvert && convertMutation.isSuccess && (
         <div
           className="office-profile"
@@ -377,7 +398,10 @@ export function LeadsPage() {
           <LoadingState noun="leads" />
         ) : leadsQuery.isError ? (
           <ErrorState
-            message={leadsQuery.error.message}
+            message={operationError(
+              leadsQuery.error,
+              "Confira a conexão e tente carregar os contatos de novo.",
+            )}
             onRetry={() => void leadsQuery.refetch()}
           />
         ) : (
@@ -673,7 +697,10 @@ export function ClientsPage() {
           <LoadingState noun="clientes" />
         ) : clientsQuery.isError ? (
           <ErrorState
-            message={clientsQuery.error.message}
+            message={operationError(
+              clientsQuery.error,
+              "Confira a conexão e tente carregar os clientes de novo.",
+            )}
             onRetry={() => void clientsQuery.refetch()}
           />
         ) : (
@@ -730,7 +757,9 @@ export function ClientsPage() {
                         <summary>Gerenciar cadastro</summary>
                         <button
                           type="button"
-                          disabled={statusMutation.isPending}
+                          disabled={
+                            statusMutation.isPending || removeMutation.isPending
+                          }
                           onClick={() => {
                             if (
                               client.status === "active" &&
@@ -741,6 +770,7 @@ export function ClientsPage() {
                               )
                             )
                               return;
+                            removeMutation.reset();
                             statusMutation.mutate({
                               id: client.id,
                               status:
@@ -757,7 +787,10 @@ export function ClientsPage() {
                         {manager && client.status === "inactive" && (
                           <button
                             className="text-red-700"
-                            disabled={removeMutation.isPending}
+                            disabled={
+                              removeMutation.isPending ||
+                              statusMutation.isPending
+                            }
                             type="button"
                             onClick={() => {
                               if (
@@ -766,8 +799,10 @@ export function ClientsPage() {
                                     client.full_name +
                                     " e seus dados de identificação? Esta ação não pode ser desfeita.",
                                 )
-                              )
+                              ) {
+                                statusMutation.reset();
                                 removeMutation.mutate(client.id);
+                              }
                             }}
                           >
                             Excluir definitivamente
@@ -789,7 +824,16 @@ export function ClientsPage() {
               ))}
           </div>
         )}
-        <ErrorMessage error={removeMutation.error ?? statusMutation.error} />
+        {removeMutation.error && removeMutation.variables ? (
+          <RemovalNotice
+            client
+            id={removeMutation.variables}
+            error={removeMutation.error}
+            close={removeMutation.reset}
+          />
+        ) : (
+          <ErrorMessage error={statusMutation.error} />
+        )}
       </div>
     </section>
   );
@@ -801,9 +845,10 @@ export function CasesPage() {
   const queryClient = useQueryClient();
   const [queryText, setQueryText] = useState("");
   const [stageFilter, setStageFilter] = useState("Todos");
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const { can, manager } = useSections();
   const canViewClients = can("clientes");
+  const linkedClient = canViewClients ? params.get("vinculo") : null;
   const [selected, pick] = useState(
     canViewClients ? (params.get("cliente") ?? "") : "",
   );
@@ -882,6 +927,7 @@ export function CasesPage() {
   const rows = useMemo(() => {
     const matches = recordMatcher(queryText);
     return cases.filter((item) => {
+      if (linkedClient && item.client_id !== linkedClient) return false;
       if (stageFilter !== "Todos" && item.stage !== stageFilter) return false;
       const client = clientById.get(item.client_id);
       return matches(
@@ -898,11 +944,18 @@ export function CasesPage() {
         client?.phone,
       );
     });
-  }, [cases, clientById, practiceAreaByCode, queryText, stageFilter]);
-  async function handleCreate(event: FormEvent<HTMLFormElement>) {
+  }, [
+    cases,
+    clientById,
+    practiceAreaByCode,
+    queryText,
+    stageFilter,
+    linkedClient,
+  ]);
+  function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    await createMutation.mutateAsync({
+    createMutation.mutate({
       client_id: String(form.get("client_id") ?? ""),
       practice_area_code: String(form.get("practice_area_code") ?? ""),
       benefit_type: String(form.get("benefit_type") ?? ""),
@@ -1046,6 +1099,31 @@ export function CasesPage() {
         </form>
       )}
       <div className="panel feature-panel">
+        {linkedClient && (
+          <div className="task-selection">
+            <span>
+              Casos vinculados ·{" "}
+              {clientById.get(linkedClient)?.full_name ?? "Cliente selecionado"}
+            </span>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                setQueryText("");
+                setStageFilter("Todos");
+                setParams({});
+              }}
+            >
+              Ver todos os casos
+            </button>
+            <Link
+              className="text-button"
+              to={"/clientes?cliente=" + encodeURIComponent(linkedClient)}
+            >
+              Voltar ao cliente
+            </Link>
+          </div>
+        )}
         <div className="feature-toolbar">
           <SearchField
             value={queryText}
@@ -1080,11 +1158,10 @@ export function CasesPage() {
           <LoadingState noun="casos" />
         ) : casesQuery.isError || practiceAreasQuery.isError ? (
           <ErrorState
-            message={
-              casesQuery.error?.message ??
-              practiceAreasQuery.error?.message ??
-              "Não foi possível carregar os casos."
-            }
+            message={operationError(
+              casesQuery.error ?? practiceAreasQuery.error,
+              "Confira a conexão e atualize a lista de casos.",
+            )}
             onRetry={() => {
               if (casesQuery.isError) void casesQuery.refetch();
               if (practiceAreasQuery.isError) void practiceAreasQuery.refetch();
@@ -1155,12 +1232,16 @@ export function CasesPage() {
                         className="status-select"
                         aria-label={`Etapa do caso ${item.id}`}
                         value={item.stage}
-                        onChange={(event) =>
+                        disabled={
+                          stageMutation.isPending || removeMutation.isPending
+                        }
+                        onChange={(event) => {
+                          removeMutation.reset();
                           stageMutation.mutate({
                             id: item.id,
                             stage: event.target.value as CaseStageDb,
-                          })
-                        }
+                          });
+                        }}
                       >
                         {Object.entries(caseStageLabels).map(
                           ([value, label]) => (
@@ -1179,14 +1260,18 @@ export function CasesPage() {
                         <button
                           className="text-button text-red-700"
                           type="button"
-                          disabled={removeMutation.isPending}
+                          disabled={
+                            removeMutation.isPending || stageMutation.isPending
+                          }
                           onClick={() => {
                             if (
                               window.confirm(
-                                "Excluir este caso? Tarefas vinculadas precisam ser removidas antes.",
+                                "Excluir este caso definitivamente? Isso também pode apagar movimentações, alertas e a memória da NIA vinculados ao caso. Para manter o histórico, cancele e escolha a etapa Arquivado.",
                               )
-                            )
+                            ) {
+                              stageMutation.reset();
                               removeMutation.mutate(item.id);
+                            }
                           }}
                         >
                           Excluir
@@ -1200,7 +1285,19 @@ export function CasesPage() {
             {rows.length === 0 && <EmptyResults noun="caso" />}
           </div>
         )}
-        <ErrorMessage error={stageMutation.error ?? removeMutation.error} />
+        {removeMutation.error && removeMutation.variables ? (
+          <RemovalNotice
+            client={false}
+            id={removeMutation.variables}
+            ownerId={
+              cases.find((c) => c.id === removeMutation.variables)?.client_id
+            }
+            error={removeMutation.error}
+            close={removeMutation.reset}
+          />
+        ) : (
+          <ErrorMessage error={stageMutation.error} />
+        )}
       </div>
     </section>
   );
@@ -1217,7 +1314,10 @@ export function TasksPage() {
   const requestedDay = params.get("dia");
   const selectedDay = validTaskDay(requestedDay) ? requestedDay : null;
   const taskId = params.get("tarefa");
-  const selection = taskId !== null || selectedDay !== null;
+  const viaCase = params.get("doCaso"),
+    viaClient = params.get("doCliente");
+  const selection =
+    taskId !== null || selectedDay !== null || !!viaCase || !!viaClient;
   const [editing, setEditing] = useState<{
     id: string;
     originalDay: string | null;
@@ -1318,15 +1418,18 @@ export function TasksPage() {
   const invalidLink =
     (clientId && !clientNames.has(clientId)) ||
     (caseId && !options.some((item) => item.id === caseId));
-  const rows =
-    taskId !== null
-      ? tasks.filter((task) => task.id === taskId)
-      : selectedDay
-        ? tasks.filter(
-            (task) =>
-              task.due_date === selectedDay && task.status !== "canceled",
-          )
-        : filterTasks(tasks, filter, today);
+  const rows = viaCase
+    ? tasks.filter((t) => t.case_id === viaCase)
+    : viaClient
+      ? tasks.filter((t) => t.client_id === viaClient)
+      : taskId !== null
+        ? tasks.filter((task) => task.id === taskId)
+        : selectedDay
+          ? tasks.filter(
+              (task) =>
+                task.due_date === selectedDay && task.status !== "canceled",
+            )
+          : filterTasks(tasks, filter, today);
   const tabs = ["todas", "pendentes", "concluidas"] as const;
   const periodFilters = (Object.keys(taskFilterLabels) as TaskFilter[]).filter(
     (key) => !tabs.some((tab) => tab === key),
@@ -1561,11 +1664,15 @@ export function TasksPage() {
       {selection || periodFilters.includes(filter) ? (
         <div className="task-selection">
           <span>
-            {taskId !== null
-              ? "Tarefa selecionada"
-              : selectedDay
-                ? "Agenda de " + formatDate(selectedDay + "T12:00:00")
-                : taskFilterLabels[filter]}
+            {viaCase
+              ? "Tarefas vinculadas ao caso"
+              : viaClient
+                ? "Tarefas vinculadas ao cliente"
+                : taskId !== null
+                  ? "Tarefa selecionada"
+                  : selectedDay
+                    ? "Agenda de " + formatDate(selectedDay + "T12:00:00")
+                    : taskFilterLabels[filter]}
             {tasksQuery.isSuccess && " (" + rows.length + ")"}
           </span>
           <button
@@ -1848,7 +1955,10 @@ function PracticeAreasSettingsPanel() {
         </p>
       ) : areasQuery.isError ? (
         <p className="documents-alert" role="alert">
-          {areasQuery.error.message}
+          {operationError(
+            areasQuery.error,
+            "Não foi possível consultar as especialidades. Atualize a página.",
+          )}
         </p>
       ) : (
         <div className="practice-areas-list">
@@ -1893,7 +2003,7 @@ function PracticeAreasSettingsPanel() {
 
       {areaMutation.error && (
         <p className="documents-alert" role="alert">
-          {areaMutation.error.message}
+          {operationError(areaMutation.error)}
         </p>
       )}
       <p className="practice-areas-footnote">
