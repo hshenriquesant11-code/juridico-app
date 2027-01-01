@@ -35,51 +35,6 @@
     ctx.drawImage(sheet, 384, 56, 64, 38, -32, -bob, 64, 38);
   }
 
-  // Full-screen companion. Keep the cup still. Split frame six at the
-  // waist and articulate each boot separately, including the sole pixels.
-  function strideFrame(ctx, distance) {
-    const phase = (distance / 36) % 1;
-    ctx.drawImage(sheet, 384, 107, 64, 2, -32, 51, 64, 2);
-    for (const side of [0, 1]) {
-      const cycle = (phase + side * 0.5) % 1;
-      const swing = cycle >= 0.5;
-      const t = (cycle * 2) % 1;
-      const rise = swing ? round(4 * Math.sin(t * Math.PI)) : 0;
-      const shift = swing ? 16 * ease(t) - 8 : 8 - 16 * t;
-      const x = side ? 35 : 20;
-      // Draw the 5px shin in aligned strips, shortening the airborne leg.
-      const ankle = x + (side ? 0 : 6);
-      const length = 7 - rise;
-      for (let row = 0; row < length; row++) {
-        const offset = round((shift * row) / length);
-        ctx.drawImage(
-          sheet,
-          384 + ankle,
-          96,
-          5,
-          1,
-          ankle - 32 + offset,
-          38 + row,
-          5,
-          1,
-        );
-      }
-      // Keep the entire boot rigid, including the dark sole.
-      ctx.drawImage(
-        sheet,
-        384 + x,
-        100,
-        11,
-        7,
-        x - 32 + round(shift),
-        44 - rise,
-        11,
-        7,
-      );
-    }
-    ctx.drawImage(sheet, 384, 56, 64, 38, -32, 0, 64, 38);
-  }
-
   function paper(ctx, x, y, tilt, calendar, checked = false) {
     ctx.save();
     ctx.translate(round(x), round(y));
@@ -389,7 +344,16 @@
         ctx.translate(round(canvas.width / 2), 0);
         ctx.scale(event.detail < 0 ? -1 : 1, 1);
         const distance = Math.abs(event.detail);
-        strideFrame(ctx, distance);
+        walk(ctx, distance);
+        if (this.dataset.errand === "day" || this.dataset.errand === "draft") {
+          paper(
+            ctx,
+            -17,
+            29 - 2 * Math.abs(Math.sin((distance * Math.PI) / 12)),
+            -0.22,
+            this.dataset.errand === "day",
+          );
+        }
         ctx.restore();
       }
       const tick = () => {

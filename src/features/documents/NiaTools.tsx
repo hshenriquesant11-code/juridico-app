@@ -48,11 +48,13 @@ function Draft({ overview }: { overview: Hit[] }) {
     </section>
   );
 }
-function Action({
+export function Action({
+  caption = "Revisar tarefa",
   item,
   options,
 }: {
-  item: ReturnType<typeof suggestions>[number];
+  item: { title: string; source?: { page: number; text: string } };
+  caption?: string;
   options?: TaskOptions;
 }) {
   const [title, setTitle] = useState(item.title),
@@ -68,12 +70,13 @@ function Action({
   return (
     <article>
       <strong>
-        {item.title} · pág. {item.source.page}
+        {item.title}
+        {item.source && " · pág. " + item.source.page}
       </strong>
-      <p>“{item.source.text}”</p>
+      {item.source && <p>“{item.source.text}”</p>}
       {options && state === "idle" && (
         <details>
-          <summary>Revisar tarefa</summary>
+          <summary>{caption}</summary>
           <form
             onSubmit={async (e) => {
               e.preventDefault();

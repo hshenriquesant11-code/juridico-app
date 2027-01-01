@@ -125,9 +125,6 @@ export function DashboardPage() {
           <p>{dashboardDate.format(today)}</p>
         </div>
         <div className="insights-actions">
-          <Link to="/tarefas">
-            <Icon name="tasks" size={17} /> Abrir tarefas
-          </Link>
           <Link to="/leads/novo">
             <Icon name="plus" size={17} /> Novo lead
           </Link>

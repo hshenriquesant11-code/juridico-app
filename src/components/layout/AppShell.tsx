@@ -476,8 +476,7 @@ export function AppShell() {
             subscriptionStatus === "active" &&
             !restricted &&
             !failed &&
-            !loading &&
-            section !== "leads" && (
+            !loading && (
               <Suspense fallback={null}>
                 <Nia
                   key={JSON.stringify([

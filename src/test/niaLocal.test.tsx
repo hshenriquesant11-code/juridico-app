@@ -120,3 +120,39 @@ it("explica a diferença entre memória de sessão e persistente sem transmitir 
   );
   expect(rpc).not.toHaveBeenCalled();
 });
+
+it("encaminha perguntas ao resumo autorizado ou à comparação local sem consumir a cota", async () => {
+  const user = userEvent.setup();
+  const ui = (docs: boolean) => (
+    <AskNia
+      org="org-teste"
+      can={(s) => s === "tarefas" || (s === "documentos" && docs)}
+      summary={(week) => <p>{week ? "Agenda da semana" : "Agenda do dia"}</p>}
+      documents={<span>Analisar duas versões</span>}
+    />
+  );
+  const app = render(ui(true));
+  const input = screen.getByRole("textbox");
+  await user.type(input, "Resuma meu dia{Enter}");
+  expect(screen.getByText("Agenda do dia")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Ver semana" }));
+  expect(screen.getByText("Agenda da semana")).toBeVisible();
+  await user.type(input, "Quero comparar duas minutas{Enter}");
+  expect(screen.getByText("Analisar duas versões")).toBeVisible();
+  app.rerender(ui(false));
+  expect(screen.queryByText("Analisar duas versões")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Comparar minutas" })).toBeNull();
+  expect(rpc).not.toHaveBeenCalled();
+});
+it("só mantém orientações aprovadas no histórico e permite apagar", async () => {
+  const { ask, click } = setup();
+  respond(answer);
+  await ask("Tarefas de Fulano");
+  respond({ answer: "Abrir documentos", remaining: 8 });
+  await ask("Documentos");
+  expect(screen.getByText("Mensagens anteriores")).toBeVisible();
+  expect(document.body.textContent).not.toContain("Fulano");
+  await click("Limpar conversa");
+  expect(screen.queryByText("Mensagens anteriores")).toBeNull();
+  expect(document.body.textContent).not.toContain("Orientação oficial");
+});

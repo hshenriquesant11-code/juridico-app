@@ -1,3 +1,4 @@
+import { SourcePage } from "./SourcePage";
 import { Chronology, Relation } from "./TimelinePanel";
 import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react";
 import { ReadingNote } from "./ReadingNote";
@@ -31,11 +32,11 @@ function Caption({
   page: number;
 }) {
   return (
-    <strong className="nd-caption">
+    <div className="nd-caption">
       <b>{letters[index]}</b>
-      {source.name} · pág. {page}
-      {source.report.ocr?.includes(page) ? " · OCR" : ""}
-    </strong>
+      <strong>{source.name}</strong>{" "}
+      <SourcePage label={letters[index]} report={source.report} page={page} />
+    </div>
   );
 }
 function runAnalysis<T extends Dossier | Turn>(

@@ -1925,6 +1925,20 @@ export function SettingsPage() {
   });
   const visible =
     organization?.role === "owner" && !report.isError && report.data;
+  const slots = useQuery({
+    queryKey: ["founder-availability", organization?.id, user?.id],
+    enabled: Boolean(visible && conversions && authClient && organization),
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await authClient!.rpc(
+        "neka_founder_availability",
+        { p_organization_id: organization!.id },
+      );
+      return !error && Number.isInteger(data) && data >= 0 && data <= 20
+        ? Number(data)
+        : null;
+    },
+  });
 
   return (
     <section className="feature-page">
@@ -1962,8 +1976,13 @@ export function SettingsPage() {
       {conversions ? (
         visible ? (
           <Conversions
+            scope={JSON.stringify([user?.id, organization?.id])}
             data={visible}
-            refresh={() => void report.refetch()}
+            slots={slots.data}
+            refresh={() => {
+              void report.refetch();
+              void slots.refetch();
+            }}
             busy={report.isFetching}
           />
         ) : (
@@ -2046,7 +2065,7 @@ export function HelpPage() {
     <section className="feature-page">
       <PageHeading
         title="Central de ajuda"
-        description="Entenda os limites da versão operacional atual da NEKA."
+        description="Encontre o próximo passo para trabalhar com a NEKA."
       />
       <div className="panel help-page-panel">
         <h2>Sobre a NEKA</h2>
@@ -2071,11 +2090,10 @@ export function HelpPage() {
             </p>
           </details>
           <details>
-            <summary>O login já está disponível?</summary>
+            <summary>Como entro ou recupero minha senha?</summary>
             <p>
-              Sim. O acesso por e-mail e senha e pela conta Google já está
-              disponível. Também é possível solicitar a recuperação de senha
-              pela tela de login.
+              Entre com seu e-mail e senha ou use sua conta Google. Também é
+              possível solicitar a recuperação de senha pela tela de login.
             </p>
           </details>
           <details>
@@ -2084,6 +2102,14 @@ export function HelpPage() {
               Não. Datas de tarefas são lembretes administrativos e não
               substituem a leitura de intimações nem o cálculo e a conferência
               de prazos pelo advogado.
+            </p>
+          </details>
+          <details>
+            <summary>Como comparo duas versões em PDF?</summary>
+            <p>
+              Em Documentos, abra a NIA e selecione as minutas. Confira cada
+              alteração nas páginas indicadas antes de criar uma tarefa. Se a
+              leitura estiver incompleta, consulte o original.
             </p>
           </details>
           <details>

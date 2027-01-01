@@ -167,6 +167,8 @@ describe("Módulos operacionais", () => {
 
     expect(screen.getByText(/Não cadastre CPF/)).toBeInTheDocument();
 
-    expect(screen.getByText("O login já está disponível?")).toBeInTheDocument();
+    expect(
+      screen.getByText("Como entro ou recupero minha senha?"),
+    ).toBeInTheDocument();
   });
 });

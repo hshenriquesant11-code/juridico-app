@@ -122,7 +122,7 @@ export function NiaDocuments({
           aria-hidden="true"
         />
         <div>
-          <span>NIA DOCUMENTOS · 1.3</span>
+          <span>NIA DOCUMENTOS · 1.5</span>
           <h2 id="nia-doc-title">{name}</h2>
         </div>
         <button type="button" onClick={close}>
@@ -235,6 +235,7 @@ export function NiaDocuments({
               </div>
             )}
             <NiaReview
+              options={options}
               initial={initial}
               change={change}
               report={report}

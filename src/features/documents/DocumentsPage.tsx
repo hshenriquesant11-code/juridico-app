@@ -406,7 +406,7 @@ export function DocumentsPage() {
           >
             <div>
               <strong>NIA Documentos</strong>
-              <span className="nd-version">1.3</span>
+              <span className="nd-version">1.5</span>
               <p>
                 Reúna até 6 PDFs no dossiê, compare argumentos e faça perguntas
                 em sequência. Salve o que importa por processo. Leitura local de

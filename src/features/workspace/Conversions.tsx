@@ -1,3 +1,4 @@
+import { FounderPilot } from "./FounderPilot";
 import { useState } from "react";
 import "./conversions.css";
 
@@ -38,10 +39,14 @@ const links = ["bio", "stories", "direct", "whatsapp"].map((k) => ({
     (k === "whatsapp" ? "whatsapp" : "instagram&utm_content=" + k),
 }));
 export function Conversions({
+  slots,
+  scope,
   data,
   refresh,
   busy,
 }: {
+  slots?: number | null;
+  scope?: string;
   data: FunnelDay[];
   refresh: () => void;
   busy: boolean;
@@ -77,6 +82,7 @@ export function Conversions({
     <article className="panel acquisition">
       <div className="acq-toolbar">
         <div>
+          <span className="eyebrow">Painel do fundador</span>
           <h2>Conversões da NEKA</h2>
           <p>Por data de entrada · horário de Brasília</p>
         </div>
@@ -89,6 +95,9 @@ export function Conversions({
           {busy ? "Atualizando…" : "Atualizar"}
         </button>
       </div>
+      {slots != null && (
+        <p>Plano Fundador · {slots} de 20 vagas disponíveis agora</p>
+      )}
       <div className="acq-filters">
         <label>
           Período
@@ -114,6 +123,24 @@ export function Conversions({
             ))}
           </select>
         </label>
+      </div>
+      <div className="acq-priority">
+        <strong>
+          {!count("cadastros")
+            ? "Aquisição"
+            : count("escritorios_criados") > count("primeiro_uso")
+              ? "Ativação"
+              : "Conversão"}
+        </strong>
+        <p>
+          {!count("cadastros")
+            ? count("cliques_cadastro")
+              ? "Houve cliques, mas nenhum cadastro neste período. Confira o caminho até a criação da conta."
+              : "Compartilhe um link do canal e acompanhe as primeiras visitas."
+            : count("escritorios_criados") > count("primeiro_uso")
+              ? "Há titulares sem primeiro uso registrado. Ofereça ajuda para a primeira tarefa."
+              : "Compare os testes ativados com as contratações confirmadas."}
+        </p>
       </div>
       <div className="acq-stats">
         {stages.map(([step, label]) => (
@@ -156,6 +183,7 @@ export function Conversions({
           durante os sete dias.
         </p>
       </details>
+      {scope && <FounderPilot key={scope} scope={scope} />}
       <h3>Links para divulgação</h3>
       <p>Copie o link correspondente ao canal para separar as campanhas.</p>
       <div className="acq-links">
