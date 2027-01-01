@@ -24,10 +24,14 @@ mkdirSync(join(out, "marketing"), { recursive: true });
 mkdirSync(join(out, "nia"), { recursive: true });
 for (const asset of [
   "favicon.svg",
+  "favicon.ico",
+  "apple-touch-icon.png",
+  "neka.svg",
+  "neka-claro.svg",
+  "neka-social.png",
   "neka-arcadas.svg",
-  "marketing/neka.css",
-  "marketing/neka.js",
   "marketing/portico.svg",
+  "marketing/atrio.svg",
   "nia/01-boas-vindas.webp",
   "nia/02-orientacao.webp",
   "nia/03-anotacao.webp",
@@ -40,11 +44,17 @@ for (const asset of [
 }
 // Quem já visitou o site pode ter a versão anterior de CSS e JS no navegador.
 // Mantenha os caminhos originais para o HTML antigo ainda em circulação.
-for (const ext of ["css", "js"]) {
-  const original = `marketing/neka.${ext}`;
-  const bytes = readFileSync(join(out, original));
+for (const asset of [
+  "neka.css",
+  "neka.js",
+  "nia-motion.css",
+  "nia-motion.js",
+]) {
+  const original = `marketing/${asset}`;
+  const bytes = readFileSync(join("public", original));
+  writeFileSync(join(out, original), bytes);
   const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
-  const versioned = `marketing/neka.${digest}.${ext}`;
+  const versioned = original.replace(".", `.${digest}.`);
   const from = `"/${original}"`;
   if (!page.includes(from)) throw new Error(`Falta a referência a ${original}`);
   writeFileSync(join(out, versioned), bytes);
