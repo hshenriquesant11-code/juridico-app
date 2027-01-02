@@ -8,7 +8,12 @@ vi.mock(
   () => import("./operationalRepositoryMock"),
 );
 
-beforeEach(() => resetOperationalFixtures());
+const breach = vi.hoisted(() => vi.fn());
+vi.mock("../features/auth/checkBreach", () => ({ checkBreach: breach }));
+beforeEach(() => {
+  resetOperationalFixtures();
+  breach.mockReset().mockResolvedValue(null);
+});
 
 import { renderApp } from "./renderApp";
 describe("páginas de autenticação", () => {
@@ -29,6 +34,7 @@ describe("páginas de autenticação", () => {
     await user.type(await screen.findByLabelText("Senha"), "antiga-123");
     await user.click(await screen.findByRole("button", { name: "Entrar" }));
     expect(mock.auth.signInWithPassword).toHaveBeenCalledTimes(1);
+    expect(breach).not.toHaveBeenCalled();
     expect(
       await screen.findByRole("region", { name: "Resumo do escritório" }),
     ).toBeInTheDocument();
@@ -41,6 +47,7 @@ describe("páginas de autenticação", () => {
     await user.type(await screen.findByLabelText("Senha"), "MinhaSenha!2026");
     await user.click(await screen.findByRole("button", { name: "Entrar" }));
     expect(mock.auth.signInWithPassword).toHaveBeenCalledTimes(1);
+    expect(breach).not.toHaveBeenCalled();
   });
 
   it("barra uma senha curta no cadastro antes de enviar ao provedor", async () => {
@@ -122,11 +129,20 @@ describe("páginas de autenticação", () => {
     expect(alert).toHaveTextContent("senha é previsível");
     expect(alert).not.toHaveTextContent(weak);
     expect(mock.auth.signUp).not.toHaveBeenCalled();
+    expect(breach).not.toHaveBeenCalled();
     const strong = " Café-7! / Trilha e Sol ";
     for (const input of [field, confirmation]) {
       await user.clear(input);
       await user.paste(strong);
     }
+    expect(breach).not.toHaveBeenCalled();
+    breach.mockResolvedValueOnce("Essa senha apareceu em vazamentos.");
+    await user.click(submit);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "apareceu em vazamentos",
+    );
+    expect(breach).toHaveBeenCalledExactlyOnceWith(strong);
+    expect(mock.auth.signUp).not.toHaveBeenCalled();
     await user.click(submit);
     await waitFor(() =>
       expect(mock.auth.signUp).toHaveBeenCalledWith(
@@ -271,9 +287,18 @@ describe("páginas de autenticação", () => {
       await screen.findByLabelText("Confirme a nova senha"),
       "Rio!Janeiro.123",
     );
-    await user.click(
-      await screen.findByRole("button", { name: "Redefinir senha" }),
+    expect(breach).not.toHaveBeenCalled();
+    breach.mockResolvedValueOnce(
+      "Não foi possível consultar a lista de vazamentos.",
     );
+    const save = await screen.findByRole("button", { name: "Redefinir senha" });
+    await user.click(save);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "lista de vazamentos",
+    );
+    expect(mock.auth.updateUser).not.toHaveBeenCalled();
+    await user.click(save);
+    await waitFor(() => expect(mock.auth.updateUser).toHaveBeenCalledTimes(1));
     expect(mock.auth.updateUser).toHaveBeenCalledWith({
       password: "Rio!Janeiro.123",
     });
