@@ -36,7 +36,7 @@ begin
   -- Verifica a nova entrada e desfaz somente a linha de teste.
   begin
     insert into public.nia_release_reads (organization_id, user_id, release_id)
-      values (paid_org, owner_id, 'neka-2027-01-01');
+      values (paid_org, owner_id, 'neka-2027-01-01'), (paid_org, owner_id, 'neka-2027-01-02');
     raise exception using errcode = 'Z1600';
   exception when sqlstate 'Z1600' then null;
   end;

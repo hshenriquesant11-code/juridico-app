@@ -12,6 +12,24 @@ type NewsItem = {
 
 const catalog = [
   {
+    id: "neka-2027-01-02",
+    date: "2027-01-02",
+    title: "NEKA e NIA 1.7 · Segurança da conta",
+    teaser: "Confira onde sua conta está aberta.",
+    intro:
+      "Em Configurações, abra Segurança. Você pode encerrar as outras sessões e continuar neste dispositivo.",
+    guides: true,
+    notes: [
+      {
+        text: "O autenticador é opcional. Se você já ativou, continue usando o código ao entrar.",
+      },
+      {
+        section: "documentos",
+        text: "Veja as solicitações recentes de download e leitura pela NIA. O histórico de segurança não guarda o nome nem o conteúdo dos arquivos.",
+      },
+    ],
+  },
+  {
     id: "neka-2027-01-01",
     date: "2027-01-01",
     title: "NEKA 1.6 · Revisão de documentos",

@@ -48,6 +48,8 @@ function pickGuide(
     return undefined;
 
   if (path === "/configuracoes") {
+    if (params.get("aba") === "seguranca")
+      return contextGuides["/configuracoes?aba=seguranca"];
     if (!manager)
       return {
         question: "Como peço acesso a uma seção?",

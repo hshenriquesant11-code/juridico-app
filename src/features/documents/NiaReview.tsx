@@ -345,7 +345,8 @@ function LargeDiff({ pair, pages }: { pair: Pair; pages: string[][] }) {
     result: Changes | "error" | "cancelled" | "limit";
   }>();
   const cancel = useRef<(() => void) | null>(null);
-  useEffect(() => {
+  // O botão de cancelar já precisa estar ligado quando a comparação aparece.
+  useLayoutEffect(() => {
     let worker: Worker | undefined,
       done = false;
     function stop() {
@@ -678,7 +679,9 @@ function Desk({
         }
         try {
           setStatus("Lendo " + title + "…");
-          const input = local ? entry : await getCaseDocumentSignedUrl(entry);
+          const input = local
+            ? entry
+            : await getCaseDocumentSignedUrl(entry, "nia");
           ctl.signal.throwIfAborted();
           const next = await readPdf(input, ctl.signal, (msg) => {
             if (!ctl.signal.aborted) setStatus(title + " · " + msg);
