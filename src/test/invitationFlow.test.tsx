@@ -16,6 +16,9 @@ vi.mock(
   () => import("./operationalRepositoryMock"),
 );
 
+vi.mock("../features/auth/checkBreach", () => ({
+  checkBreach: vi.fn().mockResolvedValue(null),
+}));
 const token = "a".repeat(64);
 const invite = "/convite/aceitar?token=" + token;
 const emailInvite = "/convite/aceitar#token=" + token;

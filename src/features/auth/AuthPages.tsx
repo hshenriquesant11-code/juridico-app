@@ -10,6 +10,7 @@ import {
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { checkPasswordList, predictablePassword } from "./passwordPolicy";
+import { checkBreach } from "./checkBreach";
 import { readVisit, rememberVisit } from "./attribution";
 import { useAuth } from "../../app/providers/useAuth";
 
@@ -56,7 +57,8 @@ function NewPasswordField({
         placeholder="Crie uma senha exclusiva"
       />
       <small className="password-hint" id={id + "-hint"}>
-        {passwordHint}
+        {passwordHint} Ao enviar, consultamos o Pwned Passwords com apenas um
+        prefixo do hash, sem informar sua senha ou e-mail.
       </small>
     </div>
   );
@@ -461,7 +463,9 @@ export function RegisterPage() {
     }
     setBusy(true);
     try {
-      const problem = await checkPasswordList(parsed.data.password);
+      const problem =
+        (await checkPasswordList(parsed.data.password)) ??
+        (form.isConnected ? await checkBreach(parsed.data.password) : null);
       if (!form.isConnected) return;
       if (problem) {
         setError(problem);
@@ -777,7 +781,9 @@ export function ResetPasswordPage() {
     }
     setBusy(true);
     try {
-      const problem = await checkPasswordList(parsed.data.password);
+      const problem =
+        (await checkPasswordList(parsed.data.password)) ??
+        (form.isConnected ? await checkBreach(parsed.data.password) : null);
       if (!form.isConnected) return;
       if (problem) {
         setError(problem);
