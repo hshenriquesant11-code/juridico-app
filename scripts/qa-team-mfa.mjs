@@ -16,9 +16,13 @@ async function openLab() {
   create table auth.users (id uuid primary key, created_at timestamptz default now(), deleted_at timestamptz, aud text, role text, email varchar(255), email_confirmed_at timestamptz, raw_user_meta_data jsonb);
   create function auth.uid() returns uuid stable language sql as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  create table auth.sessions(id uuid primary key, user_id uuid not null, created_at timestamptz default now(), not_after timestamptz, user_agent text);
+  create function auth.create_lab_session() returns trigger language plpgsql security definer as
+    $$ begin insert into auth.sessions(id,user_id) values(new.id,new.id); return new; end $$;
+  create trigger lab_session after insert on auth.users for each row execute function auth.create_lab_session();
   create table auth.mfa_factors(user_id uuid, status text);
   create function auth.jwt() returns jsonb stable language sql as
-    $$ select jsonb_build_object('aal',coalesce(nullif(current_setting('neka.qa.aal',true),''),'aal2')) $$;
+    $$ select jsonb_build_object('session_id',coalesce(nullif(current_setting('neka.qa.session',true),''),auth.uid()::text),'aal',coalesce(nullif(current_setting('neka.qa.aal',true),''),'aal2')) $$;
   grant usage on schema auth, storage to anon, authenticated, service_role;
   create table storage.buckets (
     id text primary key, name text not null, public boolean not null,
@@ -55,6 +59,8 @@ const db = await openLab();
 
 // Contrato da API. Uma nova função privilegiada nunca deve ficar acessível em public.
 const reviewed = [
+  "account_safety(uuid,boolean)",
+  "request_document(uuid,uuid,text)",
   "nia_help(uuid,text)",
   "accept_organization_invitation(text)",
   "client_identity(uuid,uuid)",
@@ -335,3 +341,7 @@ for (const test of (await readdir(fixtures))
     await lab.close();
   }
 }
+
+// O runner Linux inclui os utilitários do PostgreSQL. O ensaio usa apenas um cluster temporário.
+if (process.env.GITHUB_ACTIONS === "true" && process.platform === "linux")
+  await import("./qa-rescue.mjs");

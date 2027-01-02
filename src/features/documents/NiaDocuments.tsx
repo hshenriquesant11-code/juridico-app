@@ -54,7 +54,7 @@ export function NiaDocuments({
         const input =
           record instanceof File
             ? record
-            : await getCaseDocumentSignedUrl(record);
+            : await getCaseDocumentSignedUrl(record, "nia");
         const result = await readPdf(input, signal, (msg) => {
           if (!signal.aborted) setStatus(msg);
         });
@@ -126,7 +126,7 @@ export function NiaDocuments({
           aria-hidden="true"
         />
         <div>
-          <span>NIA DOCUMENTOS · 1.6</span>
+          <span>NIA DOCUMENTOS · 1.7</span>
           <h2 id="nia-doc-title">{name}</h2>
         </div>
         <button type="button" onClick={close}>

@@ -55,6 +55,7 @@ import {
 } from "../../repositories/operationalRepository";
 import { useAuth } from "../../app/providers/useAuth";
 import { SubscriptionPanel } from "./SubscriptionPanel";
+import { AccountSafety } from "../auth/AccountSafety";
 import { MfaSettings } from "../auth/MfaSecurity";
 import { TeamManagementPanel } from "../team/TeamManagement";
 
@@ -2036,6 +2037,7 @@ function PracticeAreasSettingsPanel() {
 export function SettingsPage() {
   const { organization, profileName } = useOrganization();
   const [params] = useSearchParams();
+  const security = params.get("aba") === "seguranca";
   const billing = params.get("aba") === "assinatura";
   const conversions = params.get("aba") === "conversoes";
   const { authClient, user } = useAuth();
@@ -2083,7 +2085,9 @@ export function SettingsPage() {
       <nav className="settings-tabs" aria-label="Seções de configurações">
         <Link
           to="/configuracoes"
-          aria-current={!billing && !conversions ? "page" : undefined}
+          aria-current={
+            !security && !billing && !conversions ? "page" : undefined
+          }
         >
           <Icon name="settings" size={16} /> Geral
         </Link>
@@ -2092,6 +2096,12 @@ export function SettingsPage() {
           aria-current={billing ? "page" : undefined}
         >
           <Icon name="finance" size={16} /> Assinatura
+        </Link>
+        <Link
+          to="/configuracoes?aba=seguranca"
+          aria-current={security ? "page" : undefined}
+        >
+          Segurança
         </Link>
         {visible && (
           <Link
@@ -2103,7 +2113,9 @@ export function SettingsPage() {
           </Link>
         )}
       </nav>
-      {conversions ? (
+      {security ? (
+        <AccountSafety key={organization?.id} org={organization?.id ?? ""} />
+      ) : conversions ? (
         visible ? (
           <Conversions
             scope={JSON.stringify([user?.id, organization?.id])}
@@ -2178,6 +2190,12 @@ export function SettingsPage() {
               <div>
                 <h2>Segurança da conta</h2>
                 <MfaSettings />
+                <Link
+                  className="settings-status"
+                  to="/configuracoes?aba=seguranca"
+                >
+                  Revisar acessos e sessões
+                </Link>
               </div>
             </article>
           </div>

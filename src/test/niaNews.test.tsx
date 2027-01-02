@@ -18,7 +18,7 @@ vi.mock("../app/providers/useSections", () => ({
   useSections: () => ({ can, manager: false }),
 }));
 
-const latest = "neka-2027-01-01";
+const latest = "neka-2027-01-02";
 const previous = "agenda-2026-12-21";
 const read = {
   organization_id: "org-a",
@@ -84,6 +84,10 @@ it("mantém a ajuda disponível e só registra a versão atual ao abrir a Centra
     await screen.findByRole("heading", { name: "Central de Novidades" }),
   ).toBeVisible();
   await waitFor(() => expect(db.insert).toHaveBeenCalledWith(read));
+  expect(screen.getByRole("link", { name: "Revisar acessos" })).toHaveAttribute(
+    "href",
+    "/configuracoes?aba=seguranca",
+  );
   expect(
     screen.getByRole("link", { name: "Criar uma tarefa" }),
   ).toHaveAttribute("href", "/tarefas");
