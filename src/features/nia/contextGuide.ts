@@ -77,6 +77,11 @@ export const contextGuides: Record<
     answer:
       "Em “Perfil e equipe”, escolha “Abrir gestão da equipe”. Depois que o colega aceitar o convite, o proprietário pode definir o acesso em “Permissões por seção”.",
   },
+  "/configuracoes?aba=seguranca": {
+    question: "Não reconheço uma sessão. O que faço?",
+    answer:
+      "Confira o dispositivo e o horário. Escolha “Encerrar outras sessões” e confirme. Depois troque a senha. Se quiser, ative o autenticador. Nunca compartilhe códigos, chaves ou o QR.",
+  },
   "/configuracoes?aba=assinatura": {
     question: "Como evito gerar outra cobrança?",
     answer:

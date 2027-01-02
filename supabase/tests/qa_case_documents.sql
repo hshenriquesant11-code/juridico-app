@@ -48,6 +48,16 @@ begin
 
   for i in 1..2 loop
     perform set_config('request.jwt.claim.sub', owners[i]::text, true);
+    if exists(select from storage.objects where name=paths[i]) then
+      raise exception 'Leitura antes do registro';
+    end if;
+    begin
+      perform public.request_document(offices[i],docs[3-i],'nia');
+      raise exception 'Documento externo';
+    exception when insufficient_privilege then null;end;
+    if public.request_document(offices[i],docs[i],'nia') is distinct from paths[i] then
+      raise exception 'Caminho incorreto';
+    end if;
     if (select array_agg(id) from public.case_documents where id=any(docs) and status='available')
          is distinct from array[docs[i]] or
        (select array_agg(name) from storage.objects where name=any(paths)) is distinct from array[paths[i]] then
@@ -58,6 +68,8 @@ begin
   perform set_config('request.jwt.claim.sub', owners[1]::text, true);
   perform public.office_sections(offices[1],member_id,array['documentos']);
   perform set_config('request.jwt.claim.sub', member_id::text, true);
+  if exists(select from storage.objects where name=paths[1]) then raise exception 'Reutilizou autorização do proprietário';end if;
+  perform public.request_document(offices[1],docs[1],'download');
   if (select array_agg(name) from storage.objects where name=any(paths)) is distinct from array[paths[1]] then
     raise exception 'Acesso autorizado do colaborador incorreto';
   end if;
@@ -67,6 +79,10 @@ begin
   perform set_config('request.jwt.claim.sub', owners[1]::text, true);
   perform public.office_sections(offices[1],member_id,'{}');
   perform set_config('request.jwt.claim.sub', member_id::text, true);
+  begin
+    perform public.request_document(offices[1],docs[1],'download');
+    raise exception 'Seção revogada ainda aceita autorização';
+  exception when insufficient_privilege then null;end;
   if exists(select from public.case_documents where id=any(docs)) or
      exists(select from storage.objects where name=any(paths)) then
     raise exception 'Revogação de Documentos não aplicada';

@@ -351,17 +351,50 @@ export async function uploadCaseDocument(
   await publishUpload(organizationId, documentId, storagePath);
 }
 
+async function authorizeDocument(
+  organizationId: string,
+  id: string,
+  expectedPath: string,
+  purpose: "nia" | "download" | "remove",
+) {
+  try {
+    const { data, error } = await getClient().rpc("request_document", {
+      p_org: organizationId,
+      p_document: id,
+      p_purpose: purpose,
+    });
+    if (!error && typeof data === "string" && data && data === expectedPath)
+      return data;
+    if (error?.code === "P0017")
+      throw new DocumentOperationError(
+        "Muitas solicitações. Aguarde um minuto e tente de novo.",
+      );
+  } catch (error) {
+    if (error instanceof DocumentOperationError) throw error;
+  }
+  throw new DocumentOperationError(
+    "Não foi possível confirmar o acesso ao documento. Atualize a página e tente novamente.",
+  );
+}
+
 export async function getCaseDocumentSignedUrl(
   record: CaseDocumentRecord,
+  purpose: "download" | "nia" = "download",
 ): Promise<string> {
   if (record.status !== "available") {
     throw new DocumentOperationError(
       "Este documento ainda não está disponível.",
     );
   }
+  const approved = await authorizeDocument(
+    record.organization_id,
+    record.id,
+    record.storage_path,
+    purpose,
+  );
   const { data, error } = await getClient()
     .storage.from(CASE_DOCUMENT_BUCKET)
-    .createSignedUrl(record.storage_path, 60, {
+    .createSignedUrl(approved, 60, {
       download: true,
     });
   throwIfError(error);
@@ -406,6 +439,7 @@ export async function deleteCaseDocument(
     );
   }
 
+  await authorizeDocument(organizationId, documentId, storagePath, "remove");
   await db.storage.from(CASE_DOCUMENT_BUCKET).remove([storagePath]);
 
   // Finalize only if the object no longer exists, even on a repeated request.

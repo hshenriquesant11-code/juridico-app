@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { useSections } from "../../app/providers/useSections";
 import { Icon } from "../../components/ui/Icon";
 import { releases, type Release } from "./releases";
@@ -82,6 +83,11 @@ export function News({
           </ul>
         )}
         <div className="nia-actions">
+          {item.id === "neka-2027-01-02" && (
+            <Link to="/configuracoes?aba=seguranca" onClick={back}>
+              Revisar acessos
+            </Link>
+          )}
           {hasSummary && (
             <button type="button" onClick={summary}>
               Ver resumo de hoje
