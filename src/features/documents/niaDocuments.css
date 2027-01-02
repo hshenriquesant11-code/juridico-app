@@ -1104,3 +1104,32 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.nia-launch .nia-pair-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: white;
+  color: #4c318d;
+  border-color: #bbaadf;
+}
+.nia-order {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #f6f3fc;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.nia-order > div {
+  min-width: 0;
+  flex: 1 1 230px;
+}
+.nia-task-link {
+  color: #4c318d;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -429,21 +429,7 @@ export default function Nia({
                 title={pauseLabel}
                 onClick={() => remember({ reduced: !prefs.reduced })}
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 16 16"
-                  aria-hidden="true"
-                  fill="currentColor"
-                >
-                  <path
-                    d={
-                      prefs.reduced
-                        ? "M4 2 14 8 4 14Z"
-                        : "M4 3h3v10H4zm5 0h3v10H9z"
-                    }
-                  />
-                </svg>
+                <Icon name={prefs.reduced ? "play" : "pause"} size={16} />
               </button>
             )}
           <button

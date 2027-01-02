@@ -33,6 +33,13 @@ begin
 
   set local role authenticated;
   perform public.office_trial(trial_org, true);
+  -- Verifica a nova entrada e desfaz somente a linha de teste.
+  begin
+    insert into public.nia_release_reads (organization_id, user_id, release_id)
+      values (paid_org, owner_id, 'neka-2027-01-01');
+    raise exception using errcode = 'Z1600';
+  exception when sqlstate 'Z1600' then null;
+  end;
   insert into public.nia_release_reads (organization_id, user_id, release_id)
     values (paid_org, owner_id, nia), (trial_org, owner_id, nia), (trial_org, owner_id, agenda);
   if (select array_agg(release_id) from public.nia_release_reads

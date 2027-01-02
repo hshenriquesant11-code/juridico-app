@@ -1,3 +1,4 @@
+import { prepare } from "../features/nia/localModel";
 import { render, screen, cleanup } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi, afterEach } from "vitest";
@@ -107,6 +108,8 @@ it("explica limites antes de consumir a cota", async () => {
   const { ask } = setup();
   await ask("Resuma a sentença");
   expect(screen.getByRole("status")).toHaveTextContent("Abra Documentos");
+  await ask("O prazo mudou entre as duas minutas?");
+  expect(screen.getByRole("status")).toHaveTextContent("Comparar duas versões");
   await ask("Qual o prazo da intimação?");
   expect(screen.getByRole("status")).toHaveTextContent("Não calculo prazos");
   expect(rpc).not.toHaveBeenCalled();
@@ -155,4 +158,20 @@ it("só mantém orientações aprovadas no histórico e permite apagar", async (
   await click("Limpar conversa");
   expect(screen.queryByText("Mensagens anteriores")).toBeNull();
   expect(document.body.textContent).not.toContain("Orientação oficial");
+});
+
+it("reutiliza apenas a mesma orientação validada até encerrar a sessão", async () => {
+  const { prompt } = mockAI();
+  const signal = new AbortController().signal;
+  const engine = await prepare(signal, vi.fn());
+  await engine.reply("tarefas", "guide", signal);
+  await engine.reply("tarefas", "guide", signal);
+  expect(prompt).toHaveBeenCalledTimes(1);
+  await engine.reply("tarefas", "first", signal);
+  expect(prompt).toHaveBeenCalledTimes(2);
+  await expect(
+    engine.reply("tarefas", "guide", AbortSignal.abort()),
+  ).rejects.toThrow();
+  engine.destroy();
+  await expect(engine.reply("tarefas", "guide", signal)).rejects.toThrow();
 });

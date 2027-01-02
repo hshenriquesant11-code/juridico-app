@@ -12,6 +12,25 @@ type NewsItem = {
 
 const catalog = [
   {
+    id: "neka-2027-01-01",
+    date: "2027-01-01",
+    title: "NEKA 1.6 · Revisão de documentos",
+    teaser: "Novos atalhos e ícones para organizar o dia.",
+    intro:
+      "Agora Leads e Clientes têm símbolos distintos, assim como Tarefas e Agenda.",
+    guides: true,
+    notes: [
+      {
+        section: "documentos",
+        text: "Em Documentos, escolha Comparar duas versões. Confira a ordem dos PDFs e inverta se necessário. A NIA sinaliza páginas com leitura parcial.",
+      },
+      {
+        section: "tarefas",
+        text: "No resumo do dia, abra a tarefa sugerida pelo título. Os totais continuam levando às listas filtradas.",
+      },
+    ],
+  },
+  {
     id: "nia-2026-12-21",
     date: "2026-12-21",
     title: "Conheça a NIA",

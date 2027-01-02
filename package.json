@@ -1,7 +1,7 @@
 {
   "name": "neka-legaltech",
   "private": true,
-  "version": "1.5.2",
+  "version": "1.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:db": "node scripts/qa-team-mfa.mjs",
+    "qa:resumo": "node scripts/qa-resumo.mjs",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"supabase/functions/**/*.ts\" \"*.{json,js,ts,html}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"supabase/functions/**/*.ts\" \"*.{json,js,ts,html}\"",
     "preview": "vite preview",

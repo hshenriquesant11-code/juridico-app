@@ -1,3 +1,4 @@
+import { reading } from "./reading";
 import { fold } from "./niaSummary";
 import type { Report } from "./niaReader";
 
@@ -74,6 +75,7 @@ export function evidence(report: Report, category: string) {
   const pattern = checks.find(([label]) => label === category)?.[1];
   for (const row of passages(report)) {
     const val = fold(row.text);
+    if (category === "Providência" && !reading(row.text).measure) continue;
     if (pattern ? pattern.test(val) : checks.some(([, r]) => r.test(val))) {
       total++;
       if (rows.length < 500) rows.push(row);
@@ -153,6 +155,34 @@ export function compare(a: Report, b: Report) {
       used.add(j);
     }
   });
+  // Reserve unique numeric edits before the bounded fuzzy search. An inserted
+  // section can push the edited sentence well beyond the next six candidates.
+  function signatures(
+    rows: Extract[],
+    skip: Set<number> | Map<number, number>,
+  ) {
+    const keys = new Map<string, number>();
+    rows.forEach(({ text }, i) => {
+      if (skip.has(i) || !/\d/.test(text)) return;
+      const value = fold(text);
+      const key = value.replace(
+        /\b(?:(?:clausula|artigo|art\.?|item|paragrafo)\s+)?\d+(?:[.,/-]\d+)*/g,
+        (v) => (/^\d/.test(v) ? "#" : v),
+      );
+      if (key === value || !/[a-z]{3}/.test(key)) return;
+      keys.set(key, keys.has(key) ? -1 : i);
+    });
+    return keys;
+  }
+  const candidates = signatures(fresh, used);
+  const edits = new Map<number, number>();
+  for (const [key, i] of signatures(old, pairs)) {
+    const j = candidates.get(key);
+    if (i >= 0 && j !== undefined && j >= 0) {
+      edits.set(i, j);
+      used.add(j);
+    }
+  }
   const changes: Change[] = [];
   const available = fresh.map((_, i) => i).filter((i) => !used.has(i));
   let cursor = 0,
@@ -163,6 +193,11 @@ export function compare(a: Report, b: Report) {
       if (same < furthest || before.page !== fresh[same].page)
         changes.push({ kind: "Deslocado", before, after: fresh[same] });
       furthest = Math.max(furthest, same);
+      continue;
+    }
+    const edit = edits.get(i);
+    if (edit !== undefined) {
+      changes.push({ kind: "Alterado", before, after: fresh[edit] });
       continue;
     }
     while (cursor < available.length && used.has(available[cursor])) cursor++;

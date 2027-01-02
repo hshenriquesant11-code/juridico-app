@@ -60,7 +60,7 @@ export const contextGuides: Record<
   "/documentos": {
     question: "Como comparo duas minutas?",
     answer:
-      "Em “Analisar PDF do dispositivo”, selecione as duas versões em PDF. Abra “Comparar PDFs” e confira as mudanças nas páginas originais.",
+      "Em “Comparar duas versões”, selecione dois PDFs. Confira qual versão é a anterior e verifique as mudanças nas páginas originais.",
   },
   "/documentos?filtrar": {
     question: "Por que só vejo alguns arquivos?",

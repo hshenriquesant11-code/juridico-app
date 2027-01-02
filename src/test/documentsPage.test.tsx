@@ -120,6 +120,18 @@ describe("Módulo de documentos", () => {
     },
   );
 
+  it("exige exatamente dois PDFs no atalho de comparação, sem fazer upload", async () => {
+    renderApp("/documentos");
+    expect(
+      await screen.findByRole("button", { name: "Comparar duas versões" }),
+    ).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("Dois PDFs para comparação"), {
+      target: { files: [pdf("a.pdf")] },
+    });
+    expect(screen.getByText(/Selecione exatamente dois PDFs/)).toBeVisible();
+    expect(uploadCaseDocument).not.toHaveBeenCalled();
+  });
+
   it("envia um documento e atualiza a lista", async () => {
     const user = userEvent.setup();
     renderApp("/documentos");

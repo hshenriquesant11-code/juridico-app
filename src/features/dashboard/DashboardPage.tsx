@@ -100,25 +100,12 @@ export function DashboardPage() {
       <section className="insights-welcome">
         <div>
           <h1>
-            <svg
-              width="25"
-              height="25"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              {taskHour(today) >= 6 && taskHour(today) < 18 ? (
-                <>
-                  <circle cx="12" cy="12" r="4.7" />
-                  <path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M20 20l-1.6-1.6M4 20l1.6-1.6M20 4l-1.6 1.6" />
-                </>
-              ) : (
-                <path d="M9 3a9.25 9.25 0 1 0 12 12A9.2 9.2 0 0 1 9 3ZM17 2v6m-3-3h6" />
-              )}
-            </svg>
+            <Icon
+              name={
+                taskHour(today) >= 6 && taskHour(today) < 18 ? "sun" : "moon"
+              }
+              size={25}
+            />
             {getGreeting(today)}
             {firstName ? `, ${firstName}` : ""}
           </h1>
@@ -198,23 +185,7 @@ export function DashboardPage() {
                     <span className="soft-badge" role="status">
                       {isSuccess ? (
                         <span className="task-confirmed">
-                          <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 16 16"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="M2 8l4 4 8-9"
-                              pathLength="1"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>{" "}
-                          Tarefa concluída
+                          <Icon name="check" size={14} /> Tarefa concluída
                         </span>
                       ) : (
                         <>{data.tasks.length} em destaque</>
