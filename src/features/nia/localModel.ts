@@ -85,17 +85,31 @@ export async function prepare(
   }
   const base = model.value,
     translator = translation.value;
+  // Only validated guides for fixed UI topics. Never key this by user input.
+  const cache = new Map<string, string>();
+  let closed = false;
   return {
     destroy() {
+      closed = true;
+      cache.clear();
       base.destroy();
       translator.destroy();
     },
     async reply(topic: string, style: Style, stop: AbortSignal) {
-      if (!Object.hasOwn(guides, topic)) throw Error();
+      stop.throwIfAborted();
+      if (
+        closed ||
+        !Object.hasOwn(guides, topic) ||
+        !Object.hasOwn(instructions, style)
+      )
+        throw Error();
+      const key = topic + ":" + style;
+      const saved = cache.get(key);
+      if (saved) return saved;
       const session = await base.clone({ signal: stop });
       try {
         const text = await session.prompt(
-          "You are NIA, a software guide. Use only the facts below. Give one or two friendly English sentences, maximum 35 words. No legal advice, invented features, claims of completed actions, links or markdown. " +
+          "NIA app guide. Only given facts. 1–2 friendly English sentences, up to 35 words. No legal advice, invented features, claimed actions, links or markdown. " +
             instructions[style] +
             " Facts: " +
             guides[topic],
@@ -113,6 +127,9 @@ export async function prepare(
           )
         )
           throw Error();
+        stop.throwIfAborted();
+        if (closed) throw Error();
+        cache.set(key, result);
         return result;
       } finally {
         session.destroy();

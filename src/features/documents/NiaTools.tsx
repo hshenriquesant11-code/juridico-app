@@ -5,7 +5,7 @@ import { clientDraft, suggestions } from "./niaInsights";
 export type TaskOptions = {
   cases: { id: string; name: string }[];
   fixed?: string;
-  save: (id: string, title: string, date: string) => Promise<void>;
+  save: (id: string, title: string, date: string) => Promise<void | string>;
 };
 function Draft({ overview }: { overview: Hit[] }) {
   const [edited, setDraft] = useState<string>();
@@ -60,6 +60,7 @@ export function Action({
   const [title, setTitle] = useState(item.title),
     [date, setDate] = useState(""),
     [id, setId] = useState(options?.fixed ?? "");
+  const [saved, setSaved] = useState("");
   const lock = useRef(false);
   const [state, setState] = useState<"idle" | "saving" | "done" | "error">(
     "idle",
@@ -84,7 +85,8 @@ export function Action({
               lock.current = true;
               setState("saving");
               try {
-                await options.save(id, title.trim(), date);
+                const taskId = await options.save(id, title.trim(), date);
+                if (taskId) setSaved(taskId);
                 setState("done");
               } catch {
                 setState("error");
@@ -133,6 +135,16 @@ export function Action({
             </button>
           </form>
         </details>
+      )}
+      {state === "done" && saved && (
+        <a
+          className="nia-task-link"
+          href={"/tarefas?tarefa=" + encodeURIComponent(saved)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Abrir tarefa em nova aba
+        </a>
       )}
       {state !== "idle" && (
         <p role="status">

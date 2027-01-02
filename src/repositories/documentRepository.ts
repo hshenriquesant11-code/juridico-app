@@ -205,14 +205,21 @@ export async function getCaseDocuments(
     throw new DocumentOperationError(
       "Selecione um escritório para consultar documentos.",
     );
-  const { data, error } = await getClient()
-    .from("case_documents")
-    .select("*")
-    .eq("organization_id", organizationId)
-    .eq("status", "available")
-    .order("created_at", { ascending: false });
-  throwIfError(error);
-  return (data ?? []) as CaseDocumentRecord[];
+  const pageSize = 500;
+  const rows: CaseDocumentRecord[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await getClient()
+      .from("case_documents")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .eq("status", "available")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, from + pageSize - 1);
+    throwIfError(error);
+    rows.push(...((data ?? []) as CaseDocumentRecord[]));
+    if (!data || data.length < pageSize) return rows;
+  }
 }
 
 async function cleanupPendingUpload(documentId: string, storagePath: string) {

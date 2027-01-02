@@ -12,7 +12,11 @@ const late = {
   priority: "low",
   organization_id: "a",
 };
-function openFocus(data: unknown[], allowed = true, notices = 0) {
+function openFocus(
+  data: unknown[],
+  allowed = true,
+  notices: number | null = 0,
+) {
   const queryFn = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { queryFn } } });
   client.setQueryData(["tasks", "a"], data);
@@ -136,4 +140,14 @@ it("abre uma prioridade diretamente sem consultar outros dados", () => {
     screen.getByRole("heading", { name: "1 tarefa sem data" }),
   ).toBeVisible();
   expect(queryFn).not.toHaveBeenCalled();
+});
+
+it("permite atualizar uma contagem indisponível em vez de sugerir primeiro uso", async () => {
+  const { queryFn } = openFocus([], true, null);
+  queryFn.mockResolvedValue(2);
+  expect(screen.getByRole("alert")).toHaveTextContent("as intimações");
+  expect(screen.queryByText("Por onde começar")).toBeNull();
+  fireEvent.click(screen.getByText("Tentar novamente"));
+  expect(await screen.findByText("2 intimações por conferir")).toBeVisible();
+  expect(queryFn).toHaveBeenCalledTimes(1);
 });

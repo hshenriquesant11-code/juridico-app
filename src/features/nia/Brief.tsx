@@ -98,7 +98,15 @@ function Agenda({
       {first && next && (
         <p className="nia-priority">
           Primeiro, confira{" "}
-          <Link to={taskFilterPath(first.key)}>{next.title}</Link>
+          <Link
+            to={
+              next.id
+                ? "/tarefas?tarefa=" + encodeURIComponent(next.id)
+                : taskFilterPath(first.key)
+            }
+          >
+            {next.title}
+          </Link>
           {next.due_date && " · " + civil(next.due_date)}
         </p>
       )}

@@ -41,7 +41,16 @@ export function selectPage(text: string, page: number) {
       const fragment = part.slice(i, i + 600);
       const value = fold(fragment);
       const labels = patterns
-        .filter(([, regex]) => regex.test(value))
+        .filter(
+          ([label, regex]) =>
+            regex.test(value) &&
+            !(
+              label === "Providências" &&
+              /\bnao\s+(?:se\s+)?(?:intimem?|notifiquem?|citem?|apresent\w*|junt\w*|comprov\w*|manifest\w*|deverao?|providencie|expeca|cumpra|comparec\w*)\b/.test(
+                value,
+              )
+            ),
+        )
         .map(([label]) => label);
       if (!labels.length && (hits.length >= 2 || fragment.length < 12))
         continue;

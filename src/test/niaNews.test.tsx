@@ -18,7 +18,7 @@ vi.mock("../app/providers/useSections", () => ({
   useSections: () => ({ can, manager: false }),
 }));
 
-const latest = "nia-2026-12-21";
+const latest = "neka-2027-01-01";
 const previous = "agenda-2026-12-21";
 const read = {
   organization_id: "org-a",

@@ -150,7 +150,15 @@ export function AskNia({
     }
     const follow =
       /^(e depois|e agora|qual o primeiro passo|por onde comeco|o que conferir|pode simplificar|explique melhor|nao entendi|como assim|mais simples|passo a passo)$/;
-    if (/\b(prazo|prazos|vencimento)\b/.test(normalized)) {
+    const compareText =
+      /\b(comparar|comparo|compare|comparacao|mudou|mudaram|diferencas?)\b/.test(
+        normalized,
+      ) &&
+      /\b(pdfs?|minutas?|contratos?|documentos?|versoes)\b/.test(normalized) &&
+      !/\b(calcul\w*|contar|vence|vencera|termina|quantos dias|quando)\b/.test(
+        normalized,
+      );
+    if (/\b(prazos?|vencimentos?)\b/.test(normalized) && !compareText) {
       setNotice(
         "Não calculo prazos. Confira a fonte oficial e o termo inicial. Depois de validar a data, registre um lembrete em Tarefas.",
       );
@@ -171,6 +179,7 @@ export function AskNia({
       return;
     }
     if (
+      compareText ||
       /\b(dossie|memoria|retomar assunto|varios pdfs|varios documentos|argumentos?|teses?|contrapontos?|comparacao|comparar|compare|minutas?|contratos?|contexto do caso|leitura juridica|resumir|resuma|analise|analisar|leia|ocr|escaneado|digitalizado)\b/.test(
         normalized,
       )
@@ -332,9 +341,10 @@ export function AskNia({
               {context === "docs" ? "Revisar PDFs" : "Retomar um assunto"}
             </span>
             <p>
-              Abra Documentos e escolha Analisar PDF do dispositivo. Selecione
-              duas versões e use Comparar PDFs. Confira cada mudança na página
-              de origem.
+              Abra Documentos e escolha Analisar PDF do dispositivo para ler um
+              arquivo. Para conferir uma alteração, escolha Comparar duas
+              versões e selecione dois PDFs. Confira a ordem e as páginas
+              originais. A comparação não calcula prazos.
             </p>
             {context === "memory" && (
               <p>

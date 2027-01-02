@@ -1,6 +1,7 @@
 import { ComparisonChat } from "./ComparisonChat";
 import { SourcePage } from "./SourcePage";
 import type { TaskOptions } from "./NiaTools";
+import { reading } from "./reading";
 import { ReadingNote } from "./ReadingNote";
 import { CaseMemory } from "./CaseMemory";
 import { letters, caseNumbers, sameNumbers, type Source } from "./dossier";
@@ -247,7 +248,9 @@ function Legal({ report }: { report: Report }) {
         {total > 500 ? " · exibindo os primeiros 500" : ""}
       </strong>
       {rows.slice(0, limit).map((row, i) => {
-        const hints = interpret(row.text);
+        const hints = interpret(row.text).filter(
+          (x) => x.label !== "Providência" || reading(row.text).measure,
+        );
         return (
           <article key={i}>
             <strong>
@@ -296,43 +299,123 @@ function Side({
     </div>
   );
 }
-function Diff({
-  a,
-  b,
-  labels,
-  options,
-}: {
-  options?: TaskOptions;
-  a: Report;
-  b: Report;
-  labels: string;
-}) {
-  const [filter, setFilter] = useState("Todas"),
-    [limit, setLimit] = useState(15);
-  const diff = useMemo(() => {
+type Pair = { options?: TaskOptions; a: Report; b: Report; labels: string };
+type Changes = ReturnType<typeof compare>;
+
+function Diff(props: Pair) {
+  const { a, b } = props;
+  const result = useMemo(() => {
+    const pages = [pageTexts(a), pageTexts(b)];
+    if (pages.some((doc) => !doc.some((text) => text.trim())))
+      return { kind: "empty" } as const;
+    if (
+      pages.some((doc) => doc.reduce((n, page) => n + page.length, 0) >= 90000)
+    )
+      return { kind: "large", pages } as const;
     try {
-      return compare(a, b);
+      return { kind: "ready", diff: compare(a, b) } as const;
     } catch {
-      return null;
+      return { kind: "limit" } as const;
     }
   }, [a, b]);
-  if (
-    !pageTexts(a).some((s) => s.trim()) ||
-    !pageTexts(b).some((s) => s.trim())
-  )
+  if (result.kind === "empty")
     return (
       <p role="alert">
         É preciso texto nos dois arquivos. Use OCR antes de comparar.
         <span data-nia-recovery="" />
       </p>
     );
-  if (!diff)
+  if (result.kind === "limit") return <Limit />;
+  if (result.kind === "large")
+    return <LargeDiff pair={props} pages={result.pages} />;
+  return <Differences {...props} diff={result.diff} />;
+}
+function Limit() {
+  return (
+    <p role="alert">
+      O texto excede 40 mil trechos. Divida o arquivo para comparar.
+      <span data-nia-recovery="" />
+    </p>
+  );
+}
+function LargeDiff({ pair, pages }: { pair: Pair; pages: string[][] }) {
+  const [retry, restart] = useState(0);
+  const [state, setState] = useState<{
+    pages: string[][];
+    result: Changes | "error" | "cancelled" | "limit";
+  }>();
+  const cancel = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    let worker: Worker | undefined,
+      done = false;
+    function stop() {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      worker?.terminate();
+      cancel.current = null;
+    }
+    function finish(result: Changes | "error" | "cancelled" | "limit") {
+      if (done) return;
+      stop();
+      setState({ pages, result });
+    }
+    const timer = setTimeout(() => finish("error"), 45000);
+    cancel.current = () => finish("cancelled");
+    try {
+      worker = new Worker(new URL("./comparisonWorker.ts", import.meta.url), {
+        type: "module",
+      });
+      worker.onmessage = (event) => finish(event.data);
+      worker.onerror = worker.onmessageerror = () => finish("error");
+      worker.postMessage(pages);
+    } catch {
+      clearTimeout(timer);
+      queueMicrotask(() => finish("error"));
+    }
+    return stop;
+  }, [pages, retry]);
+  const result = state?.pages === pages ? state.result : undefined;
+  if (!result)
     return (
-      <p role="alert">
-        O texto excede 40 mil trechos. Divida o arquivo para comparar.
-        <span data-nia-recovery="" />
-      </p>
+      <div>
+        <p role="status">Comparando os textos neste dispositivo…</p>
+        <button type="button" onClick={() => cancel.current?.()}>
+          Cancelar comparação
+        </button>
+      </div>
     );
+  if (result === "limit") return <Limit />;
+  if (typeof result === "string")
+    return (
+      <div>
+        <p role="status">
+          {result === "cancelled"
+            ? "Comparação cancelada."
+            : "Não foi possível comparar os textos. Tente novamente ou divida os PDFs."}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setState(undefined);
+            restart((n) => n + 1);
+          }}
+        >
+          Repetir comparação
+        </button>
+      </div>
+    );
+  return <Differences {...pair} diff={result} />;
+}
+function Differences({
+  a,
+  b,
+  labels,
+  options,
+  diff,
+}: Pair & { diff: Changes }) {
+  const [filter, setFilter] = useState("Todas"),
+    [limit, setLimit] = useState(15);
   const rows =
     filter === "Todas" ? diff : diff.filter((x) => x.kind === filter);
   return (
@@ -815,10 +898,11 @@ function Desk({
             ...r.thin,
             ...(r.uncertain ?? []),
           ];
-          return weak.length && i > 0 ? (
+          return weak.length &&
+            (view === "Comparar PDFs" ? i === first || i === second : i > 0) ? (
             <p role="alert" key={i}>
               Comparação parcial · {letters[i]} · confira as páginas{" "}
-              {weak.join(", ")}.
+              {[...new Set(weak)].sort((a, b) => a - b).join(", ")}.
               <span data-nia-recovery="" />
             </p>
           ) : null;
@@ -835,7 +919,7 @@ function Desk({
             <label>
               Par para revisão
               <select
-                value={first + "-" + second}
+                value={Math.min(first, second) + "-" + Math.max(first, second)}
                 onChange={(e) => {
                   const [a, b] = e.target.value.split("-").map(Number);
                   setSelection([a, b]);
@@ -852,6 +936,21 @@ function Desk({
                 )}
               </select>
             </label>
+          )}
+          {view === "Comparar PDFs" && right && (
+            <div className="nia-order">
+              <div>
+                <strong>Anterior · {letters[first]}</strong> {left.name}
+                <br />
+                <strong>Nova · {letters[second]}</strong> {right.name}
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelection([second, first])}
+              >
+                Inverter versões
+              </button>
+            </div>
           )}
           <div hidden={!multi}>
             <CaseMemory
