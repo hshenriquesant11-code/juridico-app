@@ -5,6 +5,7 @@ import {
   endOfBrazilDueDate,
   isCurrentCyclePayment,
   isPaidAsaasPaymentStatus,
+  isOverdueIntroInvoice,
   toMinorUnits,
 } from "../../supabase/functions/_shared/asaas-billing";
 
@@ -183,5 +184,45 @@ describe("regras de cobrança Asaas", () => {
         eventType: "PAYMENT_PARTIALLY_REFUNDED",
       }),
     ).toEqual({});
+  });
+});
+
+describe("fatura mensal já emitida na virada do preço promocional", () => {
+  const invoice = {
+    event: "PAYMENT_OVERDUE",
+    status: "OVERDUE",
+    localStatus: "active",
+    due: "2026-12-30",
+    end: "2026-12-31T02:59:59.999+00:00",
+    initialMinor: 5990,
+    renewalMinor: 11500,
+    originalMinor: 5990,
+    now: Date.parse("2027-01-01T16:00:00Z"),
+  };
+  it("aceita a notificação de atraso e sua reentrega, sem sinal de pagamento", () => {
+    expect(isOverdueIntroInvoice(invoice)).toBe(true);
+    expect(isOverdueIntroInvoice({ ...invoice, localStatus: "past_due" })).toBe(
+      true,
+    );
+  });
+  it.each([
+    { status: "RECEIVED" },
+    { status: "CONFIRMED" },
+    { status: "PENDING" },
+    { event: "PAYMENT_RECEIVED" },
+    { event: "PAYMENT_CONFIRMED" },
+    { localStatus: "canceled" },
+    { localStatus: "suspended" },
+    { end: null },
+    { end: "invalido" },
+    { due: "2026-11-30" },
+    { due: "2027-01-30" },
+    { now: Date.parse("2026-12-30T14:00:00Z") },
+    { originalMinor: 1 },
+    { originalMinor: null },
+    { renewalMinor: 5990 },
+    { initialMinor: 0, originalMinor: 0 },
+  ])("não altera fatura de outro valor, estado ou ciclo, caso %#", (patch) => {
+    expect(isOverdueIntroInvoice({ ...invoice, ...patch })).toBe(false);
   });
 });

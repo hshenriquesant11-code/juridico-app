@@ -129,6 +129,36 @@ export function isCurrentPeriodExpired(
   return !Number.isFinite(end) || end <= now.getTime();
 }
 
+// A later invoice can already exist when the introductory price changes.
+// Only an expired, unpaid cycle may take this path. Never use it for credit.
+export function isOverdueIntroInvoice(input: {
+  event: string;
+  status: string;
+  localStatus: string;
+  due: string | null;
+  end: string | null;
+  initialMinor: number;
+  renewalMinor: number;
+  originalMinor: number | null;
+  now?: number;
+}) {
+  const dueEnd = endOfBrazilDueDate(input.due);
+  return (
+    input.event === "PAYMENT_OVERDUE" &&
+    input.status === "OVERDUE" &&
+    (input.localStatus === "active" || input.localStatus === "past_due") &&
+    !!input.end &&
+    !!dueEnd &&
+    Date.parse(input.end) === Date.parse(dueEnd) &&
+    Date.parse(input.end) <= (input.now ?? Date.now()) &&
+    Number.isSafeInteger(input.initialMinor) &&
+    input.initialMinor > 0 &&
+    Number.isSafeInteger(input.renewalMinor) &&
+    input.renewalMinor > input.initialMinor &&
+    input.originalMinor === input.initialMinor
+  );
+}
+
 export interface SubscriptionTransitionInput {
   eventType: string;
   eventKind: AsaasEventKind;

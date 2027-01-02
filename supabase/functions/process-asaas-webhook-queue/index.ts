@@ -10,6 +10,7 @@ import {
   deriveSubscriptionTransition,
   findNextUnpaidPaymentDueDate,
   isPaidAsaasPaymentStatus,
+  isOverdueIntroInvoice,
   parseAsaasDate,
   toMinorUnits,
 } from "../_shared/asaas-billing.ts";
@@ -629,6 +630,74 @@ async function processPaymentEvent(
     remoteSubscription.customer,
     event.provider_customer_id,
   );
+  // Reconcile a previously issued invoice at its recorded amount without
+  // accepting a discounted payment, renewing a period or creating an invoice.
+  const b = localSubscription;
+  const due = parseAsaasDate(payment.dueDate);
+  if (
+    b.offer_code === "monthly_launch" &&
+    b.plan_code === "neka_monthly" &&
+    b.intro_price_applied_at &&
+    b.intro_payment_id &&
+    b.intro_payment_id !== payment.id &&
+    b.provider_subscription_id === payment.subscription &&
+    b.provider_customer_id === payment.customer &&
+    event.external_reference === b.id &&
+    remoteSubscription.status === "ACTIVE" &&
+    !payment.paymentDate &&
+    !payment.clientPaymentDate &&
+    !payment.chargeback &&
+    !payment.deleted &&
+    !payment.refunds?.length &&
+    due &&
+    b.current_period_end &&
+    isOverdueIntroInvoice({
+      event: event.event_type,
+      status: payment.status,
+      localStatus: b.status,
+      due,
+      end: b.current_period_end,
+      initialMinor: Number(b.amount_minor),
+      renewalMinor: Number(b.renewal_amount_minor),
+      originalMinor: toMinorUnits(payment.originalValue ?? payment.value),
+    })
+  ) {
+    const { data: invoice, error: invoiceError } = await admin
+      .from("billing_payments")
+      .update({
+        status: "OVERDUE",
+        last_event_type: event.event_type,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("provider", "asaas")
+      .eq("provider_payment_id", payment.id)
+      .eq("provider_customer_id", payment.customer)
+      .eq("organization_id", b.organization_id)
+      .eq("billing_subscription_id", b.id)
+      .eq("due_date", due)
+      .eq("amount_minor", Number(b.amount_minor))
+      .lt("created_at", b.intro_price_applied_at)
+      .is("payment_date", null)
+      .is("chargeback_status", null)
+      .in("status", ["PENDING", "OVERDUE"])
+      .select("id")
+      .maybeSingle();
+    if (invoiceError || !invoice)
+      throw Error("Fatura anterior à renovação não confirmada.");
+    const { data: subscription, error: subError } = await admin
+      .from("billing_subscriptions")
+      .update({ status: "past_due", updated_at: new Date().toISOString() })
+      .eq("id", b.id)
+      .eq("organization_id", b.organization_id)
+      .eq("provider_subscription_id", subscriptionId)
+      .eq("current_period_end", b.current_period_end)
+      .in("status", ["active", "past_due"])
+      .select("id")
+      .maybeSingle();
+    if (subError || !subscription)
+      throw Error("O ciclo mudou durante a conciliação do vencimento.");
+    return "processed";
+  }
   await storePayment(admin, event, localSubscription, payment);
 
   const isIntroOffer =
